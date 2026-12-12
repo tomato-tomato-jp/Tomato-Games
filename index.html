@@ -9,17 +9,18 @@
 
 /* Map-side driving controls and dedicated slot cabinet. */
 .hero{position:relative}.map-stage{position:relative;flex:1 1 0;min-height:55px;display:flex;isolation:isolate}.map-stage #map{width:100%;height:100%;flex:1;min-height:0}.map-buttons{position:absolute;right:9px;bottom:20px;z-index:650;display:flex;flex-direction:column;align-items:center;gap:9px;pointer-events:none}.map-buttons button{pointer-events:auto;width:65px;height:65px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;border:2px solid #d8ecf1;background:linear-gradient(145deg,#355767,#112c36);color:white;box-shadow:0 3px 8px #0007,inset 0 1px 4px #ffffff33;font-size:9px;line-height:1.1;font-weight:800;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.map-buttons button .control-icon{font-size:24px;line-height:1.05}.map-buttons #boost{background:linear-gradient(145deg,#2575b7,#143554);border-color:#a0d7ff}.map-buttons #boost.on{background:linear-gradient(145deg,#a5faff,#2d95c4);color:#082430;box-shadow:0 0 16px #64eaff}.map-buttons #charge{background:linear-gradient(145deg,#a6792b,#604016);border-color:#ffe4a7}.map-buttons button:disabled{opacity:.48;box-shadow:none}.map-buttons button:not(:disabled):active{transform:scale(.95)}.map-buttons .control-sub{font-size:9px;opacity:.92}.other .map-buttons{display:none}.overlay .fuelrow{display:flex!important}.overlay{padding-bottom:6px}.slot-machine{background:linear-gradient(145deg,#2b3840,#101d24 55%,#182d32);border:1px solid #627777;border-radius:13px;padding:7px 9px 8px;box-shadow:inset 0 1px 0 #ffffff16;margin-top:4px}.slot-head{display:flex;justify-content:space-between;align-items:center;gap:5px}.slot-head strong{font-size:12px;color:#ffdc90;letter-spacing:1px}.slot-head small{font-size:10px;color:#b3c8c9}.slotline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;justify-content:stretch;min-height:0;margin:5px 0}.slotline .reel{display:grid;place-items:center;min-height:44px;padding:3px;border:2px solid #c9ad65;border-radius:8px;background:linear-gradient(#a7bac3,#fff 27%,#fff8e4 62%,#91a6ae);color:#17262e;font-size:29px;line-height:1;box-shadow:inset 0 1px 7px #1115}.slotline .reel.rolling{animation:rollPulse .105s linear infinite}.slotline .reel.win{border-color:#ffcf59;box-shadow:0 0 8px #ffca63;background:linear-gradient(#f6c95a,#fff7d7,#e2ac4d)}@keyframes rollPulse{0%{filter:blur(1px);transform:translateY(-1px)}100%{filter:blur(.5px);transform:translateY(1px)}}.slot-foot{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px}.slot-result{font-size:12px;font-weight:800;color:#ffd88e;min-width:0}.slot-machine #spin{background:linear-gradient(#ffd67d,#c99433);color:#382407;border:1px solid #ffe1a2;padding:8px 14px;border-radius:8px;font-weight:900;min-width:106px}.slot-machine #spin:disabled{opacity:.44}.jobs .job.sea-job{border-color:#65a6d1}.jobs .job.transfer-job{border-color:#9fbbdc}.jobs .job small{white-space:normal}.jobs .job.sea-job b{color:#d8ecff}#deliver{gap:3px}.job{min-height:40px}.job small{line-height:1.1}.slot-machine.hidden{display:none!important}@media(max-height:680px){.map-buttons{gap:5px;right:6px;bottom:16px}.map-buttons button{width:49px;height:49px;font-size:8px}.map-buttons button .control-icon{font-size:18px}.map-buttons .control-sub{font-size:8px}.slot-machine{padding:5px 7px}.slotline .reel{min-height:35px;font-size:25px}.slot-machine #spin{padding:6px 10px}.slotline{margin:3px 0}.hero{min-height:116px}}@media(max-height:450px){.map-buttons{flex-direction:row}.map-buttons button{width:42px;height:42px}.map-buttons .control-icon{font-size:15px}.hero{min-height:95px}}
+.card-category{letter-spacing:.06em;font-weight:700;color:#e3e8e5}.slot-machine{position:relative;overflow:hidden;border:2px solid #b8944b;background:radial-gradient(ellipse at 50% 0,#40301a,#172126 58%);box-shadow:inset 0 0 0 2px #182027,0 4px 10px #0004}.slot-banner{text-align:center;letter-spacing:2px;color:#ffe6a6;font-weight:900;font-size:12px;padding:2px;line-height:1.2}.slotline .reel{font-size:34px;min-height:54px;border:2px solid #d4ae60;box-shadow:inset 0 3px 9px #0004,inset 0 -3px 9px #0004;background:linear-gradient(#8395a0 0,#fff7dd 21%,#fffdf3 50%,#fff1cb 77%,#899aa6 100%)}.slot-machine.result-win .slot-banner{color:#ffdf7e;text-shadow:0 0 8px #eaa639}.slot-machine.result-win .slotline .reel.win{animation:winGlow .65s ease-out 1}.slot-machine.result-jackpot .slot-banner{font-size:15px;color:#ffe8a5;text-shadow:0 0 12px #ffc850}.slot-machine.result-jackpot{border-color:#ffd36b;box-shadow:0 0 14px #e9a23d88,inset 0 0 12px #b37c3533}@keyframes winGlow{0%{transform:scale(.95);box-shadow:0 0 0 #ffcf59}45%{transform:scale(1.035);box-shadow:0 0 13px #ffcf59}100%{transform:scale(1);box-shadow:0 0 4px #ffcf59}}.slot-machine .slot-result{font-size:13px;color:#f5dfad}.slot-machine #spin{min-width:108px;letter-spacing:.5px;box-shadow:0 3px 0 #61451e}.slot-machine #spin:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #61451e}.slot-machine .reel.rolling{animation:rollPulse .12s linear infinite}@media(prefers-reduced-motion:reduce){.slot-machine *{animation:none!important}}@media(max-height:680px){.slotline .reel{font-size:26px;min-height:38px}.slot-banner{font-size:10px}}
 </style></head><body><main id="main">
 <header><div><small>TOMATO GAMES / PROTOTYPE 0.6</small><h1>🍅 DELIVERY QUEST</h1></div><div class="header-actions"><button class="secondary" id="sound">🔊</button><button class="secondary" id="reset">リセット</button></div></header>
 <div class="stats"><div class="stat"><small>所持金</small><b class="money" id="cash"></b></div><div class="stat"><small>強化パーツ</small><b id="parts"></b></div><div class="stat"><small>配達完了</small><b id="count"></b></div></div>
 <section class="panel hero"><div class="map-stage"><div id="map" aria-label="実際の地図"></div><div id="lootToast" class="loot-toast hidden" role="status"></div><div class="map-buttons"><button id="charge" aria-label="燃料チャージ 1パーセント2ドル"><span class="control-icon">⛽</span><span>CHARGE</span><span class="control-sub">$2 / %</span></button><button id="boost" disabled aria-label="長押しブースト"><span class="control-icon">⚡</span><span>BOOST</span><span class="control-sub">長押し</span></button></div></div><div class="overlay"><div class="row"><div style="min-width:0"><div class="location" id="location"></div><div class="vehicle-name" id="vehicleName"></div><small id="vehicleStats"></small></div><div class="vehicle" id="vehicleIcon"></div></div><div class="bar"><i id="progress"></i></div><div class="row"><small id="status"></small><small id="eta"></small></div><div class="fuelrow"><span>⛽ 燃料</span><div class="fuelbar"><i id="fuelFill"></i></div><span id="fuelText">100%</span></div></div></section>
 <div class="tabs"><button class="secondary selected" data-tab="deliver">📦 配達</button><button class="secondary" data-tab="garage">🔧 ガレージ</button><button class="secondary" data-tab="collection">🃏 カード</button><button class="secondary" data-tab="record">🏆 記録</button></div>
-<section id="deliver" class="panel"><div class="row"><h2>配達リクエスト</h2><button class="secondary" id="refresh">更新 2/2</button></div><div id="notice">注文を読み込み中…</div><div id="jobs" class="jobs"></div><div class="slot-machine hidden" id="slotMachine"><div class="slot-head"><strong>🎰 PARTS SLOT</strong><small>1回 $80・強化パーツ獲得</small></div><div class="slotline" id="slotline" aria-hidden="true"><span class="reel">⚙️</span><span class="reel">💎</span><span class="reel">7️⃣</span></div><div class="slot-foot"><span class="slot-result" id="slotResultText" role="status">移動中にプレイできます</span><button id="spin" disabled>SPIN $80</button></div></div></section>
+<section id="deliver" class="panel"><div class="row"><h2>配達リクエスト</h2><button class="secondary" id="refresh">更新 2/2</button></div><div id="notice">注文を読み込み中…</div><div id="jobs" class="jobs"></div><div class="slot-machine hidden" id="slotMachine"><div class="slot-head"><strong>⚙ PARTS SLOT</strong><small>$80 / 回・ゲーム内通貨のみ</small></div><div class="slot-banner" id="slotBanner">PARTS REWARD</div><div class="slotline" id="slotline" aria-hidden="true"><span class="reel">⚙️</span><span class="reel">💎</span><span class="reel">7️⃣</span></div><div class="slot-foot"><span class="slot-result" id="slotResultText" role="status">移動中にプレイできます</span><button id="spin" disabled>SPIN $80</button></div></div></section>
 <section id="garage" class="panel hidden"><h2>マイガレージ</h2><div class="collection-info" id="garageInfo"></div><div id="garage-display"></div><h2>次の乗り物を解放</h2><div id="vehicles"></div><h2 style="margin-top:15px">性能チューニング</h2><div id="tuning"></div></section>
-<section id="collection" class="panel hidden"><h2>観光地カード図鑑</h2><div id="collectionInfo" class="collection-info"></div><div class="collection-toolbar" id="cardFilters"></div><div id="cardGrid" class="card-grid"></div></section><section id="record" class="panel hidden"><h2>配達の記録</h2><div id="records"></div><h2>最近の出来事</h2><div id="log" class="log"></div></section>
+<section id="collection" class="panel hidden"><h2>地域コレクション図鑑</h2><div id="collectionInfo" class="collection-info"></div><div class="collection-toolbar" id="cardFilters"></div><div id="cardGrid" class="card-grid"></div></section><section id="record" class="panel hidden"><h2>配達の記録</h2><div id="records"></div><h2>最近の出来事</h2><div id="log" class="log"></div></section>
 <footer>非公式ゲーム・自動セーブ・ゲーム内の時間は短縮</footer></main>
 <dialog id="event"><h2 id="eventTitle"></h2><p id="eventText"></p><div id="cardChoices"></div><button id="eventClose">OK</button></dialog><dialog id="customDialog"><h2 id="customTitle"></h2><div id="customPreview" class="custom-preview"></div><div id="customOptions"></div><button id="customClose">閉じる</button></dialog>
-<script src="vehicles3d.js" defer></script><script>
+<script src="vehicles3d.js?v=6" defer></script><script>
 "use strict";
 const $=id=>document.getElementById(id);
 const V=[["ママチャリ","🚲",15,4,0,0],["電動自転車","🚴",28,12,700,1],["原付バイク","🛵",50,35,2300,3],["大型バイク","🏍️",100,180,7500,5],["配達用スポーツカー","🏎️",180,700,24000,8],["小型飛行機","🛩️",420,2800,80000,12],["ジェット機","✈️",900,12500,240000,18],["伝説の翼竜","🐉",1800,20040,750000,25]].map(([n,i,s,r,c,p])=>({n,i,s,r,c,p}));
@@ -359,7 +360,7 @@ const CITY_CARDS={
 };
 for(const [city,entries] of Object.entries(CITY_CARDS)){const anchor=P.find(p=>p.name===city);if(!anchor)continue;for(const entry of entries.split("|")){const [name,r,art]=entry.split(":");addCard(city,name,anchor.lat,anchor.lng,r,art)}}
 const RARITIES=["N","R","SR","SSR"],WEIGHT={N:60,R:28,SR:10,SSR:2};
-function drawCards(at){const origin=ll(at),ranked=CARDS.map(c=>({c,d:dist(origin,[c.lat,c.lng])})).sort((a,b)=>a.d-b.d);const nearest=ranked[0]?.d||0;const radius=nearest<8?Math.max(5,nearest+5):Math.min(180,nearest+30);let bag=ranked.filter(x=>x.d<=radius).slice(0,45).map(x=>x.c);if(bag.length<3)bag=ranked.slice(0,Math.max(3,bag.length)).map(x=>x.c);const out=[];for(let i=0;i<1&&bag.length;i++){const groups=RARITIES.filter(r=>bag.some(c=>c.r===r));let roll=Math.random()*groups.reduce((n,r)=>n+WEIGHT[r],0);let rarity=groups[groups.length-1];for(const r of groups){roll-=WEIGHT[r];if(roll<0){rarity=r;break}}const c=pick(bag.filter(c=>c.r===rarity));out.push(c.id);bag=bag.filter(x=>x.id!==c.id)}return out}
+function drawCards(at){const origin=ll(at),ranked=CARDS.map(c=>({c,d:dist(origin,[c.lat,c.lng])})).sort((a,b)=>a.d-b.d);const nearest=ranked[0]?.d||0;const radius=Math.max(nearest+5,Math.min(100,Math.max(15,nearest+18)));let local=ranked.filter(x=>x.d<=radius);if(!local.length)local=ranked.slice(0,8);let unowned=local.filter(x=>!s.cards[x.c.id]);if(!unowned.length){const expanded=ranked.filter(x=>x.d<=Math.max(radius,Math.min(220,nearest+100))&&!s.cards[x.c.id]);if(expanded.length)unowned=expanded}const pool=unowned.length?unowned:local;const groups=RARITIES.filter(r=>pool.some(x=>x.c.r===r));let roll=Math.random()*groups.reduce((n,r)=>n+WEIGHT[r],0),rarity=groups[groups.length-1];for(const r of groups){roll-=WEIGHT[r];if(roll<0){rarity=r;break}}const eligible=pool.filter(x=>x.c.r===rarity);const typeOf=c=>c.type||"sight",types=[...new Set(eligible.map(x=>typeOf(x.c)))];const type=pick(types);const list=eligible.filter(x=>typeOf(x.c)===type);let sum=list.reduce((a,x)=>a+1/(1+x.d/15),0)*Math.random(),chosen=list[list.length-1];for(const x of list){sum-=1/(1+x.d/15);if(sum<=0){chosen=x;break}}return chosen?[chosen.c.id]:[]}
 const MORE_CARDS={
 "ダーウィン":"ミンディルビーチ:SR:🏖️|ダーウィン博物美術館:R:🏛️|ダーウィン・ウォーターフロント:N:🌊",
 "ケアンズ":"グレートバリアリーフ:SSR:🐠|ケアンズ・エスプラネード:R:🌊|フレッカー植物園:N:🌿",
@@ -389,11 +390,111 @@ const MORE_CARDS={
 "デンパサール":"バジュラサンディ記念碑:SR:🏛️|バリ博物館:R:🏛️|ププタン広場:N:🌳",
 "スラバヤ":"英雄記念塔:SR:🗼|スラバヤ潜水艦博物館:R:🚢|ブンクル公園:N:🌳"
 };for(const [city,entries] of Object.entries(MORE_CARDS)){const anchor=P.find(p=>p.name===city);if(!anchor)continue;for(const entry of entries.split("|")){const [name,r,art]=entry.split(":");addCard(city,name,anchor.lat,anchor.lng,r,art)}}
-const CARDMAP=Object.fromEntries(CARDS.map(c=>[c.id,c]));let cardFilter="ALL";
-function cardElement(c,count,action){const el=document.createElement(action?"button":"div");el.className="tour-card "+c.r;el.innerHTML='<span class="rarity">'+c.r+'</span><div class="card-art">'+c.art+'</div><div class="card-name">'+c.name+'</div><small>'+c.area+'</small><div class="card-action">'+(action?(count?"所持 "+count+"枚・選ぶ":"NEW・選ぶ"):"所持 "+count+"枚")+'</div>';if(action)el.onclick=action;return el}
-function showPending(){const p=s.pending;if(!p)return;if(!p.awarded){const id=(p.choices||[]).find(x=>CARDMAP[x]);p.choices=id?[id]:[];if(id)s.cards[id]=(s.cards[id]||0)+1;p.awarded=true;save()}$("eventTitle").textContent=p.title;$("eventText").textContent=p.text;const wrap=$("cardChoices");wrap.replaceChildren();const id=p.choices?.[0];if(id&&CARDMAP[id]){const label=document.createElement("h2");label.textContent="観光地カード獲得！";wrap.append(label);const grid=document.createElement("div");grid.className="card-reveal";grid.append(cardElement(CARDMAP[id],s.cards[id]||0,null));wrap.append(grid)}$("eventClose").classList.remove("hidden");$("eventClose").textContent="次へ";if(!$("event").open)$("event").showModal()}
+
+const REGION_ITEMS={
+"八王子駅":"八王子ラーメン:食:R:🍜|都まんじゅう:食:R:🍡|八王子織物:品:SR:🧵|高尾山とろろそば:食:SR:🍜|桑の葉茶:品:N:🍵",
+"立川駅":"立川うど:品:R:🌿|武蔵野うどん:食:R:🍜",
+"東京駅":"江戸前寿司:食:SSR:🍣|江戸切子:品:SR:🥃|人形焼:食:R:🍡|べったら漬:品:N:🥬|深川めし:食:R:🍚|佃煮:品:R:🐟",
+"浅草駅":"雷おこし:品:R:🍘|どじょう鍋:食:SR:🍲|揚げまんじゅう:食:N:🍡",
+"横浜駅":"横浜シュウマイ:食:SR:🥟|サンマーメン:食:R:🍜|横浜スカーフ:品:SR:🧣|ナポリタン:食:R:🍝",
+"鎌倉駅":"鎌倉彫:品:SR:🪵|しらす丼:食:R:🍚",
+"川越駅":"川越さつまいも:品:R:🍠|芋けんぴ:食:N:🍠|川越唐桟:品:SR:🧵",
+"甲府駅":"ほうとう:食:SR:🍲|信玄餅:食:R:🍡|甲州印伝:品:SR:👝|山梨の桃:品:R:🍑",
+"静岡駅":"静岡おでん:食:R:🍢|静岡茶:品:SSR:🍵|安倍川もち:食:R:🍡|桜えび:品:SR:🦐",
+"浜松駅":"浜松餃子:食:SR:🥟|浜名湖うなぎ:食:SSR:🍱|遠州綿紬:品:R:🧵",
+"松本駅":"信州そば:食:SR:🍜|おやき:食:R:🥟|松本民芸家具:品:SR:🪑|信州りんご:品:R:🍎",
+"長野駅":"野沢菜漬:品:R:🥬|七味唐辛子:品:R:🌶️|信州味噌:品:R:🫙",
+"新潟駅":"へぎそば:食:SR:🍜|新潟コシヒカリ:品:SSR:🌾|笹団子:食:R:🍡|燕三条金物:品:SR:🥄",
+"宇都宮駅":"宇都宮餃子:食:SR:🥟|大谷石:品:R:🪨|かんぴょう:品:N:🌱",
+"高崎駅":"高崎だるま:品:SR:🎎|焼きまんじゅう:食:R:🍡|群馬こんにゃく:品:R:🍢",
+"名古屋駅":"ひつまぶし:食:SSR:🍱|味噌カツ:食:SR:🍖|手羽先:食:R:🍗|きしめん:食:R:🍜|有松絞り:品:SR:🧵|ういろう:食:N:🍡",
+"金沢駅":"金沢金箔:品:SSR:✨|加賀友禅:品:SR:👘|治部煮:食:R:🍲|金沢おでん:食:R:🍢|加賀棒茶:品:R:🍵",
+"京都駅":"京懐石:食:SSR:🍱|宇治抹茶:品:SSR:🍵|八ツ橋:食:R:🍡|京扇子:品:SR:🪭|西陣織:品:SR:🧵|湯豆腐:食:R:🍲|京漬物:品:N:🥬",
+"大阪駅":"たこ焼き:食:SR:🐙|お好み焼き:食:SR:🍳|串カツ:食:R:🍢|大阪錫器:品:SR:🥃|昆布佃煮:品:N:🌿",
+"神戸":"神戸牛:食:SSR:🥩|神戸洋菓子:食:R:🍰|神戸真珠加工品:品:SR:💎",
+"岡山":"きびだんご:食:R:🍡|岡山白桃:品:SR:🍑|マスカット:品:SR:🍇|備前焼:品:SSR:🏺",
+"広島":"広島お好み焼き:食:SR:🍳|広島牡蠣:品:SR:🦪|もみじ饅頭:食:R:🍁|熊野筆:品:SR:🖌️",
+"仙台":"牛タン焼き:食:SR:🥩|ずんだ餅:食:R:🍡|笹かまぼこ:食:R:🐟|仙台箪笥:品:SR:🪵",
+"盛岡":"わんこそば:食:SR:🍜|盛岡冷麺:食:R:🍜|南部鉄器:品:SSR:🫖",
+"青森":"青森りんご:品:SSR:🍎|せんべい汁:食:R:🍲|津軽びいどろ:品:SR:🥃|いちご煮:食:SR:🍲",
+"札幌":"札幌味噌ラーメン:食:SR:🍜|スープカレー:食:R:🍛|ジンギスカン:食:SR:🍖|北海道バター:品:R:🧈",
+"函館":"函館塩ラーメン:食:R:🍜|イカ刺し:食:SR:🦑|函館昆布:品:R:🌿",
+"福岡":"博多豚骨ラーメン:食:SSR:🍜|もつ鍋:食:SR:🍲|水炊き:食:SR:🍲|辛子明太子:品:SR:🐟|博多織:品:SR:🧵|博多人形:品:SR:🎎|梅ヶ枝餅:食:R:🍡|ごまさば:食:R:🐟|あまおう:品:R:🍓|博多うどん:食:R:🍜|がめ煮:食:N:🥕",
+"北九州":"焼きうどん:食:R:🍜|門司港焼きカレー:食:SR:🍛|小倉織:品:SR:🧵|かしわめし:食:R:🍚",
+"久留米":"久留米ラーメン:食:SR:🍜|久留米絣:品:SR:👘|筑後うどん:食:N:🍜",
+"佐賀":"佐賀牛:食:SSR:🥩|有田焼:品:SSR:🏺|佐賀海苔:品:R:🌿|シシリアンライス:食:R:🍚",
+"長崎":"長崎ちゃんぽん:食:SR:🍜|皿うどん:食:R:🍜|長崎カステラ:食:SR:🍰|波佐見焼:品:SR:🏺|角煮まんじゅう:食:R:🥟",
+"大分":"とり天:食:R:🍗|りゅうきゅう:食:R:🐟|大分かぼす:品:R:🍋|竹細工:品:SR:🧺",
+"熊本":"熊本馬刺し:食:SR:🍖|からし蓮根:食:R:🥗|いきなり団子:食:N:🍡|肥後象がん:品:SR:💍",
+"宮崎":"チキン南蛮:食:SR:🍗|宮崎マンゴー:品:SSR:🥭|冷や汁:食:R:🍚",
+"鹿児島":"鹿児島黒豚:食:SSR:🍖|さつま揚げ:食:R:🐟|しろくま:食:R:🍧|薩摩切子:品:SR:🥃",
+"下関駅":"ふぐ料理:食:SSR:🐡|瓦そば:食:SR:🍜|萩焼:品:SR:🏺",
+"松山":"鯛めし:食:SR:🍚|愛媛みかん:品:SR:🍊|今治タオル:品:SR:🧣",
+"高松":"讃岐うどん:食:SSR:🍜|和三盆:品:SR:🍬|讃岐漆器:品:SR:🥣",
+"高知":"かつおのたたき:食:SR:🐟|土佐文旦:品:R:🍊|土佐和紙:品:SR:📜",
+"徳島":"徳島ラーメン:食:R:🍜|鳴門金時:品:R:🍠|阿波藍:品:SR:🧵",
+"那覇":"沖縄そば:食:SR:🍜|ゴーヤーチャンプルー:食:R:🥬|琉球ガラス:品:SR:🥃|紅型:品:SR:👘|ちんすこう:食:R:🍪",
+"石垣島":"石垣牛:食:SR:🥩|八重山そば:食:R:🍜|八重山ミンサー:品:SR:🧵",
+"宮古島":"宮古そば:食:R:🍜|宮古島マンゴー:品:SR:🥭|宮古上布:品:SSR:👘",
+"釜山":"テジクッパ:食:SR:🍲|ミルミョン:食:R:🍜|釜山おでん:食:R:🍢|シアホットク:食:R:🥞|機張わかめ:品:N:🌿|釜山の海産物:品:R:🐟",
+"ソウル":"サムゲタン:食:SR:🍲|ソルロンタン:食:R:🍲|韓国キムチ:品:SSR:🥬|韓紙:品:SR:📜|韓国ノリ:品:R:🌿",
+"仁川":"チャジャンミョン:食:SR:🍜|仁川タッカンジョン:食:R:🍗|江華島高麗人参:品:SR:🌿",
+"台北":"牛肉麵:食:SR:🍜|小籠包:食:SSR:🥟|魯肉飯:食:R:🍚|胡椒餅:食:R:🥟|鳳梨酥:品:SR:🍍|文山包種茶:品:SR:🍵|珍珠奶茶:食:SR:🧋",
+"基隆":"鼎邊趖:食:R:🍲|基隆天婦羅:食:R:🍢|基隆泡泡冰:食:N:🍧",
+"台中":"太陽餅:品:SR:🥮|台中肉圓:食:R:🥟|東泉辣椒醬:品:N:🌶️",
+"台南":"担仔麵:食:SR:🍜|棺材板:食:R:🍞|蝦捲:食:R:🦐|虱目魚粥:食:R:🍲|台南芒果:品:SR:🥭",
+"高雄":"旗山バナナ:品:R:🍌|岡山羊肉:食:SR:🍲|美濃粄條:食:R:🍜|美濃油紙傘:品:SR:☂️",
+"新竹":"新竹米粉:品:SR:🍜|新竹貢丸:食:R:🍲|新竹ガラス工芸:品:R:🥃",
+"花蓮":"花蓮麻糬:食:R:🍡|剥皮辣椒:品:R:🌶️|花蓮石彫:品:SR:🪨",
+"香港":"広東点心:食:SSR:🥟|香港ミルクティー:食:SR:☕|エッグタルト:食:R:🥧|乾燥海産物:品:R:🐟",
+"上海":"上海小籠包:食:SR:🥟|生煎包:食:R:🥟|上海絹織物:品:SR:🧵",
+"北京":"北京ダック:食:SSR:🦆|炸醤麺:食:R:🍜|景泰藍:品:SR:🏺",
+"厦門":"沙茶麺:食:SR:🍜|土筍凍:食:R:🍲|厦門珠繍:品:R:🧵",
+"青島":"青島海鮮料理:食:R:🦐|嶗山緑茶:品:R:🍵",
+"シンガポール":"海南鶏飯:食:SSR:🍗|ラクサ:食:SR:🍜|カヤトースト:食:R:🍞|プラナカン陶器:品:SR:🏺",
+"バンコク":"トムヤムクン:食:SSR:🍲|パッタイ:食:SR:🍜|マンゴーもち米:食:R:🥭|タイシルク:品:SR:🧵",
+"ハノイ":"フォー:食:SR:🍜|ブンチャー:食:R:🍜|ベトナムコーヒー:品:SR:☕|バッチャン焼:品:SR:🏺",
+"ホーチミン":"バインミー:食:SR:🥖|コムタム:食:R:🍚|ベトナム漆器:品:SR:🥣",
+"マニラ":"アドボ:食:SR:🍗|シニガン:食:R:🍲|バロン・タガログ:品:SR:👕",
+"ジャカルタ":"ナシゴレン:食:SR:🍚|サテ:食:R:🍢|バティック:品:SSR:🧵",
+"デンパサール":"バビグリン:食:SR:🍖|ナシチャンプル:食:R:🍚|バリ木彫り:品:SR:🪵",
+"デリー":"バターチキン:食:SR:🍛|チャート:食:R:🥟|インド刺繍:品:SR:🧵",
+"ムンバイ":"ヴァダパヴ:食:R:🍔|パヴバジ:食:R:🍛|インド綿:品:R:🧵",
+"シドニー":"オーストラリアミートパイ:食:R:🥧|シドニー岩牡蠣:品:SR:🦪|オーストラリアオパール:品:SSR:💎|ラミントン:食:R:🍰",
+"メルボルン":"メルボルンコーヒー:食:SR:☕|フラットホワイト:食:R:☕|ビクトリア産チーズ:品:R:🧀",
+"パース":"西オーストラリアロブスター:品:SR:🦞|オーストラリア蜂蜜:品:R:🍯",
+"ダーウィン":"バラマンディ:食:SR:🐟|ノーザンテリトリーマンゴー:品:R:🥭",
+"オークランド":"NZマヌカハニー:品:SSR:🍯|フィッシュアンドチップス:食:R:🐟|NZキウイフルーツ:品:SR:🥝|NZパウア貝工芸:品:SR:🐚",
+"ウェリントン":"NZラム料理:食:SR:🍖|ホーキーポーキーアイス:食:R:🍨|NZメリノウール:品:SR:🧶",
+"クライストチャーチ":"カンタベリーラム:食:SR:🍖|NZサーモン:品:R:🐟|パブロバ:食:R:🍰",
+"ホノルル":"ポキ丼:食:SR:🍚|ロコモコ:食:R:🍳|コナコーヒー:品:SSR:☕|ハワイアンキルト:品:SR:🧵",
+"ロサンゼルス":"カリフォルニアロール:食:R:🍣|フレンチディップ:食:R:🥪|カリフォルニアアーモンド:品:R:🌰",
+"サンフランシスコ":"サワードウ:食:SR:🍞|ダンジネスクラブ:食:SR:🦀",
+"シアトル":"シアトルコーヒー:品:SR:☕|パシフィックサーモン:品:SR:🐟|クラムチャウダー:食:R:🍲",
+"ニューヨーク":"ニューヨークピザ:食:SR:🍕|ベーグル:食:R:🥯|NYチーズケーキ:食:SR:🍰",
+"トロント":"カナダメープルシロップ:品:SSR:🍁|バタータルト:食:R:🥧",
+"メキシコシティ":"タコス・アル・パストール:食:SR:🌮|チュロス:食:R:🥖|メキシコ銀細工:品:SR:💍",
+"ロンドン":"フィッシュアンドチップス:食:SR:🐟|スコーン:食:R:🥐|英国紅茶:品:SR:🍵|英国陶磁器:品:SR:🏺",
+"パリ":"クロワッサン:食:SR:🥐|マカロン:食:SR:🍪|フランス香水:品:SSR:🧴|フランスチーズ:品:SR:🧀",
+"マルセイユ":"ブイヤベース:食:SR:🍲|マルセイユ石鹸:品:SR:🧼",
+"ベルリン":"カリーヴルスト:食:R:🌭|ベルリーナー:食:R:🍩|ドイツ木工品:品:R:🪵",
+"ローマ":"カルボナーラ:食:SSR:🍝|カチョエペペ:食:R:🍝|ローマモザイク工芸:品:SR:🎨",
+"ナポリ":"ナポリピッツァ:食:SSR:🍕|スフォリアテッラ:食:R:🥐|ナポリ陶器:品:R:🏺",
+"バルセロナ":"パン・コン・トマテ:食:R:🍅|クレマカタラーナ:食:R:🍮|カタルーニャ陶器:品:SR:🏺",
+"イスタンブール":"ドネルケバブ:食:SR:🥙|バクラヴァ:食:SR:🍰|トルコ絨毯:品:SSR:🧶",
+"カイロ":"コシャリ:食:SR:🍚|フール:食:R:🫘|エジプトパピルス:品:SR:📜",
+"ケープタウン":"ボボティ:食:SR:🍲|ケープマレー料理:食:R:🍛|ルイボスティー:品:SR:🍵",
+"リオデジャネイロ":"フェイジョアーダ:食:SR:🍲|ポンデケージョ:食:R:🧀|ブラジルコーヒー:品:SSR:☕",
+"ブエノスアイレス":"アルゼンチンアサード:食:SSR:🥩|エンパナーダ:食:R:🥟|マテ茶:品:SR:🍵",
+"サンティアゴ":"チリのエンパナーダ:食:R:🥟|パステルデチョクロ:食:R:🌽",
+"ドバイ":"マチブース:食:SR:🍚|デーツ:品:R:🌴|アラビア香油:品:SR:🧴"};
+for(const [city,entries] of Object.entries(REGION_ITEMS)){const anchor=P.find(p=>p.name===city);if(!anchor)continue;for(const entry of entries.split("|")){const [name,t,r,art]=entry.split(":");const id=city+"|"+name;if(!CARDS.some(c=>c.id===id))CARDS.push({id,area:city,name,lat:anchor.lat,lng:anchor.lng,r,art,type:t==="食"?"food":"goods"})}}
+
+const CARDMAP=Object.fromEntries(CARDS.map(c=>[c.id,c]));let cardFilter="ALL",categoryFilter="ALL";
+function cardElement(c,count,action){const el=document.createElement(action?"button":"div");el.className="tour-card "+c.r;const category=c.type==="food"?"郷土料理":c.type==="goods"?"特産品":"観光地";el.innerHTML='<span class="rarity">'+c.r+'</span><small class="card-category">'+category+'</small><div class="card-art">'+c.art+'</div><div class="card-name">'+c.name+'</div><small>'+c.area+'</small><div class="card-action">所持 '+count+'枚</div>';return el}
+function showPending(){const p=s.pending;if(!p)return;if(!p.awarded){const id=(p.choices||[]).find(x=>CARDMAP[x]);p.choices=id?[id]:[];if(id)s.cards[id]=(s.cards[id]||0)+1;p.awarded=true;save()}$("eventTitle").textContent=p.title;$("eventText").textContent=p.text;const wrap=$("cardChoices");wrap.replaceChildren();const id=p.choices?.[0];if(id&&CARDMAP[id]){const label=document.createElement("h2");label.textContent=(s.cards[id]===1?"NEW！ ":"")+"地域カード獲得！";wrap.append(label);const grid=document.createElement("div");grid.className="card-reveal";grid.append(cardElement(CARDMAP[id],s.cards[id]||0,null));wrap.append(grid)}$("eventClose").classList.remove("hidden");$("eventClose").textContent="次へ";if(!$("event").open)$("event").showModal()}
 function claimCard(id){if(!s.pending||!s.pending.choices.includes(id)||!CARDMAP[id])return;s.cards[id]=(s.cards[id]||0)+1;log("🃏 "+CARDMAP[id].r+" "+CARDMAP[id].name+" を獲得！");s.pending=null;save();$("event").close();render();generate()}
-function renderCollection(){const owned=CARDS.filter(c=>s.cards[c.id]);const total=Object.values(s.cards).reduce((a,b)=>a+b,0);$("collectionInfo").textContent=owned.length+" / "+CARDS.length+" 種類 ・ 合計 "+total+" 枚";const filters=$("cardFilters");filters.replaceChildren();for(const r of ["ALL","SSR","SR","R","N"]){const b=document.createElement("button");b.className="secondary"+(r===cardFilter?" sel":"");b.textContent=(r==="ALL"?"すべて":r)+" "+owned.filter(c=>r==="ALL"||c.r===r).length;b.onclick=()=>{cardFilter=r;renderCollection()};filters.append(b)}const grid=$("cardGrid");grid.replaceChildren();const list=owned.filter(c=>cardFilter==="ALL"||c.r===cardFilter).sort((a,b)=>RARITIES.indexOf(b.r)-RARITIES.indexOf(a.r)||a.name.localeCompare(b.name,"ja"));for(const c of list)grid.append(cardElement(c,s.cards[c.id],null));if(!list.length){const t=document.createElement("p");t.className="collection-info";t.style.gridColumn="1/-1";t.textContent="配達完了後にランダムでカードを獲得しよう！";grid.append(t)}}
+function renderCollection(){const owned=CARDS.filter(c=>s.cards[c.id]),total=Object.values(s.cards).reduce((a,b)=>a+b,0);$("collectionInfo").textContent=owned.length+" / "+CARDS.length+" 種類 ・ 合計 "+total+" 枚";const filters=$("cardFilters");filters.replaceChildren();for(const [cat,label] of [["ALL","全カテゴリ"],["sight","観光地"],["food","郷土料理"],["goods","特産品"]]){const b=document.createElement("button");b.className="secondary"+(cat===categoryFilter?" sel":"");b.textContent=label;b.onclick=()=>{categoryFilter=cat;renderCollection()};filters.append(b)}const breakRow=document.createElement("div");breakRow.style.flexBasis="100%";filters.append(breakRow);const subset=owned.filter(c=>categoryFilter==="ALL"||(c.type||"sight")===categoryFilter);for(const r of ["ALL","SSR","SR","R","N"]){const b=document.createElement("button");b.className="secondary"+(r===cardFilter?" sel":"");b.textContent=(r==="ALL"?"すべて":r)+" "+subset.filter(c=>r==="ALL"||c.r===r).length;b.onclick=()=>{cardFilter=r;renderCollection()};filters.append(b)}const grid=$("cardGrid");grid.replaceChildren();const list=subset.filter(c=>cardFilter==="ALL"||c.r===cardFilter).sort((a,b)=>RARITIES.indexOf(b.r)-RARITIES.indexOf(a.r)||a.name.localeCompare(b.name,"ja"));for(const c of list)grid.append(cardElement(c,s.cards[c.id],null));if(!list.length){const t=document.createElement("p");t.className="collection-info";t.style.gridColumn="1/-1";t.textContent="配達を完了して地域カードを集めよう！";grid.append(t)}}
 
 
 let boosting=false,heading=0,lastSaved=0,spinning=false,slotTimer=null,audio=null,motor=null,motorGain=null;
@@ -406,9 +507,9 @@ function vehicleArt(i){const c=s.custom[i]||{},paint=COSMAP[c.color]?.value||DEF
 function updateControls(){if(s.fuel<=0)boosting=false;const active=!!s.active,sea=!!s.active?.job.sea;$("fuelFill").style.width=s.fuel+"%";$("fuelText").textContent=Math.floor(s.fuel)+"%";$("boost").disabled=!active||sea||s.fuel<=0;$("boost").classList.toggle("on",boosting&&s.fuel>0);$("charge").disabled=s.fuel>=99.9||s.cash<2;$("slotMachine").classList.toggle("hidden",(!active||sea)&&!spinning);$("spin").disabled=!active||sea||spinning||s.cash<SLOT_COST||(s.active?.progress||0)>=1;$("sound").textContent=s.sound?"🔊":"🔇"}
 function releaseBoost(){boosting=false;if($("boost"))$("boost").classList.remove("on")}
 function chargeFuel(){const n=Math.min(Math.floor((100-s.fuel)*10)/10,Math.max(0,Math.floor(s.cash/2)));if(n<=0)return;const cost=Math.ceil(n*2);s.cash-=cost;s.fuel=Math.min(100,s.fuel+n);log("燃料を "+n.toFixed(1)+"% 補給（$"+cost+"）");save();render();soundEffect("loot")}
-function slotDisplay(symbols,msg,rolling=false,win=false){const el=$("slotline");const reels=el.querySelectorAll(".reel");symbols.forEach((x,i)=>{if(reels[i]){reels[i].textContent=x;reels[i].classList.toggle("rolling",Array.isArray(rolling)?rolling[i]:rolling);reels[i].classList.toggle("win",win)}});$("slotResultText").textContent=msg}
+function slotDisplay(symbols,msg,rolling=false,win=false){const el=$("slotline"),reels=el.querySelectorAll(".reel");symbols.forEach((x,i)=>{if(reels[i]){reels[i].textContent=x;reels[i].classList.toggle("rolling",Array.isArray(rolling)?rolling[i]:rolling);reels[i].classList.toggle("win",win)}});$("slotResultText").textContent=msg;const active=Array.isArray(rolling)?rolling.some(Boolean):rolling;const box=$("slotMachine");box.classList.toggle("result-win",!!win&&!active);box.classList.toggle("result-jackpot",!!win&&!active&&symbols.every(x=>x==="7️⃣"));$("slotBanner").textContent=active?"SPINNING":win?(symbols.every(x=>x==="7️⃣")?"JACKPOT +8":"PARTS ACQUIRED"):"PARTS REWARD"}
 function slotRoll(){const q=Math.random();return q<.035?{symbols:["7️⃣","7️⃣","7️⃣"],parts:8}:q<.13?{symbols:["💎","💎","💎"],parts:4}:q<.35?{symbols:["⚙️","⚙️","⚙️"],parts:2}:q<.70?{symbols:["⚙️","⚙️","🍒"],parts:1}:{symbols:["🍒","🔔","💎"],parts:0}}
-function spin(){if(spinning||!s.active||s.active.job.sea||s.cash<SLOT_COST||(s.active.progress||0)>=1)return;spinning=true;s.cash-=SLOT_COST;const r=slotRoll();s.parts+=r.parts;s.slotResult=r;log("🎰 スロット $"+SLOT_COST+" → パーツ "+r.parts+"個");save();render();const symbols=["7️⃣","💎","⚙️","🍒","🔔"];let n=0;function step(){n++;if(n<13){const shown=r.symbols.map((x,i)=>n>=7+i*2?x:pick(symbols));slotDisplay(shown,"リール回転中…",r.symbols.map((_,i)=>n<7+i*2));soundEffect("spin");slotTimer=setTimeout(step,85)}else{spinning=false;slotDisplay(r.symbols,r.parts?"パーツ +"+r.parts+" 個":"ハズレ",false,r.parts>0);soundEffect(r.parts?"loot":"click");updateControls()}}step()}
+function spin(){if(spinning||!s.active||s.active.job.sea||s.cash<SLOT_COST||(s.active.progress||0)>=1)return;spinning=true;s.cash-=SLOT_COST;const r=slotRoll();s.parts+=r.parts;s.slotResult=r;log("🎰 スロット $"+SLOT_COST+" → パーツ "+r.parts+"個");save();render();const symbols=["7️⃣","💎","⚙️","🍒","🔔"];let n=0;function step(){n++;if(n<13){const shown=r.symbols.map((x,i)=>n>=7+i*2?x:pick(symbols));slotDisplay(shown,"リール回転中…",r.symbols.map((_,i)=>n<7+i*2));soundEffect("spin");slotTimer=setTimeout(step,85)}else{spinning=false;slotDisplay(r.symbols,r.parts?"パーツ +"+r.parts+" 個":"ハズレ",false,r.parts>0);soundEffect(r.parts===8?"finish":r.parts?"loot":"click");updateControls()}}step()}
 function ensureAudio(){if(!s.sound)return null;try{if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume().catch(()=>{});return audio}catch(e){return null}}
 function soundEffect(type){const a=ensureAudio();if(!a)return;const notes=type==="finish"?[523,659,784,1047]:type==="loot"?[660,880,1100]:type==="spin"?[220]:[420];notes.forEach((freq,i)=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+i*.075;o.type=type==="spin"?"triangle":"sine";o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.065,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+.13);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.15)})}
 function startMotor(){if(motor||!s.active)return;const a=ensureAudio();if(!a)return;motor=a.createOscillator();motorGain=a.createGain();motor.type=s.active.job.sea||s.level>=5?"sine":s.level<2?"triangle":"sawtooth";motor.frequency.value=s.level<2?52:82;motorGain.gain.value=.009;motor.connect(motorGain).connect(a.destination);motor.start()}
