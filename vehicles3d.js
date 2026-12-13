@@ -16,14 +16,14 @@ function panel(x,y,z,w,hh,dd,mat=paint){const m=ell(x,y,z,w/2,hh/2,dd/2,mat);ret
 function stripe(a,b,r=.018,mat=light){rod(a,b,r,mat)}
 const tailLight=new T.MeshStandardMaterial({color:0xd82039,emissive:0xe31d29,emissiveIntensity:1.2,roughness:.3});
 const trim=new T.MeshStandardMaterial({color:0x10181e,metalness:.38,roughness:.28});
-if(i===0||i===1){
+if(i===0||i===1||i===17){
  wheel(-1.02,.5,0,.49,.10);wheel(1.02,.5,0,.49,.10);
  const A=[-1.02,.50,0],B=[-.17,.58,0],C=[-.48,1.14,0],D=[.66,1.15,0],E=[1.02,.50,0];
  for(const [a,b] of [[A,B],[A,C],[B,C],[B,D],[D,E]])rod(a,b,i===1?.055:.035,paint);
  rod(B,[.29,.78,0],.04,paint);rod([.29,.78,0],D,.04,paint);rod(C,[-.48,1.35,0],.035);ell(-.49,1.37,0,.23,.055,.12,trim);
  rod(D,[.65,1.48,0],.035);rod([.65,1.48,-.26],[.65,1.48,.26],.035,steel);for(const z of [-.29,.29])ell(.65,1.48,z,.055,.05,.09,trim);
  for(const x of [-1.02,1.02]){for(let k=0;k<8;k++){let a=Math.PI*.10+k*Math.PI*.10,b=a+Math.PI*.10;rod([x+.53*Math.cos(a),.50+.53*Math.sin(a),0],[x+.53*Math.cos(b),.50+.53*Math.sin(b),0],.035,paint)}}
- box(.97,1.25,0,.36,.17,.39,trim);for(const z of [-.19,.19])for(let k=0;k<5;k++)rod([.82+k*.075,1.20,z],[.82+k*.075,1.39,z],.008,steel);for(let y=1.20;y<=1.40;y+=.065){rod([.8,y,-.19],[1.17,y,-.19],.012,steel);rod([.8,y,.19],[1.17,y,.19],.012,steel)}
+ if(i!==17){box(.97,1.25,0,.36,.17,.39,trim);for(const z of [-.19,.19])for(let k=0;k<5;k++)rod([.82+k*.075,1.20,z],[.82+k*.075,1.39,z],.008,steel);for(let y=1.20;y<=1.40;y+=.065){rod([.8,y,-.19],[1.17,y,-.19],.012,steel);rod([.8,y,.19],[1.17,y,.19],.012,steel)}}else{rod([.65,1.48,-.26],[.82,1.38,-.27],.035,trim);rod([.65,1.48,.26],[.82,1.38,.27],.035,trim);rod([.82,1.38,-.27],[.75,1.19,-.27],.035,trim);rod([.82,1.38,.27],[.75,1.19,.27],.035,trim)}
  ell(1.16,1.18,0,.06,.07,.08,light);ell(-1.42,.89,0,.045,.045,.08,tailLight);
  let crank=mesh(new T.CylinderGeometry(.13,.13,.05,28),steel,-.17,.58,0);crank.rotation.x=Math.PI/2;rod([-.17,.58,.1],[.02,.44,.1],.025,steel);box(.02,.44,.15,.16,.045,.16,trim);
  if(i===1){sculpt([[-.42,.75],[.18,.70],[.27,.81],[-.25,1.02]],.13,trim,.025);box(-.04,.79,.079,.16,.025,.016,light)}
@@ -33,14 +33,23 @@ if(i===0||i===1){
  else{sculpt([[-1.36,.79],[-.95,.98],[-.51,1.06],[-.2,.92],[.08,1.28],[.66,1.32],[.96,1.05],[.73,.63],[.23,.52],[-.25,.48],[-.57,.72]],.39,paint,.055);sculpt([[-.95,.98],[-.36,1.04],[-.24,.96],[-.82,.89]],.42,trim,.04);sculpt([[.55,1.34],[.68,1.58],[.86,1.27]],.28,glass,.018);sculpt([[-.12,.70],[.54,.77],[.76,1.03],[.42,1.10],[.02,.95]],.45,trim,.02);panel(-.16,.67,0,.35,.34,.44,steel);for(let y=.55;y<.77;y+=.05)stripe([-.31,y,.24],[.08,y,.24],.012,steel)}
  rod([.63,1.25,0],[.65,1.45,0],.045);rod([.65,1.45,-.34],[.65,1.45,.34],.035,trim);for(const z of [-.25,.25]){rod([.64,1.44,z],[.77,1.57,z*1.5],.016,steel);ell(.77,1.57,z*1.5,.07,.035,.11,trim)}
  for(const z of [-.13,.13]){ell(.99,1.03,z,.08,.045,.11,light);ell(-1.28,.90,z,.04,.05,.09,tailLight)}rod([-.90,.48,.25],[-.25,.48,.25],.062,steel);ell(-.93,.48,.25,.065,.066,.066,trim);
-}else if(i===4){
- for(const x of [-1.01,1.0])for(const z of [-.59,.59])wheel(x,.34,z,.34,.23);
+}else if(i===4||i===14||i===15||i===16){
+if(i===4){ for(const x of [-1.01,1.0])for(const z of [-.59,.59])wheel(x,.34,z,.34,.23);
  sculpt([[-1.53,.32],[-1.46,.52],[-1.19,.69],[-.66,.72],[-.25,.73],[.15,.65],[.65,.59],[1.38,.51],[1.53,.35],[1.39,.28],[-1.45,.28]],1.18,paint,.075);
  sculpt([[-.68,.70],[-.40,.99],[.26,1.01],[.66,.70]],.91,glass,.065);
  sculpt([[-.43,.99],[.19,1.01],[.30,.96],[-.43,.94]],.93,paint,.028);
  sculpt([[-1.50,.31],[1.45,.31],[1.35,.22],[-1.34,.22]],1.23,trim,.025);
  for(const z of [-.56,.56]){stripe([1.15,.54,z],[1.43,.45,z],.039);stripe([-1.40,.49,z],[-1.18,.55,z],.029,tailLight);sculpt([[-.91,.51],[-.42,.56],[-.2,.47],[-.74,.41]],.018,trim,.012).position.z=z;stripe([-.17,.57,z],[.63,.55,z],.012,steel)}
  box(-1.22,.80,0,.40,.055,1.25,paint);for(const z of [-.44,.44])rod([-1.22,.54,z],[-1.22,.8,z],.028,trim);for(const z of [-.24,.24])ell(-1.47,.28,z,.075,.05,.085,steel);
+}else{
+const kei=i===14,lux=i===16,half=kei?.58:lux?.68:.63,body=kei?1.20:lux?1.65:1.47,roof=kei?1.33:lux?1.03:1.15,axle=kei?.83:lux?1.13:1.0;for(const x of [-axle,axle])for(const z of [-half,half])wheel(x,.34,z,.34,kei?.18:.22);
+sculpt([[-body,.34],[-body,.67],[-body*.73,.79],[body*.65,.76],[body*.95,.60],[body,.39],[body*.90,.27],[-body*.92,.27]],half*1.80,paint,.065);
+sculpt([[-body*.73,.78],[-body*.54,roof],[body*.22,roof],[body*.57,.76]],half*1.50,glass,.035);
+sculpt([[-body*.55,roof],[body*.22,roof],[body*.28,roof-.05],[-body*.56,roof-.05]],half*1.55,paint,.026);
+sculpt([[-body,.30],[body,.30],[body*.95,.22],[-body*.95,.22]],half*1.83,trim,.02);
+for(const z of [-half,half]){stripe([body*.82,.61,z*.87],[body*.97,.56,z*.87],.048);stripe([-body*.98,.61,z*.87],[-body*.86,.66,z*.87],.035,tailLight);stripe([-body*.53,.68,z*.91],[body*.57,.68,z*.91],.01,steel);stripe([-.10,.72,z*.93],[.07,.72,z*.93],.013,steel);box(body*.37,.77,z*1.12,.17,.09,.16,paint)}
+box(body*.98,.44,0,.04,.15,half*1.27,trim);if(lux){for(let k=0;k<7;k++)rod([body,.39,(k-3)*half*.16],[body,.51,(k-3)*half*.16],.013,steel);stripe([-body*.9,.28,-half*.75],[-body*.9,.28,half*.75],.018,steel)}
+}
 }else if(i===5||i===6){
  ell(-.03,.88,0,1.51,.29,.30,paint);ell(.97,.94,0,.52,.21,.23,paint);ell(.67,1.08,0,.44,.16,.23,glass);
  const jet=i===6;for(const side of [-1,1]){
