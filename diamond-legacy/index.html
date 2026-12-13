@@ -540,6 +540,21 @@ function legendSeasons(w,l){
    }else{for(let k of ['w','pk','sv','hld'])st[k]=Math.min(st[k],target.season[k]);st.pg=Math.max(st.pg,st.sv+st.hld,st.w);if(st.gs)st.gs=Math.max(st.gs,st.w);st.pg=Math.max(st.pg,st.gs);st.outs=Math.max(st.outs,st.gs*12,st.pk);if(rare&&archetype==='w')st.outs=Math.max(st.outs,st.gs*21);if(rare&&archetype==='pk')st.outs=Math.max(st.outs,Math.ceil(st.pk*27/13));}
    q.retirementYear=end;q.retirementTeam=career.at(-1).team;
   }
+  // Cap only the fictional pre-start career distribution, never simulated records.
+  let keys=role==='B'?['h','hr','rbi','sb']:['w','pk','sv','hld'];
+  for(let k of keys){let sum=career.reduce((v,q)=>v+q.s[k],0),limit=Math.floor(target.career[k]*(k===archetype&&rare?.995:k===archetype?.94:.82));if(sum>limit){let remain=limit;for(let [i,q] of career.entries()){let val=Math.min(q.s[k],remain,i===career.length-1?remain:Math.floor(q.s[k]*limit/sum));q.s[k]=val;remain-=val;}}}
+  if(role==='B'){
+   const hsum=()=>career.reduce((n,q)=>n+q.s.h,0),absum=()=>career.reduce((n,q)=>n+q.s.ab,0);
+   let avgCap=target.avg[0]*(archetype==='avg'&&rare?.999:archetype==='avg'?.987:.965),need=Math.max(0,Math.ceil(hsum()/avgCap)-absum());
+   // First use plausible additional at-bats, then lower hits only if the career cap still requires it.
+   for(let q of career){let room=Math.max(0,Math.round(g*4.5)-q.s.ab),add=Math.min(need,room);q.s.ab+=add;need-=add;q.s.g=Math.max(q.s.g,Math.min(g,Math.ceil(q.s.ab/4.5)));if(!need)break;}
+   let totalH=hsum(),maxH=Math.floor(absum()*avgCap);if(totalH>maxH){let left=totalH-maxH;for(let q of career.slice().sort((a,b)=>b.s.h/b.s.ab-a.s.h/a.s.ab)){let st=q.s,cut=Math.min(left,Math.max(0,st.h-st.hr),Math.ceil(left/Math.max(1,career.length/4)));st.h-=cut;left-=cut;if(!left)break;}if(left){for(let q of career){let cut=Math.min(left,Math.max(0,q.s.h-q.s.hr));q.s.h-=cut;left-=cut;if(!left)break;}}}
+   for(let q of career){let st=q.s;st.h=Math.min(st.h,Math.floor(st.ab*target.avg[1]),target.season.h);st.hr=Math.min(st.hr,st.h);st.d=Math.min(Math.round(st.h*.16),st.h-st.hr);st.t=Math.min(Math.round(st.h*.018),st.h-st.hr-st.d);st.rbi=Math.max(st.hr,st.rbi);st.pa=st.ab+st.bb;}
+  }else{
+   let outs=career.reduce((a,q)=>a+q.s.outs,0),er=career.reduce((a,q)=>a+q.s.er,0),floor=target.era[0]*(archetype==='era'&&rare?1:1.10),needed=Math.max(0,Math.ceil(outs*floor/27)-er);
+   for(let q of career){let st=q.s;st.er=Math.max(st.er,Math.ceil(st.outs*target.era[1]/27));if(needed){let add=Math.min(needed,Math.ceil(needed/Math.max(1,career.length/4)));st.er+=add;needed-=add;}}
+   if(needed)career.at(-1).s.er+=needed;
+  }
   out.push(...career);
  }return out;
 }
@@ -548,7 +563,7 @@ function recordData(w,l,mode,k){
  let cache=recordCaches.get(w);if(!cache){cache=new Map();recordCaches.set(w,cache);}let key=[w.year,w.gameDays,w.finished,w.transactions?.length,w.careerEnded,l,mode,k].join(':');if(cache.has(key))return cache.get(key);if(cache.size>5)cache.clear();
  let rows=[],tot=new Map(),fields=k==='avg'?['h','ab','pa']:k==='era'?['er','outs']:[k],retirements=retirementIndex(w),yearGames=q=>leagueGames(w,q.league<0?0:q.league),valid=q=>k==='avg'?(mode==='career'?q.ab>=Math.round(4000*Math.min(1.1,yearGames(q)/140)):q.pa>=Math.ceil(yearGames(q)*3.1))&&q.h>0:k==='era'?q.outs>=(mode==='career'?Math.round(3000*Math.min(1.15,yearGames(q)/140)):yearGames(q)*3)&&Number.isFinite(q.er):q[k]>0;
  function add(q){if(fields.some(f=>!Number.isFinite(q[f])))return;if(mode==='season'){if(valid(q))rows.push(q);return;}let t=tot.get(q.id);if(!t){t={...q};for(let f of fields)t[f]=0;tot.set(q.id,t);}for(let f of fields)t[f]+=q[f];if(q.year>=t.year){t.year=q.year;t.team=q.team;t.teams=q.teams;t.league=q.league;} }
- const leagues=l<0?[...new Set(leagueIds(w).map(leagueGroup))]:[l];for(let lg of leagues)for(let q of legendSeasons(w,lg))add({...q,teams:[q.team],...Object.fromEntries(fields.map(f=>[f,q.s[f]]))});
+ const leagues=l<0?[...new Set(leagueIds(w).map(leagueGroup))]:[l];for(let lg of leagues)for(let q of legendSeasons(w,lg))add({id:q.id,name:q.name,team:q.team,teams:[q.team],year:q.year,league:q.league,legacy:true,retirementYear:q.retirementYear,retirementTeam:q.retirementTeam,...Object.fromEntries(fields.map(f=>[f,q.s[f]]))});
  function realRow(q,year){let pieces=l<0?[{league:leagueGroup(q.league??q.seasonLeague??w.teams[q.team].league),team:q.team,teams:[...new Set([...(q.segments||[]).map(z=>z.team),q.team])],s:q.stats[0]}]:seasonLeagueRows(w,q,0).filter(z=>z.league===l);for(let v of pieces)add({id:q.id,name:displayName(q.name),team:v.team,teams:v.teams,year,league:v.league,legacy:false,...Object.fromEntries(fields.map(f=>[f,v.s[f]]))});}
  for(let h of w.history)for(let q of h.players){if(l>=0&&!q.segments?.length&&leagueGroup(q.league)!==l)continue;realRow(q,h.year);}
  if(!w.history.some(h=>h.year===w.year))for(let p of active(w)){if(l>=0&&!p.segments?.length&&leagueGroup(p.seasonLeague)!==l)continue;realRow(p,w.year);}
