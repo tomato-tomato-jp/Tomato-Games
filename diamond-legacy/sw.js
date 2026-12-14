@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='diamond-legacy-shell-0909-main-audio';
+const CACHE='diamond-legacy-shell-0910-intl-recovery';
 const ROOT=new URL('./',self.location.href);
 const INDEX=new URL('index.html',ROOT).href;
 const ASSETS=['index.html','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'].map(p=>new URL(p,ROOT).href);
