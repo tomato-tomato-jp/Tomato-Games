@@ -1,11 +1,11 @@
-# Diamond Legacy art v2 — staging preparation
+# Diamond Legacy art v2 — unreleased preview
 
-Status: incomplete. Do not merge or deploy until all assets are placed, reviewed, and browser/save compatibility is tested. The live index.html and service worker are deliberately untouched.
+Do not merge or deploy until all 345 assets pass verification and browser/save compatibility tests. Main remains on v09.45.
 
-- `asset-plan.json`: exact inventory of 320 portraits, 9 stadiums and 16 events. Stadium and event index order matches v09.45 `dlPhotoType` and `DL_LIFE_SCENE_LABELS`.
-- `art-profile.js`: deterministic fictional-character profile / portrait selection helpers. Not yet connected to player creation or rendering. New NPC names should use the same profile's nameCulture; old names and nationality must remain unchanged. Weights are game-design choices, not demographic estimates.
-- `../tools/verify-art-v2.cjs`: fail-closed check for all WebP files, dimensions, count, exact duplicates, review hash and role metadata. It does not detect likeness, visual duplicates, anatomy, equipment or trademark problems; each image needs visual review.
-- Record each manually approved asset in `review.json` keyed by its relative file path: `{"players/east-001.webp":{"reviewed":true,"role":"any","sha256":"..."}}`. Do not mark uninspected assets as reviewed.
-- The first 16 East Asian appearance portraits have been generated separately but are not yet in the repository. All other assets remain outstanding.
+Implemented in this branch: 320 unique portrait paths, deterministic fictional profile and assignment, face picker, per-file WebP paths for stadiums and events, removal of image-import UI and legacy photo restoration, versioned face choice storage, and demand-based service worker cache. Role metadata is currently empty (all proposed portraits universal); review and add verified action-art roles before release.
 
-Integration still required: wire profile to final NPC nationality/name generation; version face-choice keys to avoid remapping old numerical indices; use per-file standard WebP URLs and preserve team tint; keep user face picker; remove import handlers and old image restore paths; ignore legacy backup photo records without discarding career records; preserve or deliberately migrate archived book covers; bump PWA cache and cache art on demand; run new-browser, old-save, backup and mobile tests. Do not delete save database or change simulation rules.
+Asset files are not yet present. First 16 East Asian portrait candidates were generated separately; later batches were rejected for visual similarity and/or insufficient resolution. No review entries have been fabricated.
+
+Run `node tools/test-art-v2.cjs` for engine-level inventory, assignment and backup-choice tests. Run `node tools/verify-art-v2.cjs` for asset completeness, WebP dimensions, exact duplicates, file size and review hashes. This second check is expected to fail until the actual assets are uploaded. Neither test substitutes for visual checks, new-browser testing or actual old-save restoration.
+
+The asset plan matches the stadium/event indexes in the original engine. Game-design root weights are not demographic estimates. Existing names, nationalities, simulation records and logos are intended to remain unchanged; full compatibility has not yet been verified.
