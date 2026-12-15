@@ -18,7 +18,7 @@ function benchmarkCareer(options, index, report) {
   const nation=options.nation??'JP';
   const startLeague=options.league??({JP:-1,US:2,KR:3,TW:4,MX:5,AU:6,DO:7,VE:8,CU:9}[nation]??-1);
   const config={seed,name:'Benchmark '+index,nationality:nation,startLeague,age:options.age??18,preset,type,growth:options.growth??'ランダム',pos:type>=7&&type<14?'投手':type===14?'DH':'遊撃手',hand:'右投右打'};
-  const w=makeWorld(config), p=w.players[w.user], firstYear=w.year;
+  const w=makeWorld(config), p=w.players[w.user], firstYear=w.year,initialPlayers=w.players.length;
   const life=dlLife(w);dlLifePreset(w,true);life.match='off';
   let injuryEvents=0,reinjuries=0,tradeEvents=0,postingRequests=0,postingSuccess=0,faDeclarations=0,decisions=0,firstMajorAge=null,firstTopAge=null,days=0,termination='year_limit',peakOVR=ovr(p);
   const seasons=[],leagueSet=new Set(),teamSet=new Set([p.team]),totals=stat(),farmTotals=stat();
@@ -56,7 +56,9 @@ function benchmarkCareer(options, index, report) {
     while(!w.finished){
       drain();
       if(options.days&&days>=options.days){termination='day_limit';break;}
+      const beforeGameDays=w.gameDays;
       if(!step(w))throw Error('no progress at '+w.year+'/'+w.day);
+      if(w.gameDays!==beforeGameDays){const q=w.daily.at(-1)?.personal;if(q?.level===0&&played(q.stats)){const l=w.teams[q.team].league;leagueSet.add(leagueGroup(l));if(firstTopAge===null)firstTopAge=p.age;if(l===2&&firstMajorAge===null)firstMajorAge=p.age;}}
       days++;peakOVR=Math.max(peakOVR,ovr(p));teamSet.add(p.team);
       // Match logs are presentation-only. Discard full box-score archive to bound memory;
       // keep all annual player histories, daily results, personal results and tournament records.
@@ -113,7 +115,7 @@ function benchmarkCareer(options, index, report) {
     teamSet.add(p.team);
   }
   const annualAwards=w.awards.filter(a=>a.id===p.id&&a.lv===0&&a.label.includes('年間')&&a.year>=firstYear);
-  return {index,seed,config,preset:p.preset,type:p.type,role:p.role,dual:!!p.dual,nation,policy,termination,retired:!!p.retired,retirementAge:p.retired?p.age:null,lastAge:p.age,years:seasons.length,days,teams:w.teams.length,initialPlayers:204*70,firstTopAge,firstMajorAge,majorReached:firstMajorAge!==null,teamsPlayed:[...teamSet],leaguesPlayed:[...leagueSet],peakOVR,peakSalaryYen:Math.max(0,...seasons.map(s=>s.salaryYen)),totalSalaryYen:seasons.reduce((a,s)=>a+s.salaryYen,0),careerWAR:seasons.reduce((a,s)=>a+(Number.isFinite(s.war)?s.war:0),0),injuryEvents,reinjuries,tradeEvents,postingRequests,postingSuccess,faDeclarations,eventChoices:decisions,annualAwards:annualAwards.length,mvp:annualAwards.filter(a=>a.name==='年間MVP').length,totals,farmTotals,seasons};
+  return {index,seed,config,preset:p.preset,type:p.type,role:p.role,dual:!!p.dual,nation,policy,termination,retired:!!p.retired,retirementAge:p.retired?p.age:null,lastAge:p.age,years:seasons.length,days,teams:w.teams.length,initialPlayers,firstTopAge,firstMajorAge,majorReached:firstMajorAge!==null,teamsPlayed:[...teamSet],leaguesPlayed:[...leagueSet],peakOVR,peakSalaryYen:Math.max(0,...seasons.map(s=>s.salaryYen)),totalSalaryYen:seasons.reduce((a,s)=>a+s.salaryYen,0),careerWAR:seasons.reduce((a,s)=>a+(Number.isFinite(s.war)?s.war:0),0),injuryEvents,reinjuries,tradeEvents,postingRequests,postingSuccess,faDeclarations,eventChoices:decisions,annualAwards:annualAwards.length,mvp:annualAwards.filter(a=>a.name==='年間MVP').length,totals,farmTotals,seasons,partialSeason:termination==='day_limit'?{year:w.year,day:w.day,gameDays:w.gameDays,age:p.age,team:p.team,level:p.level,ovr:ovr(p),main:{...p.stats[0]},farm:{...p.stats[1]}}:null};
 }
 
 function engine(html) {
@@ -131,7 +133,7 @@ function parse(){
  return o;
 }
 const htmlPath=path.join(__dirname,'..','index.html');
-function flatCareer(r){const {seasons,config,totals,farmTotals,...q}=r;return {...q,...Object.fromEntries(Object.entries(totals).map(([k,v])=>['main_'+k,v])),...Object.fromEntries(Object.entries(farmTotals).map(([k,v])=>['farm_'+k,v]))};}
+function flatCareer(r){const {seasons,config,totals,farmTotals,partialSeason,...q}=r;return {...q,...Object.fromEntries(Object.entries(totals).map(([k,v])=>['main_'+k,v])),...Object.fromEntries(Object.entries(farmTotals).map(([k,v])=>['farm_'+k,v]))};}
 function flatSeason(r){const {main,farm,kind,...q}=r;return {...q,...Object.fromEntries(Object.entries(main).map(([k,v])=>['main_'+k,v])),...Object.fromEntries(Object.entries(farm).map(([k,v])=>['farm_'+k,v]))};}
 function csvCell(v){return '"'+String(v==null?'':typeof v==='object'?JSON.stringify(v):v).replace(/"/g,'""')+'"';}
 function appendCSV(file,row){const keys=Object.keys(row);if(!fs.existsSync(file))fs.writeFileSync(file,keys.map(csvCell).join(',')+'\n');fs.appendFileSync(file,keys.map(k=>csvCell(row[k])).join(',')+'\n');}
@@ -139,7 +141,7 @@ function main(){
  const o=parse(),html=fs.readFileSync(htmlPath,'utf8'),version=html.match(/data-app-version="([^"]+)"/)?.[1],digest=crypto.createHash('sha256').update(html).digest('hex');
  const dir=path.resolve(o.out);fs.mkdirSync(dir,{recursive:true});
  for(const f of ['manifest.json','careers.csv','seasons.csv','careers.jsonl','errors.jsonl','summary.json'])if(fs.existsSync(path.join(dir,f)))throw Error('output already exists; use another --out directory');
- fs.writeFileSync(path.join(dir,'manifest.json'),JSON.stringify({version,engineSha256:digest,options:o,notes:['Full world and actual game engine. Only detailed regular-season box archive is discarded.','No simulated save writes.','Retirement is a benchmark policy; age/year/day limits are not natural retirement.','WAR is the game approximation. MLB means MBL top-tier appearance.','Preset/type defaults cycle; not population-weighted.']},null,2));
+ fs.writeFileSync(path.join(dir,'manifest.json'),JSON.stringify({version,engineSha256:digest,options:o,notes:['Full world and actual game engine. Only detailed regular-season box archive is discarded.','No simulated save writes.','Retirement is a benchmark policy; age/year/day limits are not natural retirement.','WAR is the game approximation. MLB means MBL top-tier appearance.','Preset/type defaults cycle; not population-weighted.','Partial season statistics are retained in JSONL, not included in completed-season totals.']},null,2));
  let next=0,completed=0,failed=0,active=0,retired=0,major=0,retireAges=[],careerYears=[],wars=[];
  const median=a=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y),i=Math.floor(b.length/2);return b.length%2?b[i]:(b[i-1]+b[i])/2;};
  function summary(){fs.writeFileSync(path.join(dir,'summary.json'),JSON.stringify({planned:o.count,completed,failed,retired,censored:completed-retired,majorReached:major,majorReachedShare:completed?major/completed:null,medianRetirementAge:median(retireAges),medianObservedYears:median(careerYears),medianObservedCareerWAR:median(wars)},null,2));}
