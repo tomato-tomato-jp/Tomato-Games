@@ -35,7 +35,7 @@ with sync_playwright() as pw:
  missing.clear()
  release='.'
  run('''async()=>{let reg=await navigator.serviceWorker.ready;await reg.update()}''')
- p.wait_for_function("async()=> (await caches.keys()).some(k=>k.includes('0947'))&&!(await caches.keys()).some(k=>k.includes('0945'))")
+ p.wait_for_function("async()=> (await caches.keys()).some(k=>k.includes('0947'))&&!(await caches.keys()).some(k=>k.includes('0945')||k.includes('0946'))")
  p.reload(wait_until='domcontentloaded')
  print('updated',run('document.documentElement.dataset.appVersion'),run('caches.keys()'),errors)
  assert run(digest)==sig

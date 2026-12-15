@@ -782,7 +782,7 @@ function intlResult(w,type,qual=null){
  initIntl(w);let key=w.year+':'+type;if(w.intl.done[key]||type===WBC_NAME&&w.intl.done[w.year+':'+WBC_OLD])return;w.intl.done[key]=true;
  let club=type==='クラブ世界大会',event={year:w.year,type,gameDay:w.gameDays,mercyRule:true,pitchModel:club?0:1,games:[],players:[],champion:null,runner:null,qualifiers:[],groups:[],phasePlayers:{},userGameStats:[],selected:false},real=active(w),iw={transientTournament:true,nationalTournament:!club,mercyRule:true,seed:(w.seed^Math.imul(w.year,5297)^type.length^(qual?Math.imul(qual.stage*100+qual.round,7919):0))>>>0,rng:(w.seed^Math.imul(w.year,5297)^type.length^(qual?Math.imul(qual.stage*100+qual.round,7919):0))>>>0,year:w.year,day:0,gameDays:0,teams:[],players:[],pair:{},user:-1,logs:[]},teamsByKey=new Map(),userKey=null;
  let byNat=new Map();for(let p of real){let c=p.nationality||leagueInfo(w.teams[p.team].league).code;if(!byNat.has(c))byNat.set(c,[]);byNat.get(c).push(p);}
- function roster(k){if(teamsByKey.has(k))return teamsByKey.get(k);let src=club?w.teams[+k]:null,base=club?leagueInfo(src.league).base:Math.min(85,Math.max(15,nationalBase(k)-9)),t={id:iw.teams.length,league:0,name:club?src.name:nationName(k),key:k,...(club?{orderStrategy:battingStrategy(w,src).id}:{}),roster:[],quality:0,record:[record(),record()]};iw.teams.push(t);teamsByKey.set(k,t);let pool=(club?src.roster.map(id=>w.players[id]).filter(p=>!p.retired&&!p.free&&p.level===0):byNat.get(k)||[]);for(let role of ['P','B']){let goal=role==='P'?14:21,eligible=pool.filter(p=>p.role===role&&!p.inj).sort((a,b)=>ovr(b)+(club?0:(dlRating(w,b,'international')-50)*.04)-ovr(a)-(club?0:(dlRating(w,a,'international')-50)*.04));for(let j=0;j<goal;j++){let orig=eligible[j],id=iw.players.length,p;if(orig&&(club||ovr(orig)>=base-10)){p={...orig,repertoire:orig.role==='P'||orig.dual?initRepertoire(orig,w.seed).map(q=>({...q})):undefined,id,team:t.id,level:0,stats:[stat(),stat()],fat:0,inj:0,restUntil:0,segments:[],user:false,workload:{bat:100,pitch:100},lastPitchDay:null,lastBatDay:null,batStreak:0,originalId:orig.id};if(orig.id===w.user){event.selected=true;userKey=k;iw.user=id;}}else{p=makePlayer(iw,t.id,id,role,role==='P'?'投手':POS[(j-14+18)%9],0,ir(iw,21,34),base+gauss(iw)*6);p.name=foreignName(iw,t.id,id,club?leagueInfo(src.league).code:k).replace(/ #\d+$/,'')+' [代表補充]';p.nationality=club?leagueInfo(src.league).code:k;p.originalId=null;initRecovery(p);initStability(p,iw.seed);}p.intlKey=k;p.intlRestUntil=0;p.intlLastGame=0;p.intlStreak=0;p.intlTotalPitches=0;p.intlLastStarter=false;iw.players.push(p);t.roster.push(id);}}return t;}
+ function roster(k){if(teamsByKey.has(k))return teamsByKey.get(k);let src=club?w.teams[+k]:null,base=club?leagueInfo(src.league).base:Math.min(85,Math.max(15,nationalBase(k)-9)),t={id:iw.teams.length,league:0,name:club?src.name:nationName(k),key:k,...(club?{orderStrategy:battingStrategy(w,src).id}:{}),roster:[],quality:0,record:[record(),record()]};iw.teams.push(t);teamsByKey.set(k,t);let pool=(club?src.roster.map(id=>w.players[id]).filter(p=>!p.retired&&!p.free&&p.level===0):byNat.get(k)||[]);for(let role of ['P','B']){let goal=role==='P'?14:21,eligible=pool.filter(p=>p.role===role&&!p.inj).sort((a,b)=>ovr(b)+(club?0:(dlRating(w,b,'international')-50)*.04)-ovr(a)-(club?0:(dlRating(w,a,'international')-50)*.04));for(let j=0;j<goal;j++){let orig=eligible[j],id=iw.players.length,p;if(orig&&(club||ovr(orig)>=base-10)){p={...orig,repertoire:orig.role==='P'||orig.dual?initRepertoire(orig,w.seed).map(q=>({...q})):undefined,id,team:t.id,level:0,stats:[stat(),stat()],fat:0,inj:0,restUntil:0,segments:[],user:false,workload:{bat:100,pitch:100},lastPitchDay:null,lastBatDay:null,batStreak:0,originalId:orig.id};if(orig.id===w.user){event.selected=true;userKey=k;iw.user=id;}}else{p=makePlayer(iw,t.id,id,role,role==='P'?'投手':POS[(j-14+18)%9],0,ir(iw,21,34),base+gauss(iw)*6);p.nationality=club?leagueInfo(src.league).code:k;p.originalId=null;p.name=foreignName(iw,t.id,id,p.nationality);dlApplyNewIdentity(iw,p,t);p.name=p.name.replace(/ #\d+$/,'')+' [代表補充]';initRecovery(p);initStability(p,iw.seed);}p.intlKey=k;p.intlRestUntil=0;p.intlLastGame=0;p.intlStreak=0;p.intlTotalPitches=0;p.intlLastStarter=false;iw.players.push(p);t.roster.push(id);}}return t;}
  function game(a,b,stage){let A=roster(a),B=roster(b),phase=intlPhase(stage),rows=event.phasePlayers[phase]??={},ids=[...A.roster,...B.roster],knock=phase==='knockout';let before=ids.map(id=>({...iw.players[id].stats[0]}));for(let t of [A,B])t.intlGame=(t.intlGame||0)+1;for(let id of ids){let p=iw.players[id];p.fat=Math.max(0,p.fat-(iw.nationalTournament?12:18));if(!iw.nationalTournament)p.lastPitchDay=null;}iw.intlPitchLimit=phase==='knockout'?85:65;iw.day++;iw.gameDays++;iw.mustDecide=knock;let venue=dlVenueFor(w,event,a,b,stage,qual?.groups.find(q=>q.stage===stage)?.region);iw.gameVenue=venue.park;let g=simGame(iw,A,B,0),as=g.as,bs=g.hs;if(iw.nationalTournament)for(let [i,id] of ids.entries()){let p=iw.players[id],np=p.stats[0].np-before[i].np;intlRecordPitch(p,iw.teams[p.team].intlGame||0,np,p.stats[0].gs>before[i].gs);}let winner=as===bs?null:as>bs?a:b;if(knock&&!winner){ // Very rare ties after extended innings: replay, retain the actual tied game.
  event.games.push({a,b,as,bs,stage,venue,winner:null,draw:true,phase,replay:true,box:g.box,...(g.mercy?{mercy:g.mercy}:{})});
  for(let [i,id] of ids.entries())accumulate(id,before[i],rows);
@@ -1119,10 +1119,19 @@ function dlIdentity(w,p){
  const id=p.originalId??p.id,nat=p.nationality||'JP',r=k=>formHash(id,w.seed,k),group=dlArtGroup(nat,r(8111)),roots=DL_ART_ROOTS[group].split(' ');
  const primary=roots.includes(nat)?nat:roots[Math.floor(r(8112)*roots.length)];
  const secondary=r(8113)<.12?(nat===primary?roots[(roots.indexOf(primary)+1+Math.floor(r(8114)*(roots.length-1)))%roots.length]:nat):null;
- const nameCulture=['US','CA','AU','NZ'].includes(nat)&&r(8115)<.66?nat:primary;
- return {group,roots:[...new Set([primary,secondary].filter(Boolean))],nameCulture};
+ const local=['US','CA','AU','NZ'].includes(nat)&&r(8115)<.66;
+ // Choose naming conventions from the family profile before generating a name.
+ const familyName=local&&Object.hasOwn(DL_ROMAN_SURNAMES,primary)&&r(8115)>=.12;
+ const nameCulture=local&&!familyName?nat:primary;
+ return {group,roots:[...new Set([primary,secondary].filter(Boolean))],nameCulture,...(familyName?{givenCulture:nat}:{})};
 }
 // Additional naming pools for fictional families. Selection never advances the simulation RNG.
+const DL_ROMAN_SURNAMES={
+ JP:'Tanaka Sato Ito Suzuki Mori Watanabe Kato Yamada Nakamura Yamamoto Takahashi Abe Shimizu Kobayashi Matsuda Yoshida Hayashi Inoue Ono Aoki',
+ KR:'Kim Lee Park Choi Jung Kang Cho Yoon Jang Lim Han Shin Kwon Hwang Ahn Song Oh Seo Jeong Yoo',
+ TW:'Chen Lin Huang Chang Lee Wang Wu Liu Tsai Yang Hsu Cheng Hsieh Kuo Lai Chou Chiu Ho Peng Su',
+ CN:'Wang Li Zhang Liu Chen Yang Huang Zhao Wu Zhou Xu Sun Ma Zhu Hu Guo He Gao Lin Luo'
+};
 const DL_FAMILY_NAMES={
  CA:['Tremblay Bouchard Campbell Fraser','Olivier Louis Noah Evan'],
  AU:['Walsh Ellis Clarke Harris','Liam Lucas Lachlan Jack'],
@@ -1143,7 +1152,12 @@ function dlApplyNewIdentity(w,p,t){
  p.artIdentity=dlIdentity(w,p);
  if(p.user)return;
  const code=p.artIdentity.nameCulture;
- if(DL_FAMILY_NAMES[code]){
+ if(p.artIdentity.givenCulture&&DL_ROMAN_SURNAMES[code]){
+  const local=p.artIdentity.givenCulture;
+  const surnames=DL_ROMAN_SURNAMES[code].split(' ');
+  const given=DL_FAMILY_NAMES[local]?.[1].split(' ')||FOREIGN_NAMES.US[1];
+  p.name=given[Math.floor(formHash(p.id,w.seed,94)*given.length)]+' '+surnames[Math.floor(formHash(p.id,w.seed,93)*surnames.length)]+' #'+p.id;
+ }else if(DL_FAMILY_NAMES[code]){
   const [family,given]=DL_FAMILY_NAMES[code].map((s,k)=>{const a=s.split(' ');return a[Math.floor(formHash(p.id,w.seed,93+k)*a.length)].replaceAll('_',' ');});
   p.name=(['VN','MY'].includes(code)?family+' '+given:given+' '+family)+' #'+p.id;
  }else if(code!==p.nationality&&(code==='JP'||EXTRA_NAMES[code]||FOREIGN_NAMES[code]||['DO','VE','CU','CN','NL','IT'].includes(code)))p.name=foreignName(w,t.id,p.id,code);

@@ -29,10 +29,16 @@ for(const nationality of ['US','CA'])for(let id=0;id<5000;id++){
  dlApplyNewIdentity(w,p,{id:0});
  const a=p.artIdentity;
  assert.equal(plan.players[dlRolePhotoIndex(w,p)].group,a.group);
+ if(a.givenCulture){
+  assert.equal(a.givenCulture,nationality);
+  assert(a.roots.includes(a.nameCulture));
+  assert(DL_ROMAN_SURNAMES[a.nameCulture].split(' ').includes(p.name.split(' ')[1]));
+  roots.add('combined');
+ }
  if(a.roots.length>1)roots.add('mixed');
  if(a.nameCulture!=='US'&&a.nameCulture!=='CA'&&a.roots.includes(a.nameCulture)&&p.name!=='Local')roots.add(nationality+'-'+a.nameCulture);
 }
-for(const k of ['US-JP','CA-KR','US-MX','mixed'])assert(roots.has(k),k);
+for(const k of ['US-JP','CA-KR','US-MX','mixed','combined'])assert(roots.has(k),k);
 function distribution(nat){
  const counts={};
  for(let i=0;i<10000;i++){
