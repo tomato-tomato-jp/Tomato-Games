@@ -1118,13 +1118,15 @@ function dlApplyNewIdentity(w,p,t){
 function photoPool(nat,r){return dlArtGroup(nat,r);}
 function photoCount(){return dlArtCount;}
 function photoCandidates(group){let n=DL_ART_GROUPS[group]||DL_ART_GROUPS.east,offset=DL_ART_OFFSETS[group]??0;return Array.from({length:n},(_,i)=>offset+i);}
-function dlPhotoCompatible(p,i){return Number.isInteger(i)&&i>=0&&i<photoCount();}
+// Populate only with visually verified, position-specific assets. Unlisted assets are universal portraits.
+const DL_ART_ROLE_OVERRIDES=Object.freeze({});
+function dlPhotoCompatible(p,i){if(!Number.isInteger(i)||i<0||i>=photoCount())return false;let role=DL_ART_ROLE_OVERRIDES[i]||'universal';if(role==='catcher')return p.pos==='捕手'&&(p.role!=='P'||p.dual);if(role==='batting')return p.role!=='P'||p.dual;if(role==='pitching')return p.role==='P'||p.dual;return role==='universal';}
 function dlArtPath(i){
  for(const [g,n] of Object.entries(DL_ART_GROUPS)){let k=i-DL_ART_OFFSETS[g];if(k>=0&&k<n)return './art-v2/players/'+g+'-'+String(k+1).padStart(3,'0')+'.webp';}
  return '';
 }
 function portraitKey(p){return String(world.seed)+':'+(p.originalId??p.id);}
-function dlRolePhotoIndex(w,p){let id=p.originalId??p.id,override=portraitOverrides[String(w.seed)+':'+id];if(dlPhotoCompatible(p,override))return override;let pool=photoCandidates(dlIdentity(w,p).group);return pool[Math.floor(formHash(id,w.seed,8116)*pool.length)];}
+function dlRolePhotoIndex(w,p){let id=p.originalId??p.id,override=portraitOverrides[String(w.seed)+':'+id];if(dlPhotoCompatible(p,override))return override;let pool=photoCandidates(dlIdentity(w,p).group).filter(i=>!DL_ART_ROLE_OVERRIDES[i]||DL_ART_ROLE_OVERRIDES[i]==='universal');if(!pool.length)pool=Array.from({length:photoCount()},(_,i)=>i).filter(i=>dlPhotoCompatible(p,i));return pool[Math.floor(formHash(id,w.seed,8116)*pool.length)];}
 function photoIndex(p){return dlRolePhotoIndex(world,p);}
 function photoPosition(i){return "--photo-atlas:url('"+dlArtPath(i)+"');--portrait-x:50%;--portrait-y:50%;--portrait-size:100%;--portrait-height:100%";}
 function loadPortraitOverrides(){try{let value=JSON.parse(localStorage.getItem(DL_FACE_KEY)||'{}');if(value&&typeof value==='object'&&!Array.isArray(value))portraitOverrides=value;}catch{}}
@@ -1618,7 +1620,7 @@ async function storeLegacyBook(d,w){
 }
 async function initLegacyLibrary(){try{legacyBooks=await loadLegacyBooks(await db());legacyReady=true;legacyError='';}catch(e){legacyError='書庫を読み込めません：'+e.message;legacyReady=true;}refreshLegacyUI();}
 function refreshLegacyUI(){if(typeof document==='undefined')return;updateTitleBookCount();if(world&&tab==='library'&&!successorMode){let el=$('content');if(el){el.innerHTML=legacyLibraryView(world);bindLegacyLibrary(el);decorateButtons(el);enhanceTierControls(el);}}if($('titleLibraryContent')&&!$('titleLibraryContent').classList.contains('hidden'))paintTitleLibrary();}
-function legacyFace(b){let i=Number.isInteger(b.artIndex)&&b.artIndex>=0&&b.artIndex<photoCount()?b.artIndex:photoCandidates(dlArtGroup(b.nationality||'JP',formHash([...String(b.id)].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,0),0,8111)))[0];return '<img class="legacyBookPhoto" loading="lazy" decoding="async" src="'+dlArtPath(i)+'" alt="">';}
+function legacyFace(b){let key=[...String(b.id)].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,0),pool=photoCandidates(dlArtGroup(b.nationality||'JP',formHash(key,0,8111)));let i=Number.isInteger(b.artIndex)&&b.artIndex>=0&&b.artIndex<photoCount()?b.artIndex:pool[Math.floor(formHash(key,0,8116)*pool.length)];return '<img class="legacyBookPhoto" loading="lazy" decoding="async" src="'+dlArtPath(i)+'" alt="">';}
 function bookRange(b){return b.start+'–'+b.end;}
 function bookClass(b){return ['gold','silver','standard'].includes(b.binding)?b.binding:'standard';}
 function bookSpine(b,i){
