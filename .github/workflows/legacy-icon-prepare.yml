@@ -1,0 +1,44 @@
+name: Prepare THE LEGACY app icons
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/legacy-icon-prepare.yml'
+permissions:
+  contents: write
+jobs:
+  icons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: Convert approved artwork to app icon PNGs
+        run: |
+          python -m pip install Pillow
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          import json
+          p = Path('diamond-legacy')
+          im = Image.open(p / 'legacy-icon.webp').convert('RGB')
+          assert im.size == (320, 320)
+          for name, size in [('apple-touch-icon.png',180), ('icon-192.png',192), ('icon-512.png',512)]:
+              target = p / name
+              im.resize((size,size), Image.Resampling.LANCZOS).save(target, optimize=True)
+              with Image.open(target) as check:
+                  assert check.size == (size,size) and check.format == 'PNG'
+          m = p / 'manifest.webmanifest'
+          data = json.loads(m.read_text())
+          for item in data['icons']:
+              item['purpose'] = 'any'
+          m.write_text(json.dumps(data, ensure_ascii=False, indent=2)+'\n')
+          sw = p / 'sw.js'
+          s = sw.read_text()
+          assert 'diamond-legacy-shell-0950-art-v2-release' in s
+          sw.write_text(s.replace('diamond-legacy-shell-0950-art-v2-release','diamond-legacy-shell-0951-art-v2-release').replace('DIAMOND LEGACY','THE LEGACY'))
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add diamond-legacy/apple-touch-icon.png diamond-legacy/icon-192.png diamond-legacy/icon-512.png diamond-legacy/sw.js diamond-legacy/manifest.webmanifest
+          git commit -m 'Install THE LEGACY app icons and refresh v09.51 PWA cache'
+          git push origin HEAD:main
