@@ -1,0 +1,1743 @@
+{
+  "version": 2,
+  "counts": {
+    "east": 64,
+    "euro": 80,
+    "black": 64,
+    "latin": 64,
+    "south": 16,
+    "west": 16,
+    "pacific": 16
+  },
+  "players": [
+    {
+      "id": "east-001",
+      "group": "east",
+      "path": "players/east-001.webp"
+    },
+    {
+      "id": "east-002",
+      "group": "east",
+      "path": "players/east-002.webp"
+    },
+    {
+      "id": "east-003",
+      "group": "east",
+      "path": "players/east-003.webp"
+    },
+    {
+      "id": "east-004",
+      "group": "east",
+      "path": "players/east-004.webp"
+    },
+    {
+      "id": "east-005",
+      "group": "east",
+      "path": "players/east-005.webp"
+    },
+    {
+      "id": "east-006",
+      "group": "east",
+      "path": "players/east-006.webp"
+    },
+    {
+      "id": "east-007",
+      "group": "east",
+      "path": "players/east-007.webp"
+    },
+    {
+      "id": "east-008",
+      "group": "east",
+      "path": "players/east-008.webp"
+    },
+    {
+      "id": "east-009",
+      "group": "east",
+      "path": "players/east-009.webp"
+    },
+    {
+      "id": "east-010",
+      "group": "east",
+      "path": "players/east-010.webp"
+    },
+    {
+      "id": "east-011",
+      "group": "east",
+      "path": "players/east-011.webp"
+    },
+    {
+      "id": "east-012",
+      "group": "east",
+      "path": "players/east-012.webp"
+    },
+    {
+      "id": "east-013",
+      "group": "east",
+      "path": "players/east-013.webp"
+    },
+    {
+      "id": "east-014",
+      "group": "east",
+      "path": "players/east-014.webp"
+    },
+    {
+      "id": "east-015",
+      "group": "east",
+      "path": "players/east-015.webp"
+    },
+    {
+      "id": "east-016",
+      "group": "east",
+      "path": "players/east-016.webp"
+    },
+    {
+      "id": "east-017",
+      "group": "east",
+      "path": "players/east-017.webp"
+    },
+    {
+      "id": "east-018",
+      "group": "east",
+      "path": "players/east-018.webp"
+    },
+    {
+      "id": "east-019",
+      "group": "east",
+      "path": "players/east-019.webp"
+    },
+    {
+      "id": "east-020",
+      "group": "east",
+      "path": "players/east-020.webp"
+    },
+    {
+      "id": "east-021",
+      "group": "east",
+      "path": "players/east-021.webp"
+    },
+    {
+      "id": "east-022",
+      "group": "east",
+      "path": "players/east-022.webp"
+    },
+    {
+      "id": "east-023",
+      "group": "east",
+      "path": "players/east-023.webp"
+    },
+    {
+      "id": "east-024",
+      "group": "east",
+      "path": "players/east-024.webp"
+    },
+    {
+      "id": "east-025",
+      "group": "east",
+      "path": "players/east-025.webp"
+    },
+    {
+      "id": "east-026",
+      "group": "east",
+      "path": "players/east-026.webp"
+    },
+    {
+      "id": "east-027",
+      "group": "east",
+      "path": "players/east-027.webp"
+    },
+    {
+      "id": "east-028",
+      "group": "east",
+      "path": "players/east-028.webp"
+    },
+    {
+      "id": "east-029",
+      "group": "east",
+      "path": "players/east-029.webp"
+    },
+    {
+      "id": "east-030",
+      "group": "east",
+      "path": "players/east-030.webp"
+    },
+    {
+      "id": "east-031",
+      "group": "east",
+      "path": "players/east-031.webp"
+    },
+    {
+      "id": "east-032",
+      "group": "east",
+      "path": "players/east-032.webp"
+    },
+    {
+      "id": "east-033",
+      "group": "east",
+      "path": "players/east-033.webp"
+    },
+    {
+      "id": "east-034",
+      "group": "east",
+      "path": "players/east-034.webp"
+    },
+    {
+      "id": "east-035",
+      "group": "east",
+      "path": "players/east-035.webp"
+    },
+    {
+      "id": "east-036",
+      "group": "east",
+      "path": "players/east-036.webp"
+    },
+    {
+      "id": "east-037",
+      "group": "east",
+      "path": "players/east-037.webp"
+    },
+    {
+      "id": "east-038",
+      "group": "east",
+      "path": "players/east-038.webp"
+    },
+    {
+      "id": "east-039",
+      "group": "east",
+      "path": "players/east-039.webp"
+    },
+    {
+      "id": "east-040",
+      "group": "east",
+      "path": "players/east-040.webp"
+    },
+    {
+      "id": "east-041",
+      "group": "east",
+      "path": "players/east-041.webp"
+    },
+    {
+      "id": "east-042",
+      "group": "east",
+      "path": "players/east-042.webp"
+    },
+    {
+      "id": "east-043",
+      "group": "east",
+      "path": "players/east-043.webp"
+    },
+    {
+      "id": "east-044",
+      "group": "east",
+      "path": "players/east-044.webp"
+    },
+    {
+      "id": "east-045",
+      "group": "east",
+      "path": "players/east-045.webp"
+    },
+    {
+      "id": "east-046",
+      "group": "east",
+      "path": "players/east-046.webp"
+    },
+    {
+      "id": "east-047",
+      "group": "east",
+      "path": "players/east-047.webp"
+    },
+    {
+      "id": "east-048",
+      "group": "east",
+      "path": "players/east-048.webp"
+    },
+    {
+      "id": "east-049",
+      "group": "east",
+      "path": "players/east-049.webp"
+    },
+    {
+      "id": "east-050",
+      "group": "east",
+      "path": "players/east-050.webp"
+    },
+    {
+      "id": "east-051",
+      "group": "east",
+      "path": "players/east-051.webp"
+    },
+    {
+      "id": "east-052",
+      "group": "east",
+      "path": "players/east-052.webp"
+    },
+    {
+      "id": "east-053",
+      "group": "east",
+      "path": "players/east-053.webp"
+    },
+    {
+      "id": "east-054",
+      "group": "east",
+      "path": "players/east-054.webp"
+    },
+    {
+      "id": "east-055",
+      "group": "east",
+      "path": "players/east-055.webp"
+    },
+    {
+      "id": "east-056",
+      "group": "east",
+      "path": "players/east-056.webp"
+    },
+    {
+      "id": "east-057",
+      "group": "east",
+      "path": "players/east-057.webp"
+    },
+    {
+      "id": "east-058",
+      "group": "east",
+      "path": "players/east-058.webp"
+    },
+    {
+      "id": "east-059",
+      "group": "east",
+      "path": "players/east-059.webp"
+    },
+    {
+      "id": "east-060",
+      "group": "east",
+      "path": "players/east-060.webp"
+    },
+    {
+      "id": "east-061",
+      "group": "east",
+      "path": "players/east-061.webp"
+    },
+    {
+      "id": "east-062",
+      "group": "east",
+      "path": "players/east-062.webp"
+    },
+    {
+      "id": "east-063",
+      "group": "east",
+      "path": "players/east-063.webp"
+    },
+    {
+      "id": "east-064",
+      "group": "east",
+      "path": "players/east-064.webp"
+    },
+    {
+      "id": "euro-001",
+      "group": "euro",
+      "path": "players/euro-001.webp"
+    },
+    {
+      "id": "euro-002",
+      "group": "euro",
+      "path": "players/euro-002.webp"
+    },
+    {
+      "id": "euro-003",
+      "group": "euro",
+      "path": "players/euro-003.webp"
+    },
+    {
+      "id": "euro-004",
+      "group": "euro",
+      "path": "players/euro-004.webp"
+    },
+    {
+      "id": "euro-005",
+      "group": "euro",
+      "path": "players/euro-005.webp"
+    },
+    {
+      "id": "euro-006",
+      "group": "euro",
+      "path": "players/euro-006.webp"
+    },
+    {
+      "id": "euro-007",
+      "group": "euro",
+      "path": "players/euro-007.webp"
+    },
+    {
+      "id": "euro-008",
+      "group": "euro",
+      "path": "players/euro-008.webp"
+    },
+    {
+      "id": "euro-009",
+      "group": "euro",
+      "path": "players/euro-009.webp"
+    },
+    {
+      "id": "euro-010",
+      "group": "euro",
+      "path": "players/euro-010.webp"
+    },
+    {
+      "id": "euro-011",
+      "group": "euro",
+      "path": "players/euro-011.webp"
+    },
+    {
+      "id": "euro-012",
+      "group": "euro",
+      "path": "players/euro-012.webp"
+    },
+    {
+      "id": "euro-013",
+      "group": "euro",
+      "path": "players/euro-013.webp"
+    },
+    {
+      "id": "euro-014",
+      "group": "euro",
+      "path": "players/euro-014.webp"
+    },
+    {
+      "id": "euro-015",
+      "group": "euro",
+      "path": "players/euro-015.webp"
+    },
+    {
+      "id": "euro-016",
+      "group": "euro",
+      "path": "players/euro-016.webp"
+    },
+    {
+      "id": "euro-017",
+      "group": "euro",
+      "path": "players/euro-017.webp"
+    },
+    {
+      "id": "euro-018",
+      "group": "euro",
+      "path": "players/euro-018.webp"
+    },
+    {
+      "id": "euro-019",
+      "group": "euro",
+      "path": "players/euro-019.webp"
+    },
+    {
+      "id": "euro-020",
+      "group": "euro",
+      "path": "players/euro-020.webp"
+    },
+    {
+      "id": "euro-021",
+      "group": "euro",
+      "path": "players/euro-021.webp"
+    },
+    {
+      "id": "euro-022",
+      "group": "euro",
+      "path": "players/euro-022.webp"
+    },
+    {
+      "id": "euro-023",
+      "group": "euro",
+      "path": "players/euro-023.webp"
+    },
+    {
+      "id": "euro-024",
+      "group": "euro",
+      "path": "players/euro-024.webp"
+    },
+    {
+      "id": "euro-025",
+      "group": "euro",
+      "path": "players/euro-025.webp"
+    },
+    {
+      "id": "euro-026",
+      "group": "euro",
+      "path": "players/euro-026.webp"
+    },
+    {
+      "id": "euro-027",
+      "group": "euro",
+      "path": "players/euro-027.webp"
+    },
+    {
+      "id": "euro-028",
+      "group": "euro",
+      "path": "players/euro-028.webp"
+    },
+    {
+      "id": "euro-029",
+      "group": "euro",
+      "path": "players/euro-029.webp"
+    },
+    {
+      "id": "euro-030",
+      "group": "euro",
+      "path": "players/euro-030.webp"
+    },
+    {
+      "id": "euro-031",
+      "group": "euro",
+      "path": "players/euro-031.webp"
+    },
+    {
+      "id": "euro-032",
+      "group": "euro",
+      "path": "players/euro-032.webp"
+    },
+    {
+      "id": "euro-033",
+      "group": "euro",
+      "path": "players/euro-033.webp"
+    },
+    {
+      "id": "euro-034",
+      "group": "euro",
+      "path": "players/euro-034.webp"
+    },
+    {
+      "id": "euro-035",
+      "group": "euro",
+      "path": "players/euro-035.webp"
+    },
+    {
+      "id": "euro-036",
+      "group": "euro",
+      "path": "players/euro-036.webp"
+    },
+    {
+      "id": "euro-037",
+      "group": "euro",
+      "path": "players/euro-037.webp"
+    },
+    {
+      "id": "euro-038",
+      "group": "euro",
+      "path": "players/euro-038.webp"
+    },
+    {
+      "id": "euro-039",
+      "group": "euro",
+      "path": "players/euro-039.webp"
+    },
+    {
+      "id": "euro-040",
+      "group": "euro",
+      "path": "players/euro-040.webp"
+    },
+    {
+      "id": "euro-041",
+      "group": "euro",
+      "path": "players/euro-041.webp"
+    },
+    {
+      "id": "euro-042",
+      "group": "euro",
+      "path": "players/euro-042.webp"
+    },
+    {
+      "id": "euro-043",
+      "group": "euro",
+      "path": "players/euro-043.webp"
+    },
+    {
+      "id": "euro-044",
+      "group": "euro",
+      "path": "players/euro-044.webp"
+    },
+    {
+      "id": "euro-045",
+      "group": "euro",
+      "path": "players/euro-045.webp"
+    },
+    {
+      "id": "euro-046",
+      "group": "euro",
+      "path": "players/euro-046.webp"
+    },
+    {
+      "id": "euro-047",
+      "group": "euro",
+      "path": "players/euro-047.webp"
+    },
+    {
+      "id": "euro-048",
+      "group": "euro",
+      "path": "players/euro-048.webp"
+    },
+    {
+      "id": "euro-049",
+      "group": "euro",
+      "path": "players/euro-049.webp"
+    },
+    {
+      "id": "euro-050",
+      "group": "euro",
+      "path": "players/euro-050.webp"
+    },
+    {
+      "id": "euro-051",
+      "group": "euro",
+      "path": "players/euro-051.webp"
+    },
+    {
+      "id": "euro-052",
+      "group": "euro",
+      "path": "players/euro-052.webp"
+    },
+    {
+      "id": "euro-053",
+      "group": "euro",
+      "path": "players/euro-053.webp"
+    },
+    {
+      "id": "euro-054",
+      "group": "euro",
+      "path": "players/euro-054.webp"
+    },
+    {
+      "id": "euro-055",
+      "group": "euro",
+      "path": "players/euro-055.webp"
+    },
+    {
+      "id": "euro-056",
+      "group": "euro",
+      "path": "players/euro-056.webp"
+    },
+    {
+      "id": "euro-057",
+      "group": "euro",
+      "path": "players/euro-057.webp"
+    },
+    {
+      "id": "euro-058",
+      "group": "euro",
+      "path": "players/euro-058.webp"
+    },
+    {
+      "id": "euro-059",
+      "group": "euro",
+      "path": "players/euro-059.webp"
+    },
+    {
+      "id": "euro-060",
+      "group": "euro",
+      "path": "players/euro-060.webp"
+    },
+    {
+      "id": "euro-061",
+      "group": "euro",
+      "path": "players/euro-061.webp"
+    },
+    {
+      "id": "euro-062",
+      "group": "euro",
+      "path": "players/euro-062.webp"
+    },
+    {
+      "id": "euro-063",
+      "group": "euro",
+      "path": "players/euro-063.webp"
+    },
+    {
+      "id": "euro-064",
+      "group": "euro",
+      "path": "players/euro-064.webp"
+    },
+    {
+      "id": "euro-065",
+      "group": "euro",
+      "path": "players/euro-065.webp"
+    },
+    {
+      "id": "euro-066",
+      "group": "euro",
+      "path": "players/euro-066.webp"
+    },
+    {
+      "id": "euro-067",
+      "group": "euro",
+      "path": "players/euro-067.webp"
+    },
+    {
+      "id": "euro-068",
+      "group": "euro",
+      "path": "players/euro-068.webp"
+    },
+    {
+      "id": "euro-069",
+      "group": "euro",
+      "path": "players/euro-069.webp"
+    },
+    {
+      "id": "euro-070",
+      "group": "euro",
+      "path": "players/euro-070.webp"
+    },
+    {
+      "id": "euro-071",
+      "group": "euro",
+      "path": "players/euro-071.webp"
+    },
+    {
+      "id": "euro-072",
+      "group": "euro",
+      "path": "players/euro-072.webp"
+    },
+    {
+      "id": "euro-073",
+      "group": "euro",
+      "path": "players/euro-073.webp"
+    },
+    {
+      "id": "euro-074",
+      "group": "euro",
+      "path": "players/euro-074.webp"
+    },
+    {
+      "id": "euro-075",
+      "group": "euro",
+      "path": "players/euro-075.webp"
+    },
+    {
+      "id": "euro-076",
+      "group": "euro",
+      "path": "players/euro-076.webp"
+    },
+    {
+      "id": "euro-077",
+      "group": "euro",
+      "path": "players/euro-077.webp"
+    },
+    {
+      "id": "euro-078",
+      "group": "euro",
+      "path": "players/euro-078.webp"
+    },
+    {
+      "id": "euro-079",
+      "group": "euro",
+      "path": "players/euro-079.webp"
+    },
+    {
+      "id": "euro-080",
+      "group": "euro",
+      "path": "players/euro-080.webp"
+    },
+    {
+      "id": "black-001",
+      "group": "black",
+      "path": "players/black-001.webp"
+    },
+    {
+      "id": "black-002",
+      "group": "black",
+      "path": "players/black-002.webp"
+    },
+    {
+      "id": "black-003",
+      "group": "black",
+      "path": "players/black-003.webp"
+    },
+    {
+      "id": "black-004",
+      "group": "black",
+      "path": "players/black-004.webp"
+    },
+    {
+      "id": "black-005",
+      "group": "black",
+      "path": "players/black-005.webp"
+    },
+    {
+      "id": "black-006",
+      "group": "black",
+      "path": "players/black-006.webp"
+    },
+    {
+      "id": "black-007",
+      "group": "black",
+      "path": "players/black-007.webp"
+    },
+    {
+      "id": "black-008",
+      "group": "black",
+      "path": "players/black-008.webp"
+    },
+    {
+      "id": "black-009",
+      "group": "black",
+      "path": "players/black-009.webp"
+    },
+    {
+      "id": "black-010",
+      "group": "black",
+      "path": "players/black-010.webp"
+    },
+    {
+      "id": "black-011",
+      "group": "black",
+      "path": "players/black-011.webp"
+    },
+    {
+      "id": "black-012",
+      "group": "black",
+      "path": "players/black-012.webp"
+    },
+    {
+      "id": "black-013",
+      "group": "black",
+      "path": "players/black-013.webp"
+    },
+    {
+      "id": "black-014",
+      "group": "black",
+      "path": "players/black-014.webp"
+    },
+    {
+      "id": "black-015",
+      "group": "black",
+      "path": "players/black-015.webp"
+    },
+    {
+      "id": "black-016",
+      "group": "black",
+      "path": "players/black-016.webp"
+    },
+    {
+      "id": "black-017",
+      "group": "black",
+      "path": "players/black-017.webp"
+    },
+    {
+      "id": "black-018",
+      "group": "black",
+      "path": "players/black-018.webp"
+    },
+    {
+      "id": "black-019",
+      "group": "black",
+      "path": "players/black-019.webp"
+    },
+    {
+      "id": "black-020",
+      "group": "black",
+      "path": "players/black-020.webp"
+    },
+    {
+      "id": "black-021",
+      "group": "black",
+      "path": "players/black-021.webp"
+    },
+    {
+      "id": "black-022",
+      "group": "black",
+      "path": "players/black-022.webp"
+    },
+    {
+      "id": "black-023",
+      "group": "black",
+      "path": "players/black-023.webp"
+    },
+    {
+      "id": "black-024",
+      "group": "black",
+      "path": "players/black-024.webp"
+    },
+    {
+      "id": "black-025",
+      "group": "black",
+      "path": "players/black-025.webp"
+    },
+    {
+      "id": "black-026",
+      "group": "black",
+      "path": "players/black-026.webp"
+    },
+    {
+      "id": "black-027",
+      "group": "black",
+      "path": "players/black-027.webp"
+    },
+    {
+      "id": "black-028",
+      "group": "black",
+      "path": "players/black-028.webp"
+    },
+    {
+      "id": "black-029",
+      "group": "black",
+      "path": "players/black-029.webp"
+    },
+    {
+      "id": "black-030",
+      "group": "black",
+      "path": "players/black-030.webp"
+    },
+    {
+      "id": "black-031",
+      "group": "black",
+      "path": "players/black-031.webp"
+    },
+    {
+      "id": "black-032",
+      "group": "black",
+      "path": "players/black-032.webp"
+    },
+    {
+      "id": "black-033",
+      "group": "black",
+      "path": "players/black-033.webp"
+    },
+    {
+      "id": "black-034",
+      "group": "black",
+      "path": "players/black-034.webp"
+    },
+    {
+      "id": "black-035",
+      "group": "black",
+      "path": "players/black-035.webp"
+    },
+    {
+      "id": "black-036",
+      "group": "black",
+      "path": "players/black-036.webp"
+    },
+    {
+      "id": "black-037",
+      "group": "black",
+      "path": "players/black-037.webp"
+    },
+    {
+      "id": "black-038",
+      "group": "black",
+      "path": "players/black-038.webp"
+    },
+    {
+      "id": "black-039",
+      "group": "black",
+      "path": "players/black-039.webp"
+    },
+    {
+      "id": "black-040",
+      "group": "black",
+      "path": "players/black-040.webp"
+    },
+    {
+      "id": "black-041",
+      "group": "black",
+      "path": "players/black-041.webp"
+    },
+    {
+      "id": "black-042",
+      "group": "black",
+      "path": "players/black-042.webp"
+    },
+    {
+      "id": "black-043",
+      "group": "black",
+      "path": "players/black-043.webp"
+    },
+    {
+      "id": "black-044",
+      "group": "black",
+      "path": "players/black-044.webp"
+    },
+    {
+      "id": "black-045",
+      "group": "black",
+      "path": "players/black-045.webp"
+    },
+    {
+      "id": "black-046",
+      "group": "black",
+      "path": "players/black-046.webp"
+    },
+    {
+      "id": "black-047",
+      "group": "black",
+      "path": "players/black-047.webp"
+    },
+    {
+      "id": "black-048",
+      "group": "black",
+      "path": "players/black-048.webp"
+    },
+    {
+      "id": "black-049",
+      "group": "black",
+      "path": "players/black-049.webp"
+    },
+    {
+      "id": "black-050",
+      "group": "black",
+      "path": "players/black-050.webp"
+    },
+    {
+      "id": "black-051",
+      "group": "black",
+      "path": "players/black-051.webp"
+    },
+    {
+      "id": "black-052",
+      "group": "black",
+      "path": "players/black-052.webp"
+    },
+    {
+      "id": "black-053",
+      "group": "black",
+      "path": "players/black-053.webp"
+    },
+    {
+      "id": "black-054",
+      "group": "black",
+      "path": "players/black-054.webp"
+    },
+    {
+      "id": "black-055",
+      "group": "black",
+      "path": "players/black-055.webp"
+    },
+    {
+      "id": "black-056",
+      "group": "black",
+      "path": "players/black-056.webp"
+    },
+    {
+      "id": "black-057",
+      "group": "black",
+      "path": "players/black-057.webp"
+    },
+    {
+      "id": "black-058",
+      "group": "black",
+      "path": "players/black-058.webp"
+    },
+    {
+      "id": "black-059",
+      "group": "black",
+      "path": "players/black-059.webp"
+    },
+    {
+      "id": "black-060",
+      "group": "black",
+      "path": "players/black-060.webp"
+    },
+    {
+      "id": "black-061",
+      "group": "black",
+      "path": "players/black-061.webp"
+    },
+    {
+      "id": "black-062",
+      "group": "black",
+      "path": "players/black-062.webp"
+    },
+    {
+      "id": "black-063",
+      "group": "black",
+      "path": "players/black-063.webp"
+    },
+    {
+      "id": "black-064",
+      "group": "black",
+      "path": "players/black-064.webp"
+    },
+    {
+      "id": "latin-001",
+      "group": "latin",
+      "path": "players/latin-001.webp"
+    },
+    {
+      "id": "latin-002",
+      "group": "latin",
+      "path": "players/latin-002.webp"
+    },
+    {
+      "id": "latin-003",
+      "group": "latin",
+      "path": "players/latin-003.webp"
+    },
+    {
+      "id": "latin-004",
+      "group": "latin",
+      "path": "players/latin-004.webp"
+    },
+    {
+      "id": "latin-005",
+      "group": "latin",
+      "path": "players/latin-005.webp"
+    },
+    {
+      "id": "latin-006",
+      "group": "latin",
+      "path": "players/latin-006.webp"
+    },
+    {
+      "id": "latin-007",
+      "group": "latin",
+      "path": "players/latin-007.webp"
+    },
+    {
+      "id": "latin-008",
+      "group": "latin",
+      "path": "players/latin-008.webp"
+    },
+    {
+      "id": "latin-009",
+      "group": "latin",
+      "path": "players/latin-009.webp"
+    },
+    {
+      "id": "latin-010",
+      "group": "latin",
+      "path": "players/latin-010.webp"
+    },
+    {
+      "id": "latin-011",
+      "group": "latin",
+      "path": "players/latin-011.webp"
+    },
+    {
+      "id": "latin-012",
+      "group": "latin",
+      "path": "players/latin-012.webp"
+    },
+    {
+      "id": "latin-013",
+      "group": "latin",
+      "path": "players/latin-013.webp"
+    },
+    {
+      "id": "latin-014",
+      "group": "latin",
+      "path": "players/latin-014.webp"
+    },
+    {
+      "id": "latin-015",
+      "group": "latin",
+      "path": "players/latin-015.webp"
+    },
+    {
+      "id": "latin-016",
+      "group": "latin",
+      "path": "players/latin-016.webp"
+    },
+    {
+      "id": "latin-017",
+      "group": "latin",
+      "path": "players/latin-017.webp"
+    },
+    {
+      "id": "latin-018",
+      "group": "latin",
+      "path": "players/latin-018.webp"
+    },
+    {
+      "id": "latin-019",
+      "group": "latin",
+      "path": "players/latin-019.webp"
+    },
+    {
+      "id": "latin-020",
+      "group": "latin",
+      "path": "players/latin-020.webp"
+    },
+    {
+      "id": "latin-021",
+      "group": "latin",
+      "path": "players/latin-021.webp"
+    },
+    {
+      "id": "latin-022",
+      "group": "latin",
+      "path": "players/latin-022.webp"
+    },
+    {
+      "id": "latin-023",
+      "group": "latin",
+      "path": "players/latin-023.webp"
+    },
+    {
+      "id": "latin-024",
+      "group": "latin",
+      "path": "players/latin-024.webp"
+    },
+    {
+      "id": "latin-025",
+      "group": "latin",
+      "path": "players/latin-025.webp"
+    },
+    {
+      "id": "latin-026",
+      "group": "latin",
+      "path": "players/latin-026.webp"
+    },
+    {
+      "id": "latin-027",
+      "group": "latin",
+      "path": "players/latin-027.webp"
+    },
+    {
+      "id": "latin-028",
+      "group": "latin",
+      "path": "players/latin-028.webp"
+    },
+    {
+      "id": "latin-029",
+      "group": "latin",
+      "path": "players/latin-029.webp"
+    },
+    {
+      "id": "latin-030",
+      "group": "latin",
+      "path": "players/latin-030.webp"
+    },
+    {
+      "id": "latin-031",
+      "group": "latin",
+      "path": "players/latin-031.webp"
+    },
+    {
+      "id": "latin-032",
+      "group": "latin",
+      "path": "players/latin-032.webp"
+    },
+    {
+      "id": "latin-033",
+      "group": "latin",
+      "path": "players/latin-033.webp"
+    },
+    {
+      "id": "latin-034",
+      "group": "latin",
+      "path": "players/latin-034.webp"
+    },
+    {
+      "id": "latin-035",
+      "group": "latin",
+      "path": "players/latin-035.webp"
+    },
+    {
+      "id": "latin-036",
+      "group": "latin",
+      "path": "players/latin-036.webp"
+    },
+    {
+      "id": "latin-037",
+      "group": "latin",
+      "path": "players/latin-037.webp"
+    },
+    {
+      "id": "latin-038",
+      "group": "latin",
+      "path": "players/latin-038.webp"
+    },
+    {
+      "id": "latin-039",
+      "group": "latin",
+      "path": "players/latin-039.webp"
+    },
+    {
+      "id": "latin-040",
+      "group": "latin",
+      "path": "players/latin-040.webp"
+    },
+    {
+      "id": "latin-041",
+      "group": "latin",
+      "path": "players/latin-041.webp"
+    },
+    {
+      "id": "latin-042",
+      "group": "latin",
+      "path": "players/latin-042.webp"
+    },
+    {
+      "id": "latin-043",
+      "group": "latin",
+      "path": "players/latin-043.webp"
+    },
+    {
+      "id": "latin-044",
+      "group": "latin",
+      "path": "players/latin-044.webp"
+    },
+    {
+      "id": "latin-045",
+      "group": "latin",
+      "path": "players/latin-045.webp"
+    },
+    {
+      "id": "latin-046",
+      "group": "latin",
+      "path": "players/latin-046.webp"
+    },
+    {
+      "id": "latin-047",
+      "group": "latin",
+      "path": "players/latin-047.webp"
+    },
+    {
+      "id": "latin-048",
+      "group": "latin",
+      "path": "players/latin-048.webp"
+    },
+    {
+      "id": "latin-049",
+      "group": "latin",
+      "path": "players/latin-049.webp"
+    },
+    {
+      "id": "latin-050",
+      "group": "latin",
+      "path": "players/latin-050.webp"
+    },
+    {
+      "id": "latin-051",
+      "group": "latin",
+      "path": "players/latin-051.webp"
+    },
+    {
+      "id": "latin-052",
+      "group": "latin",
+      "path": "players/latin-052.webp"
+    },
+    {
+      "id": "latin-053",
+      "group": "latin",
+      "path": "players/latin-053.webp"
+    },
+    {
+      "id": "latin-054",
+      "group": "latin",
+      "path": "players/latin-054.webp"
+    },
+    {
+      "id": "latin-055",
+      "group": "latin",
+      "path": "players/latin-055.webp"
+    },
+    {
+      "id": "latin-056",
+      "group": "latin",
+      "path": "players/latin-056.webp"
+    },
+    {
+      "id": "latin-057",
+      "group": "latin",
+      "path": "players/latin-057.webp"
+    },
+    {
+      "id": "latin-058",
+      "group": "latin",
+      "path": "players/latin-058.webp"
+    },
+    {
+      "id": "latin-059",
+      "group": "latin",
+      "path": "players/latin-059.webp"
+    },
+    {
+      "id": "latin-060",
+      "group": "latin",
+      "path": "players/latin-060.webp"
+    },
+    {
+      "id": "latin-061",
+      "group": "latin",
+      "path": "players/latin-061.webp"
+    },
+    {
+      "id": "latin-062",
+      "group": "latin",
+      "path": "players/latin-062.webp"
+    },
+    {
+      "id": "latin-063",
+      "group": "latin",
+      "path": "players/latin-063.webp"
+    },
+    {
+      "id": "latin-064",
+      "group": "latin",
+      "path": "players/latin-064.webp"
+    },
+    {
+      "id": "south-001",
+      "group": "south",
+      "path": "players/south-001.webp"
+    },
+    {
+      "id": "south-002",
+      "group": "south",
+      "path": "players/south-002.webp"
+    },
+    {
+      "id": "south-003",
+      "group": "south",
+      "path": "players/south-003.webp"
+    },
+    {
+      "id": "south-004",
+      "group": "south",
+      "path": "players/south-004.webp"
+    },
+    {
+      "id": "south-005",
+      "group": "south",
+      "path": "players/south-005.webp"
+    },
+    {
+      "id": "south-006",
+      "group": "south",
+      "path": "players/south-006.webp"
+    },
+    {
+      "id": "south-007",
+      "group": "south",
+      "path": "players/south-007.webp"
+    },
+    {
+      "id": "south-008",
+      "group": "south",
+      "path": "players/south-008.webp"
+    },
+    {
+      "id": "south-009",
+      "group": "south",
+      "path": "players/south-009.webp"
+    },
+    {
+      "id": "south-010",
+      "group": "south",
+      "path": "players/south-010.webp"
+    },
+    {
+      "id": "south-011",
+      "group": "south",
+      "path": "players/south-011.webp"
+    },
+    {
+      "id": "south-012",
+      "group": "south",
+      "path": "players/south-012.webp"
+    },
+    {
+      "id": "south-013",
+      "group": "south",
+      "path": "players/south-013.webp"
+    },
+    {
+      "id": "south-014",
+      "group": "south",
+      "path": "players/south-014.webp"
+    },
+    {
+      "id": "south-015",
+      "group": "south",
+      "path": "players/south-015.webp"
+    },
+    {
+      "id": "south-016",
+      "group": "south",
+      "path": "players/south-016.webp"
+    },
+    {
+      "id": "west-001",
+      "group": "west",
+      "path": "players/west-001.webp"
+    },
+    {
+      "id": "west-002",
+      "group": "west",
+      "path": "players/west-002.webp"
+    },
+    {
+      "id": "west-003",
+      "group": "west",
+      "path": "players/west-003.webp"
+    },
+    {
+      "id": "west-004",
+      "group": "west",
+      "path": "players/west-004.webp"
+    },
+    {
+      "id": "west-005",
+      "group": "west",
+      "path": "players/west-005.webp"
+    },
+    {
+      "id": "west-006",
+      "group": "west",
+      "path": "players/west-006.webp"
+    },
+    {
+      "id": "west-007",
+      "group": "west",
+      "path": "players/west-007.webp"
+    },
+    {
+      "id": "west-008",
+      "group": "west",
+      "path": "players/west-008.webp"
+    },
+    {
+      "id": "west-009",
+      "group": "west",
+      "path": "players/west-009.webp"
+    },
+    {
+      "id": "west-010",
+      "group": "west",
+      "path": "players/west-010.webp"
+    },
+    {
+      "id": "west-011",
+      "group": "west",
+      "path": "players/west-011.webp"
+    },
+    {
+      "id": "west-012",
+      "group": "west",
+      "path": "players/west-012.webp"
+    },
+    {
+      "id": "west-013",
+      "group": "west",
+      "path": "players/west-013.webp"
+    },
+    {
+      "id": "west-014",
+      "group": "west",
+      "path": "players/west-014.webp"
+    },
+    {
+      "id": "west-015",
+      "group": "west",
+      "path": "players/west-015.webp"
+    },
+    {
+      "id": "west-016",
+      "group": "west",
+      "path": "players/west-016.webp"
+    },
+    {
+      "id": "pacific-001",
+      "group": "pacific",
+      "path": "players/pacific-001.webp"
+    },
+    {
+      "id": "pacific-002",
+      "group": "pacific",
+      "path": "players/pacific-002.webp"
+    },
+    {
+      "id": "pacific-003",
+      "group": "pacific",
+      "path": "players/pacific-003.webp"
+    },
+    {
+      "id": "pacific-004",
+      "group": "pacific",
+      "path": "players/pacific-004.webp"
+    },
+    {
+      "id": "pacific-005",
+      "group": "pacific",
+      "path": "players/pacific-005.webp"
+    },
+    {
+      "id": "pacific-006",
+      "group": "pacific",
+      "path": "players/pacific-006.webp"
+    },
+    {
+      "id": "pacific-007",
+      "group": "pacific",
+      "path": "players/pacific-007.webp"
+    },
+    {
+      "id": "pacific-008",
+      "group": "pacific",
+      "path": "players/pacific-008.webp"
+    },
+    {
+      "id": "pacific-009",
+      "group": "pacific",
+      "path": "players/pacific-009.webp"
+    },
+    {
+      "id": "pacific-010",
+      "group": "pacific",
+      "path": "players/pacific-010.webp"
+    },
+    {
+      "id": "pacific-011",
+      "group": "pacific",
+      "path": "players/pacific-011.webp"
+    },
+    {
+      "id": "pacific-012",
+      "group": "pacific",
+      "path": "players/pacific-012.webp"
+    },
+    {
+      "id": "pacific-013",
+      "group": "pacific",
+      "path": "players/pacific-013.webp"
+    },
+    {
+      "id": "pacific-014",
+      "group": "pacific",
+      "path": "players/pacific-014.webp"
+    },
+    {
+      "id": "pacific-015",
+      "group": "pacific",
+      "path": "players/pacific-015.webp"
+    },
+    {
+      "id": "pacific-016",
+      "group": "pacific",
+      "path": "players/pacific-016.webp"
+    }
+  ],
+  "stadiums": [
+    {
+      "id": "classic",
+      "index": 0,
+      "path": "stadiums/classic.webp"
+    },
+    {
+      "id": "modern",
+      "index": 1,
+      "path": "stadiums/modern.webp"
+    },
+    {
+      "id": "asymmetric",
+      "index": 2,
+      "path": "stadiums/asymmetric.webp"
+    },
+    {
+      "id": "dome",
+      "index": 3,
+      "path": "stadiums/dome.webp"
+    },
+    {
+      "id": "retractable",
+      "index": 4,
+      "path": "stadiums/retractable.webp"
+    },
+    {
+      "id": "waterfront",
+      "index": 5,
+      "path": "stadiums/waterfront.webp"
+    },
+    {
+      "id": "academy",
+      "index": 6,
+      "path": "stadiums/academy.webp"
+    },
+    {
+      "id": "arid",
+      "index": 7,
+      "path": "stadiums/arid.webp"
+    },
+    {
+      "id": "mountain",
+      "index": 8,
+      "path": "stadiums/mountain.webp"
+    }
+  ],
+  "events": [
+    {
+      "id": "manager-meeting",
+      "index": 0,
+      "path": "events/manager-meeting.webp"
+    },
+    {
+      "id": "position-consultation",
+      "index": 1,
+      "path": "events/position-consultation.webp"
+    },
+    {
+      "id": "bullpen",
+      "index": 2,
+      "path": "events/bullpen.webp"
+    },
+    {
+      "id": "fielding-practice",
+      "index": 3,
+      "path": "events/fielding-practice.webp"
+    },
+    {
+      "id": "promotion",
+      "index": 4,
+      "path": "events/promotion.webp"
+    },
+    {
+      "id": "demotion",
+      "index": 5,
+      "path": "events/demotion.webp"
+    },
+    {
+      "id": "trade",
+      "index": 6,
+      "path": "events/trade.webp"
+    },
+    {
+      "id": "joint-training",
+      "index": 7,
+      "path": "events/joint-training.webp"
+    },
+    {
+      "id": "medical-exam",
+      "index": 8,
+      "path": "events/medical-exam.webp"
+    },
+    {
+      "id": "rehabilitation",
+      "index": 9,
+      "path": "events/rehabilitation.webp"
+    },
+    {
+      "id": "early-return",
+      "index": 10,
+      "path": "events/early-return.webp"
+    },
+    {
+      "id": "surgery-consultation",
+      "index": 11,
+      "path": "events/surgery-consultation.webp"
+    },
+    {
+      "id": "record-achievement",
+      "index": 12,
+      "path": "events/record-achievement.webp"
+    },
+    {
+      "id": "teammate-gratitude",
+      "index": 13,
+      "path": "events/teammate-gratitude.webp"
+    },
+    {
+      "id": "solo-training",
+      "index": 14,
+      "path": "events/solo-training.webp"
+    },
+    {
+      "id": "media-interview",
+      "index": 15,
+      "path": "events/media-interview.webp"
+    }
+  ]
+}
