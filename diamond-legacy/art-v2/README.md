@@ -1,11 +1,28 @@
-# Diamond Legacy art v2 — unreleased preview
+# Diamond Legacy v09.46 artwork
 
-Do not merge or deploy until all 345 assets pass verification and browser/save compatibility tests. Main remains on v09.45.
+The game uses individual, same-origin WebP files. Keep the path order in asset-plan.json in sync with the inline functions in index.html. The game does not load the manifest at startup. The earlier art-profile.js prototype is not used at runtime.
 
-Implemented in this branch: 320 unique portrait paths, deterministic fictional profile and assignment, face picker, per-file WebP paths for stadiums and events, removal of image-import UI and legacy photo restoration, versioned face choice storage, and demand-based service worker cache. Role metadata is currently empty (all proposed portraits universal); review and add verified action-art roles before release.
+## Player identity
 
-Asset files are not yet present. First 16 East Asian portrait candidates were generated separately; later batches were rejected for visual similarity and/or insufficient resolution. No review entries have been fabricated.
+The world seed and permanent ID drive the fictional profile and neutral automatic portrait. Team, league and age are excluded. A manual choice is keyed by seed and permanent ID. Changing back to automatic removes the override. Only compatible choices appear. The any role is universal. Pitcher and batter photos are both available to two-way players. Only catchers can select protective equipment. No aging variants are applied.
 
-Run `node tools/test-art-v2.cjs` for engine-level inventory, assignment and backup-choice tests. Run `node tools/verify-art-v2.cjs` for asset completeness, WebP dimensions, exact duplicates, file size and review hashes. This second check is expected to fail until the actual assets are uploaded. Neither test substitutes for visual checks, new-browser testing or actual old-save restoration.
+Design groups are creative direction, not nationality predictions or demographic statistics. Regional weights in dlArtGroup are independent of the file counts. Existing names are preserved. Profile generation applies to new players.
 
-The asset plan matches the stadium/event indexes in the original engine. Game-design root weights are not demographic estimates. Existing names, nationalities, simulation records and logos are intended to remain unchanged; full compatibility has not yet been verified.
+## Storage
+
+The service worker preloads the five shell files and caches WebP on demand. Uncached images have a fallback. Old atlas records are ignored, including during backup restoration. Version 2 face settings are independent of old atlas positions. Keep the top-level app version and worker cache namespace in sync on future releases.
+
+## Checks
+
+Run from diamond-legacy with Node 22 or newer.
+
+- node tools/check-art-v2.cjs
+- node tools/verify-art-v2.cjs
+- node tools/test-art-v2.cjs
+- node tools/test-art-cache.cjs
+- node tools/test-save-art-v2.cjs /path/to/v09.45/index.html
+- node tools/benchmark.cjs --count 1 --years 1 --out /path/to/new-directory
+
+The browser test uses Python Playwright and Chrome. Run python tools/browser-art-v2.py /path/to/v09.45/diamond-legacy. The test creates a disposable origin and checks the upgrade before opening a clean browser context. The missing asset request at the end deliberately exercises the fallback.
+
+Review records identify the exact WebP bytes inspected. Visual screening is by AI using contact sheets and targeted comparisons. No biometric identification or legal clearance is implied. Repeat visual review before updating a hash.

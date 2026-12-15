@@ -1,7 +1,19 @@
-# Art v2 preview
+# v09.46 artwork delivery
 
-Production is unchanged. Source at 89a72e0 included 17 east and 17 euro portraits (300 or 384 px). Their Git blob hashes were checked and contact sheets inspected. Remaining at intake: 286 portraits, 9 day parks, 16 career scenes. Generated sheets are candidates until individually cropped and reviewed. Only accepted WebP files are tracked. The inventory checker reports current files. Release requires complete review hashes, save migration, browser checks and simulation tests.
+| Set | Target | Accepted | GitHub WebP | Bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Players | 320 | 320 | 320 | 6247340 |
+| Stadiums | 9 | 9 | 9 | 2444366 |
+| Events | 16 | 16 | 16 | 1730412 |
+| Total | 345 | 345 | 345 | 10422118 |
 
-## 92f493b
+34 existing photos retained. 19 new grids yielded 304 player candidates. 286 were used, including 12 replacements from the additional European sheet. All 25 wide scenes were generated individually. Player groups are east 64, euro 80, black 64, latin 64, south 16, west 16 and pacific 16. Player files are square at 300–384 pixels. All scenes are 1280×720.
 
-225 WebP portraits committed, 4,376,820 bytes. East 64, euro 33, black 64, latin 64. SHA-1 Git blob IDs matched local content. Contact sheets reviewed by AI. Role-specific portraits are available in the compatible manual picker, stable automatic choices use neutral portraits. Remaining 95 players and 25 scenes. Test with Node 22+ using node tools/test-save-art-v2.cjs /path/to/v09.45/index.html. The in-memory database test passed for 14,280 players, including old image removal and new face settings. Browser testing pending.
+## Verification
+
+- Source inventory at 89a72e0. Player commits 99344aa, 92f493b and 23fb382. Scenes and review hashes at 5b450f4.
+- Git blob SHA-1 compared with source during upload. WebP dimensions, SHA-256 review hashes, file sizes and exact uniqueness checked. Nearest perceptual hash pairs inspected visually.
+- Chrome [preview test](https://github.com/tomato-tomato-jp/Tomato-Games/actions/runs/49581987281) passed. The old v09.45 checkout requested six absent legacy images. The new installation loaded one player WebP at first home display and decoded 345 images in the separate full inventory check.
+- Save test using v09.45 at 10fb5b7 preserved the 14280-player test world. Old embedded photo ignored and chosen v2 face restored. The in-memory test compares player data, history, awards, transactions and game archive by SHA-256.
+- One 2027 season simulated with the benchmark. Mobile coverage uses Chrome at 390×844. Physical iPhone testing remains outside this run.
+- [Release Chrome test](https://github.com/tomato-tomato-jp/Tomato-Games/actions/runs/49582554963) passed at 13a9ac0. The worker activated the release cache, decoded all 345 files, restored the selected face offline, and rendered the team color, transfer, 16 scenes and 9 parks correctly. The forced missing player image produced the fallback. All 345 GitHub files were read back and matched their local blob IDs.
