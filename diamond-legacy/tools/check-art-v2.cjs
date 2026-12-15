@@ -21,9 +21,9 @@ for(const a of expected){
  const file=path.join(root,a.file);
  try{const b=fs.readFileSync(file),[w,h]=size(b),hash=crypto.createHash('sha256').update(b).digest('hex');
   if(hashes.has(hash))throw Error('identical binary to '+hashes.get(hash));hashes.set(hash,a.file);
-  if(a.kind==='player'&&(w<224||h<224||Math.abs(w/h-1)>.06))throw Error('portrait must be square and at least 224px');
-  if(a.kind==='stadium'&&(w<768||h<450||Math.abs(w/h-1.5)>.12))throw Error('stadium must be 3:2 and at least 768x450');
-  if(a.kind==='event'&&(w<960||h<540||Math.abs(w/h-16/9)>.08))throw Error('event must be 16:9 and at least 960x540');
+  if(a.kind==='player'&&(w<300||h<300||Math.abs(w/h-1)>.06))throw Error('portrait must be square and at least 300px');
+  if(a.kind==='stadium'&&(w<1280||h<720||Math.abs(w/h-16/9)>.01))throw Error('stadium must be 16:9 and at least 1280x720');
+  if(a.kind==='event'&&(w<1280||h<720||Math.abs(w/h-16/9)>.08))throw Error('event must be 16:9 and at least 1280x720');
   if(b.length>(a.kind==='player'?256*1024:1024*1024))throw Error('image exceeds byte budget');
   counts[a.kind]++;bytes+=b.length;
  }catch(e){errors.push(a.file+': '+(e.code==='ENOENT'?'missing':e.message));}
