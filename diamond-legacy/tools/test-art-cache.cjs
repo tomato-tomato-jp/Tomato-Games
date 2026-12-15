@@ -18,6 +18,6 @@ function dispatch(type,file='',mode='cors'){return new Promise(resolve=>events[t
  offline=true;
  assert.deepEqual(await (await dispatch('fetch',f)).arrayBuffer(),bytes);
  assert.equal((await dispatch('fetch','art-v2/events/event-01.webp')).status,404);
- assert.match(await (await dispatch('fetch','','navigate')).text(),/data-app-version="09.46/);
+ assert.match(await (await dispatch('fetch','','navigate')).text(),/data-app-version="09.47/);
  console.log('Cache lifecycle, lazy loading, offline navigation, cache hit and miss passed.');
 })().catch(e=>{console.error(e);process.exitCode=1});

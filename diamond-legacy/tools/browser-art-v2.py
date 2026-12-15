@@ -35,7 +35,7 @@ with sync_playwright() as pw:
  missing.clear()
  release='.'
  run('''async()=>{let reg=await navigator.serviceWorker.ready;await reg.update()}''')
- p.wait_for_function("async()=> (await caches.keys()).some(k=>k.includes('0946'))&&!(await caches.keys()).some(k=>k.includes('0945'))")
+ p.wait_for_function("async()=> (await caches.keys()).some(k=>k.includes('0947'))&&!(await caches.keys()).some(k=>k.includes('0945'))")
  p.reload(wait_until='domcontentloaded')
  print('updated',run('document.documentElement.dataset.appVersion'),run('caches.keys()'),errors)
  assert run(digest)==sig
@@ -73,7 +73,7 @@ with sync_playwright() as pw:
  print('startup images',page.evaluate('performance.getEntriesByType("resource").filter(e=>e.name.endsWith(".webp")).length'))
  print('image decode',page.evaluate('''async()=>{const m=await (await fetch('art-v2/asset-plan.json')).json(),files=[...m.players,...m.stadiums,...m.events];for(let i=0;i<files.length;i+=6)await Promise.all(files.slice(i,i+6).map(async a=>{let im=new Image();im.src='art-v2/'+a.path;await im.decode();if(a.group?im.naturalWidth<300:im.naturalWidth!==1280)throw Error(a.path)}));return files.length}'''))
  assert not errors
- assert page.evaluate('document.documentElement.dataset.appVersion')=='09.46'
+ assert page.evaluate('document.documentElement.dataset.appVersion')=='09.47'
  print('rendering',page.evaluate('''async()=>{
   let hero=document.querySelector('.dlHeroPicture .dlHybrid'),p=world.players[world.user],t=world.teams[p.team];
   if(!hero||!hero.querySelector('img').naturalWidth||hero.style.getPropertyValue('--photo-club').trim()!==clubVis(p.team)[0])throw Error('hero or team color');

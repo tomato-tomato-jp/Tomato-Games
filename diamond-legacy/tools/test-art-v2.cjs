@@ -33,6 +33,22 @@ for(const nationality of ['US','CA'])for(let id=0;id<5000;id++){
  if(a.nameCulture!=='US'&&a.nameCulture!=='CA'&&a.roots.includes(a.nameCulture)&&p.name!=='Local')roots.add(nationality+'-'+a.nameCulture);
 }
 for(const k of ['US-JP','CA-KR','US-MX','mixed'])assert(roots.has(k),k);
+function distribution(nat){
+ const counts={};
+ for(let i=0;i<10000;i++){
+  const r=(i+.5)/10000,g=dlArtGroup(nat,r);
+  counts[g]=(counts[g]||0)+1;
+  if(nat==='JP'&&g!=='east')assert.equal(g,dlArtGroup('KR',r));
+ }
+ return counts;
+}
+assert.deepEqual(distribution('JP'),{east:9900,euro:50,pacific:25,black:25});
+for(const nat of ['KR','TW','CN','HK','MO','MN'])assert.deepEqual(distribution(nat),{east:9400,euro:300,pacific:150,black:150});
+const saved={id:9,role:'B',pos:'遊撃手',nationality:'JP',artIdentity:{group:'euro',nameCulture:'JP',roots:['JP','IT']}};
+assert.equal(plan.players[dlRolePhotoIndex({seed:12},saved)].group,'euro');
+portraitOverrides['12:9']=2;
+assert.equal(dlRolePhotoIndex({seed:12},saved),2);
+delete portraitOverrides['12:9'];
 let samples=0;
 for(const nationality of ['JP','US','TW','DO','KR','IN','AE','PH','FR','ZA'])for(let id=0;id<100;id++){
  const w={seed:123},p={id,nationality,team:1,role:'P',pos:'投手'},i=dlRolePhotoIndex(w,p);
