@@ -1125,7 +1125,7 @@ function dlApplySettingsBind(bind,p){
   if(busy||dlShowing)return;
   let value=e.target.value,scroll=$('workspace')?.scrollTop||0,screen=tab,changed;
   const redraw=()=>{renderContent();if($('workspace'))$('workspace').scrollTop=scroll;};
-  const feedback=(msg,state)=>{dlSettingMessage(status,msg,state);let field=$(id);if(field&&id!==status){let anchor=field.dataset.segmented==='1'?field.nextElementSibling:field;if(anchor){let node=document.createElement('div');node.className='dlApplyState dlApplyInline';node.dataset.state=state;node.setAttribute('role','status');node.textContent=msg;anchor.insertAdjacentElement('afterend',node);}}};
+  const feedback=(msg,state)=>{if(status!=='pitchLoadStatus')dlSettingMessage(status,msg,state);let field=$(id);if(field&&id!==status){let anchor=field.dataset.segmented==='1'?field.nextElementSibling:field;if(anchor&&anchor.nextElementSibling?.id!==status){let node=document.createElement('div');node.className='dlApplyState dlApplyInline';node.dataset.state=state;node.setAttribute('role','status');node.textContent=msg;anchor.insertAdjacentElement('afterend',node);}}};
   try{changed=apply(value);if(!changed?.ok){redraw();feedback(changed?.reason||'変更できませんでした。現在の設定を維持しました。','error');return;}
    redraw();feedback('適用中・保存しています…','saving');let saved=await saveWorld();if(tab!==screen)return;
    // Re-render once to remove the temporary inline message, preserve the user's scroll.
@@ -1137,7 +1137,7 @@ function dlApplySettingsBind(bind,p){
  for(let [id,kind,status] of [['coachField','field','fieldAdvice'],['coachPitch','pitch','pitchAdvice']])bindOne(id,status,v=>{let a=applyPosition(world,kind,v);return a.ok?ok((world.finished?'承認・翌季から適用：':'承認・適用済み：')+v):{ok:false,reason:'未承認・変更なし：'+a.reason};});
  for(let [id,key] of [['pitchRest','rest'],['pitchCap','cap'],['pitchStreak','streak'],['pitchReliefCap','relief'],['pitchReliefOuts','outs'],['pitchFatigue','fatigue'],['pitchReliefFrequency','reliefFrequency']])bindOne(id,'pitchLoadStatus',v=>{
   let q={...(p.pitchWorkload||{}),[key]:+v},a=dlPitchCoachAdvice(world,p,q);if(!a.ok)return {ok:false,reason:'未承認・変更なし：'+a.reason};
-  p.pitchWorkload=q;tx(world,p,'投手起用方針を変更');return ok('承認・保存済み。'+dlPitchLoadStatus(world,p));
+  p.pitchWorkload=q;tx(world,p,'投手起用方針を変更');return ok('承認・保存済み。'+(a.reason.includes('リスク')?'疲労・故障リスクに注意してください。':''));
  });
  for(let [id,key] of [['workBat','bat'],['workPitch','pitch']])bindOne(id,'workFeedback',v=>{let q={...dualPlan(p),[key]:+v};if(!setWorkload(world,q.bat,q.pitch))return {ok:false,reason:'変更できません。現在の方針を維持しました。'};tx(world,p,'二刀流の出場方針を変更：打撃 '+q.bat+'%／投球 '+q.pitch+'%');return ok('適用・保存済み：打撃 '+q.bat+'% ／ 投球 '+q.pitch+'%');});
  bindOne('fieldFocus','fieldFocusStatus',v=>setFieldFocus(world,v)?ok('適用・保存済み：'+(v||'指定なし')):{ok:false,reason:'この練習ポジションは設定できません。'});
