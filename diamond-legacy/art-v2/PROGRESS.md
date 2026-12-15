@@ -17,3 +17,7 @@
 - Save test using v09.45 at 10fb5b7 preserved the 14280-player test world. Old embedded photo ignored and chosen v2 face restored. The in-memory test compares player data, history, awards, transactions and game archive by SHA-256.
 - One 2027 season simulated with the benchmark. Mobile coverage uses Chrome at 390×844. Physical iPhone testing remains outside this run.
 - [Release Chrome test](https://github.com/tomato-tomato-jp/Tomato-Games/actions/runs/49582554963) passed at 13a9ac0. The worker activated the release cache, decoded all 345 files, restored the selected face offline, and rendered the team color, transfer, 16 scenes and 9 parks correctly. The forced missing player image produced the fallback. All 345 GitHub files were read back and matched their local blob IDs.
+
+## v09.47
+
+[Chrome upgrade check](https://github.com/tomato-tomato-jp/Tomato-Games/actions/runs/49585155120) passed from 09.46. The 14280-player save was preserved and all 345 WebPs decoded. Profile distribution and role checks, old backup compatibility and one simulated season also passed.

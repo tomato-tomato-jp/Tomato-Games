@@ -1,4 +1,4 @@
-# Diamond Legacy v09.46 artwork
+# Diamond Legacy v09.47 artwork
 
 The game uses individual, same-origin WebP files. Keep the path order in asset-plan.json in sync with the inline functions in index.html. The game does not load the manifest at startup. The earlier art-profile.js prototype is not used at runtime.
 
@@ -26,3 +26,9 @@ Run from diamond-legacy with Node 22 or newer.
 The browser test uses Python Playwright and Chrome. Run python tools/browser-art-v2.py /path/to/v09.45/diamond-legacy. The test creates a disposable origin and checks the upgrade before opening a clean browser context. The missing asset request at the end deliberately exercises the fallback.
 
 Review records identify the exact WebP bytes inspected. Visual screening is by AI using contact sheets and targeted comparisons. No biometric identification or legal clearance is implied. Repeat visual review before updating a hash.
+
+## v09.47 profile adjustments
+
+JP automatic profile weights are 99% east, 0.5% euro, 0.25% pacific and 0.25% black. These are game settings. Existing stored profiles and compatible manual choices take precedence. A legacy record with no stored profile may receive a new default image.
+
+In US, CA, AU and NZ player generation, some local given names are combined with a romanized family name from the generated JP, KR, TW or CN family profile. This uses deterministic hashes and preserves the appearance distribution for those countries. International substitute players follow the same logic. No existing player names are rewritten.
