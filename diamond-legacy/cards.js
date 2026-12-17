@@ -23,6 +23,26 @@ const Editions = (() => {
     }),
     read = async (d) => parse((await dbRead(d, META)) || "null") || empty(),
     holdings = async (d) => parse((await dbRead(d, OWN)) || "{}");
+  // A small projection of the active roster avoids decoding every box score at the title.
+  function catalogState(w) {
+    return {
+      live: w.careerEnded ? "" : "c" + legacyId(w),
+      year: w.year,
+      name: displayName(w.players[w.user].name),
+      seasonClosed: !!w.seasonClosed,
+      winterClosed: !!w.winter?.history?.some((h) => h.year === w.year),
+      alive: w.careerEnded
+        ? []
+        : w.players
+            .filter((p) => !p.retired)
+            .map((p) => p.id)
+            .concat(
+              (w.winter?.clubs || []).flatMap((t) =>
+                t.roster.map((p) => "W" + p.winterId),
+              ),
+            ),
+    };
+  }
   function guard(st, rev) {
     let check = st.get(REV);
     check.onsuccess = () => {
@@ -422,7 +442,10 @@ const Editions = (() => {
           changed = true;
         }
       }
-    if (manifest) extra.push([SAVE_MANIFEST, manifest]);
+    if (manifest) {
+      manifest.catalog = catalogState(w);
+      extra.push([SAVE_MANIFEST, manifest]);
+    }
     if (changed) await commit(d, m, null, extra);
     else if (manifest) await dbWrite(d, SAVE_MANIFEST, manifest);
     return m;
@@ -550,7 +573,7 @@ const Editions = (() => {
       series,
       lr ? 1 : 0,
     ]);
-  function pool(c, pages, series, alive) {
+  function pool(c, pages, series, alive, compact = false) {
     let all = [];
     for (let [h, page] of pages)
       page.index.forEach(([id, ova, ids, name], i) => {
@@ -559,7 +582,7 @@ const Editions = (() => {
           teams = ids.map((n) => page.clubs[n]);
         for (let lr of self ? [false, true] : [false])
           all.push({
-            key: cardKey(c, h, id, series, lr),
+            key: compact ? null : cardKey(c, h, id, series, lr),
             id,
             name,
             ova,
@@ -597,6 +620,9 @@ const Editions = (() => {
       cache = new Map();
     // Decode at most one full season at a time, even when opening 50 cards.
     let picks = Array.from({ length: n * 5 }, () => draw(bins, odds));
+    // Avoid materializing a long card number for every unowned season at shop entry.
+    for (let r of picks)
+      r.key ??= cardKey(m.series[r.career], r.h, r.id, r.series, r.grade === 4);
     for (let ref of new Set(
       picks.filter((r) => !owned[r.key]).map((r) => r.h.ref),
     )) {
@@ -775,7 +801,342 @@ const Editions = (() => {
         o.stop(start + 0.7);
       });
   }
-  function front(r, c) {
+  // Texture coordinates follow dlArtPath and the sorted logo build manifest.
+  const logos = new Map(
+    [
+      "./art-v2/brands/ABL-barnstormers.webp",
+      "./art-v2/brands/ABL-bluegrass.webp",
+      "./art-v2/brands/ABL-ducks.webp",
+      "./art-v2/brands/ABL-ironworks.webp",
+      "./art-v2/brands/ABL-palmettos.webp",
+      "./art-v2/brands/ABL-prairie-dogs.webp",
+      "./art-v2/brands/ABL-red-rivers.webp",
+      "./art-v2/brands/ABL-saintsmen.webp",
+      "./art-v2/brands/ABL.webp",
+      "./art-v2/brands/ABP-bushrangers.webp",
+      "./art-v2/brands/ABP-capitals.webp",
+      "./art-v2/brands/ABP-crocodiles.webp",
+      "./art-v2/brands/ABP-harbourmasters.webp",
+      "./art-v2/brands/ABP-quokkas.webp",
+      "./art-v2/brands/ABP-wheatbelt.webp",
+      "./art-v2/brands/ABP.webp",
+      "./art-v2/brands/BBL-bristol-clippers.webp",
+      "./art-v2/brands/BBL-cotton-mills.webp",
+      "./art-v2/brands/BBL-mersey-sailors.webp",
+      "./art-v2/brands/BBL-thames-ravens.webp",
+      "./art-v2/brands/BBL.webp",
+      "./art-v2/brands/CBB-bandeirantes.webp",
+      "./art-v2/brands/CBB-cafeiros.webp",
+      "./art-v2/brands/CBB-cariocas.webp",
+      "./art-v2/brands/CBB-pinheiros.webp",
+      "./art-v2/brands/CBB-planaltos.webp",
+      "./art-v2/brands/CBB-tubaroes.webp",
+      "./art-v2/brands/CBB.webp",
+      "./art-v2/brands/CBP-haihe-riders.webp",
+      "./art-v2/brands/CBP-jinling-qilin.webp",
+      "./art-v2/brands/CBP-pearl-tigers.webp",
+      "./art-v2/brands/CBP-pujiang-sharks.webp",
+      "./art-v2/brands/CBP-shushan-pandas.webp",
+      "./art-v2/brands/CBP-yanjing-falcons.webp",
+      "./art-v2/brands/CBP.webp",
+      "./art-v2/brands/CNSB-almendares.webp",
+      "./art-v2/brands/CNSB-biseros.webp",
+      "./art-v2/brands/CNSB-cafetaleros.webp",
+      "./art-v2/brands/CNSB-caimanes.webp",
+      "./art-v2/brands/CNSB-cocodrilos.webp",
+      "./art-v2/brands/CNSB-embarcaderos.webp",
+      "./art-v2/brands/CNSB-galleros.webp",
+      "./art-v2/brands/CNSB-lenadores.webp",
+      "./art-v2/brands/CNSB-mayabes.webp",
+      "./art-v2/brands/CNSB-pinos.webp",
+      "./art-v2/brands/CNSB-robles.webp",
+      "./art-v2/brands/CNSB-sabuesos.webp",
+      "./art-v2/brands/CNSB-sierra-lunes.webp",
+      "./art-v2/brands/CNSB-sol-del-este.webp",
+      "./art-v2/brands/CNSB-tabaqueros.webp",
+      "./art-v2/brands/CNSB-tinajones.webp",
+      "./art-v2/brands/CNSB.webp",
+      "./art-v2/brands/DBL-baren.webp",
+      "./art-v2/brands/DBL-donau-ritter.webp",
+      "./art-v2/brands/DBL-motoren.webp",
+      "./art-v2/brands/DBL-mowen.webp",
+      "./art-v2/brands/DBL-rhein-adler.webp",
+      "./art-v2/brands/DBL-steinbocke.webp",
+      "./art-v2/brands/DBL.webp",
+      "./art-v2/brands/DBPL-azucareros.webp",
+      "./art-v2/brands/DBPL-caneros.webp",
+      "./art-v2/brands/DBPL-cibaenos.webp",
+      "./art-v2/brands/DBPL-gavilanes.webp",
+      "./art-v2/brands/DBPL-marineros.webp",
+      "./art-v2/brands/DBPL-pelicanos.webp",
+      "./art-v2/brands/DBPL.webp",
+      "./art-v2/brands/EBL-nile-pharaohs.webp",
+      "./art-v2/brands/EBL-pharos.webp",
+      "./art-v2/brands/EBL-sphinx.webp",
+      "./art-v2/brands/EBL-suez-pilots.webp",
+      "./art-v2/brands/EBL.webp",
+      "./art-v2/brands/GBL-dunes.webp",
+      "./art-v2/brands/GBL-oasis.webp",
+      "./art-v2/brands/GBL-pearl-divers.webp",
+      "./art-v2/brands/GBL-silk-road.webp",
+      "./art-v2/brands/GBL.webp",
+      "./art-v2/brands/IBS-adriatici.webp",
+      "./art-v2/brands/IBS-aquile.webp",
+      "./art-v2/brands/IBS-ducali.webp",
+      "./art-v2/brands/IBS-gigli.webp",
+      "./art-v2/brands/IBS-officine.webp",
+      "./art-v2/brands/IBS-stambecchi.webp",
+      "./art-v2/brands/IBS-torri.webp",
+      "./art-v2/brands/IBS-tritoni.webp",
+      "./art-v2/brands/IBS.webp",
+      "./art-v2/brands/JIB-awa-dancers.webp",
+      "./art-v2/brands/JIB-echizen-raptors.webp",
+      "./art-v2/brands/JIB-iyo-citrus.webp",
+      "./art-v2/brands/JIB-kaga-phoenix.webp",
+      "./art-v2/brands/JIB-ptarmigans.webp",
+      "./art-v2/brands/JIB-ricebirds.webp",
+      "./art-v2/brands/JIB-sanuki-arrows.webp",
+      "./art-v2/brands/JIB-tosa-whales.webp",
+      "./art-v2/brands/JIB.webp",
+      "./art-v2/brands/JPBL-bengals.webp",
+      "./art-v2/brands/JPBL-bisons.webp",
+      "./art-v2/brands/JPBL-breakers.webp",
+      "./art-v2/brands/JPBL-falcons.webp",
+      "./art-v2/brands/JPBL-griffins.webp",
+      "./art-v2/brands/JPBL-ospreys.webp",
+      "./art-v2/brands/JPBL-pioneers.webp",
+      "./art-v2/brands/JPBL-red-arrows.webp",
+      "./art-v2/brands/JPBL-seagulls.webp",
+      "./art-v2/brands/JPBL-snowbirds.webp",
+      "./art-v2/brands/JPBL-titans.webp",
+      "./art-v2/brands/JPBL-wyverns.webp",
+      "./art-v2/brands/JPBL.webp",
+      "./art-v2/brands/KPB-daehan-knights.webp",
+      "./art-v2/brands/KPB-donghae-whales.webp",
+      "./art-v2/brands/KPB-haeseong-dockers.webp",
+      "./art-v2/brands/KPB-hanbit-bears.webp",
+      "./art-v2/brands/KPB-hanul-kestrels.webp",
+      "./art-v2/brands/KPB-honam-panthers.webp",
+      "./art-v2/brands/KPB-mirae-lynx.webp",
+      "./art-v2/brands/KPB-nara-raptors.webp",
+      "./art-v2/brands/KPB-seongjin-leopards.webp",
+      "./art-v2/brands/KPB-seorin-wizards.webp",
+      "./art-v2/brands/KPB.webp",
+      "./art-v2/brands/LBE-aceros-del-norte.webp",
+      "./art-v2/brands/LBE-azahares.webp",
+      "./art-v2/brands/LBE-dracs.webp",
+      "./art-v2/brands/LBE-murcielagos.webp",
+      "./art-v2/brands/LBE-navarros.webp",
+      "./art-v2/brands/LBE-reales.webp",
+      "./art-v2/brands/LBE.webp",
+      "./art-v2/brands/LFB-caravelles.webp",
+      "./art-v2/brands/LFB-dragons.webp",
+      "./art-v2/brands/LFB-flamants.webp",
+      "./art-v2/brands/LFB-lions.webp",
+      "./art-v2/brands/LFB-lumieres.webp",
+      "./art-v2/brands/LFB-vignerons.webp",
+      "./art-v2/brands/LFB.webp",
+      "./art-v2/brands/LIBC-baobabs.webp",
+      "./art-v2/brands/LIBC-elephants.webp",
+      "./art-v2/brands/LIBC-port-marins.webp",
+      "./art-v2/brands/LIBC-savanes.webp",
+      "./art-v2/brands/LIBC.webp",
+      "./art-v2/brands/LMBP-aceros.webp",
+      "./art-v2/brands/LMBP-aguilas.webp",
+      "./art-v2/brands/LMBP-alacranes.webp",
+      "./art-v2/brands/LMBP-alebrijes.webp",
+      "./art-v2/brands/LMBP-algodoneros.webp",
+      "./art-v2/brands/LMBP-barramares.webp",
+      "./art-v2/brands/LMBP-cacaoteros.webp",
+      "./art-v2/brands/LMBP-charros.webp",
+      "./art-v2/brands/LMBP-corsarios.webp",
+      "./art-v2/brands/LMBP-coyotes.webp",
+      "./art-v2/brands/LMBP-dorados.webp",
+      "./art-v2/brands/LMBP-ferrocarrileros.webp",
+      "./art-v2/brands/LMBP-fronterizos.webp",
+      "./art-v2/brands/LMBP-gallos.webp",
+      "./art-v2/brands/LMBP-jaguares.webp",
+      "./art-v2/brands/LMBP-leones.webp",
+      "./art-v2/brands/LMBP-pericos.webp",
+      "./art-v2/brands/LMBP-puertos.webp",
+      "./art-v2/brands/LMBP-toros.webp",
+      "./art-v2/brands/LMBP-venados.webp",
+      "./art-v2/brands/LMBP.webp",
+      "./art-v2/brands/MBL-apollos.webp",
+      "./art-v2/brands/MBL-blackbirds.webp",
+      "./art-v2/brands/MBL-bridgemen.webp",
+      "./art-v2/brands/MBL-bruins.webp",
+      "./art-v2/brands/MBL-copperheads.webp",
+      "./art-v2/brands/MBL-corsairs.webp",
+      "./art-v2/brands/MBL-empire.webp",
+      "./art-v2/brands/MBL-federals.webp",
+      "./art-v2/brands/MBL-firebirds.webp",
+      "./art-v2/brands/MBL-founders.webp",
+      "./art-v2/brands/MBL-gold-rush.webp",
+      "./art-v2/brands/MBL-maltsters.webp",
+      "./art-v2/brands/MBL-millers.webp",
+      "./art-v2/brands/MBL-motors.webp",
+      "./art-v2/brands/MBL-navigators.webp",
+      "./art-v2/brands/MBL-pilgrims.webp",
+      "./art-v2/brands/MBL-presidios.webp",
+      "./art-v2/brands/MBL-prospectors.webp",
+      "./art-v2/brands/MBL-railmen.webp",
+      "./art-v2/brands/MBL-redwings.webp",
+      "./art-v2/brands/MBL-riverboats.webp",
+      "./art-v2/brands/MBL-sailfish.webp",
+      "./art-v2/brands/MBL-scepters.webp",
+      "./art-v2/brands/MBL-sentinels.webp",
+      "./art-v2/brands/MBL-seraphs.webp",
+      "./art-v2/brands/MBL-showmen.webp",
+      "./art-v2/brands/MBL-sidewinders.webp",
+      "./art-v2/brands/MBL-stingrays.webp",
+      "./art-v2/brands/MBL-summits.webp",
+      "./art-v2/brands/MBL-wranglers.webp",
+      "./art-v2/brands/MBL.webp",
+      "./art-v2/brands/MFA.webp",
+      "./art-v2/brands/NBL-amers-knights.webp",
+      "./art-v2/brands/NBL-canals.webp",
+      "./art-v2/brands/NBL-dockers.webp",
+      "./art-v2/brands/NBL-dom-towers.webp",
+      "./art-v2/brands/NBL-gears.webp",
+      "./art-v2/brands/NBL-polders.webp",
+      "./art-v2/brands/NBL-sparrows.webp",
+      "./art-v2/brands/NBL-stags.webp",
+      "./art-v2/brands/NBL.webp",
+      "./art-v2/brands/RBL-kremlin-falcons.webp",
+      "./art-v2/brands/RBL-neva-mariners.webp",
+      "./art-v2/brands/RBL-siberian-wolves.webp",
+      "./art-v2/brands/RBL-volga-leopards.webp",
+      "./art-v2/brands/RBL.webp",
+      "./art-v2/brands/SABP-cape-storm.webp",
+      "./art-v2/brands/SABP-dolphins.webp",
+      "./art-v2/brands/SABP-jacarandas.webp",
+      "./art-v2/brands/SABP-rand-miners.webp",
+      "./art-v2/brands/SABP.webp",
+      "./art-v2/brands/SBP-dates.webp",
+      "./art-v2/brands/SBP-desert-spears.webp",
+      "./art-v2/brands/SBP-oilmen.webp",
+      "./art-v2/brands/SBP-red-sea-pilots.webp",
+      "./art-v2/brands/SBP.webp",
+      "./art-v2/brands/TPBA-central-lions.webp",
+      "./art-v2/brands/TPBA-fort-city-phoenix.webp",
+      "./art-v2/brands/TPBA-haiyue-whales.webp",
+      "./art-v2/brands/TPBA-harbor-eagles.webp",
+      "./art-v2/brands/TPBA-northgate-dragons.webp",
+      "./art-v2/brands/TPBA-skyward-apes.webp",
+      "./art-v2/brands/TPBA.webp",
+      "./art-v2/brands/VBL-bucaneros.webp",
+      "./art-v2/brands/VBL-caballeros.webp",
+      "./art-v2/brands/VBL-condors.webp",
+      "./art-v2/brands/VBL-delfines.webp",
+      "./art-v2/brands/VBL-industriales.webp",
+      "./art-v2/brands/VBL-perleros.webp",
+      "./art-v2/brands/VBL-petroleros.webp",
+      "./art-v2/brands/VBL-turpiales.webp",
+      "./art-v2/brands/VBL.webp",
+      "./art-v2/winter/AFWL-0.webp",
+      "./art-v2/winter/AFWL-1.webp",
+      "./art-v2/winter/AFWL-2.webp",
+      "./art-v2/winter/AFWL-3.webp",
+      "./art-v2/winter/AFWL-4.webp",
+      "./art-v2/winter/AFWL-5.webp",
+      "./art-v2/winter/AWL-0.webp",
+      "./art-v2/winter/AWL-1.webp",
+      "./art-v2/winter/AWL-2.webp",
+      "./art-v2/winter/AWL-3.webp",
+      "./art-v2/winter/AWL-4.webp",
+      "./art-v2/winter/AWL-5.webp",
+      "./art-v2/winter/HWL-0.webp",
+      "./art-v2/winter/HWL-1.webp",
+      "./art-v2/winter/HWL-2.webp",
+      "./art-v2/winter/HWL-3.webp",
+      "./art-v2/winter/HWL-4.webp",
+      "./art-v2/winter/HWL-5.webp",
+      "./art-v2/winter/SWL-0.webp",
+      "./art-v2/winter/SWL-1.webp",
+      "./art-v2/winter/SWL-2.webp",
+      "./art-v2/winter/SWL-3.webp",
+      "./art-v2/winter/SWL-4.webp",
+      "./art-v2/winter/SWL-5.webp",
+      "./art-v2/winter/AFWL.webp",
+      "./art-v2/winter/AWL.webp",
+      "./art-v2/winter/HWL.webp",
+      "./art-v2/winter/SWL.webp",
+    ].map((v, i) => [v, i]),
+  );
+  const sheets = {};
+  function warm() {
+    for (let type of ["faces", "logos"]) {
+      if (sheets[type] && !sheets[type].failed) continue;
+      let img = (sheets[type] = new Image());
+      img.fetchPriority = "low";
+      img.onerror = () => {
+        img.failed = true;
+        document
+          .querySelectorAll('.ed-sprite[data-sheet="' + type + '"]')
+          .forEach((el) => {
+            if (!el.querySelector("img")) {
+              let fallback = new Image();
+              fallback.src = el.dataset.original;
+              el.append(fallback);
+            }
+          });
+      };
+      img.src = "./" + type + "-v1.webp";
+    }
+  }
+  function sprite(type, i, url, full = false, classes = "") {
+    let [cols, rows] = type === "faces" ? [20, 16] : [18, 15];
+    if (
+      !Number.isInteger(i) ||
+      i < 0 ||
+      i >= cols * rows ||
+      sheets[type]?.failed
+    )
+      return (
+        '<img class="' +
+        classes +
+        '" src="' +
+        esc(url) +
+        '" decoding="async" alt="">'
+      );
+    let x = (100 * (i % cols)) / (cols - 1),
+      y = (100 * Math.floor(i / cols)) / (rows - 1);
+    return (
+      '<span class="ed-sprite ' +
+      classes +
+      '" data-sheet="' +
+      type +
+      '" data-original="' +
+      esc(url) +
+      '" style="background-position:' +
+      x +
+      "% " +
+      y +
+      '%">' +
+      (full
+        ? '<img src="' +
+          esc(url) +
+          '" fetchpriority="high" decoding="async" alt="">'
+        : "") +
+      "</span>"
+    );
+  }
+  function badge(file, label) {
+    let url = "./art-v2/brands/" + file + ".webp";
+    if (!sheets.logos?.naturalWidth || !logos.has(url)) return "";
+    return (
+      '<span class="clublogo scoreLogo ed-badge" role="img" aria-label="' +
+      label +
+      '">' +
+      sprite("logos", logos.get(url), url) +
+      "</span>"
+    );
+  }
+  function faceThumb(i) {
+    return sprite("faces", i, dlArtPath(i), false, "dlFaceBase");
+  }
+  function front(r, c, full = false) {
     let t = r.teams.at(-1),
       s = r.s,
       stats = (
@@ -798,11 +1159,11 @@ const Editions = (() => {
           : [],
       );
     return `<div class="ed-card g${+r.grade}" ${style(t)}><div class="ed-print">
- <div class="ed-photo">${Number.isInteger(r.face) ? dlPortraitImage(r.face) : ""}</div>
+ <div class="ed-photo">${Number.isInteger(r.face) ? sprite("faces", r.face, dlArtPath(r.face), full) : ""}</div>
  <div class="ed-top"><b>THE LEGACY <i>◆</i> ${esc(r.series)}</b><strong>${grades[r.grade]}</strong></div>
  <div class="ed-year">${+r.year}　${r.years ? +r.years + "年目" : "年次不明"}</div>
  <div class="ed-ova"><small>OVA</small>${+r.ova}</div>
- <div class="ed-base"><div class="ed-club">${emblem(t)}</div>
+ <div class="ed-base"><div class="ed-club">${logos.has(t.logo) ? sprite("logos", logos.get(t.logo), t.logo, full) : emblem(t)}</div>
  <div class="ed-pos">${esc(r.pos)}　·　${r.h.winter ? "WINTER" : r.level == null && !s.pa && !s.pg ? "階級未記録" : tierName(r.lv)}</div>
  <strong style="font-size:${Math.min(8.1, 128 / Math.max(1, r.name.length))}cqw">${esc(r.name)}</strong>
  <div class="ed-team">${esc(t.team)}<br>${esc(t.league)}</div>
@@ -886,6 +1247,7 @@ const Editions = (() => {
   }
   async function open() {
     if (busy || document.getElementById("editions")) return;
+    warm();
     let box = document.createElement("dialog");
     box.id = "editions";
     box.innerHTML = "カードを読み込み中…";
@@ -898,20 +1260,31 @@ const Editions = (() => {
     box.onclose = () => box.remove();
     try {
       let d = await db(),
-        w = world || (await loadWorld()),
+        manifest = world ? null : await dbRead(d, SAVE_MANIFEST);
+      let saved = manifest?.catalog,
+        w = world || (saved ? null : await loadWorld()),
         books = await loadLegacyBooks(d);
       if (w) initArchive(w);
-      let live = w && !w.careerEnded ? "c" + legacyId(w) : "",
-        alive = new Set(w?.players.filter((p) => !p.retired).map((p) => p.id));
-      for (let t of w?.winter?.clubs || [])
-        for (let p of t.roster) alive.add("W" + p.winterId);
+      let state = saved || (w ? catalogState(w) : {}),
+        live = state.live || "",
+        alive = new Set(state.alive);
       let m = await sync(
-          d,
-          w,
-          w?.careerEnded ? books.find((b) => b.id === legacyId(w)) : null,
-          books,
-        ),
-        owned = await holdings(d),
+        d,
+        w,
+        w?.careerEnded ? books.find((b) => b.id === legacyId(w)) : null,
+        books,
+      );
+      // Migrate old saves once, only if the active save has not changed.
+      if (!world && w && manifest?.format === 3) {
+        let tx = d.transaction("save", "readwrite"),
+          st = tx.objectStore("save"),
+          q = st.get(SAVE_MANIFEST);
+        q.onsuccess = () => {
+          if (backupManifestStamp(q.result) === backupManifestStamp(manifest))
+            st.put({ ...manifest, catalog: state }, SAVE_MANIFEST);
+        };
+      }
+      let owned = await holdings(d),
         all = Object.values(owned),
         series = live ? "LIVE" : "LEGACY",
         book = "",
@@ -961,24 +1334,31 @@ const Editions = (() => {
             ).values(),
           ];
         }
-        for (let h of sources)
-          if (
+        let selectedSheets = sources.filter(
+          (h) =>
             series === "LEGACY" ||
-            h.year < w.year ||
-            (h.year === w.year &&
-              (h.winter
-                ? w.winter?.history.some((x) => x.year === h.year)
-                : w.seasonClosed))
-          )
-            pages.push([h, await unpack(await dbRead(d, h.ref))]);
-        rows = pool(c, pages, series, alive);
+            h.year < state.year ||
+            (h.year === state.year &&
+              (h.winter ? state.winterClosed : state.seasonClosed)),
+        );
+        for (let i = 0; i < selectedSheets.length; i += 3) {
+          pages.push(
+            ...(await Promise.all(
+              selectedSheets
+                .slice(i, i + 3)
+                .map(async (h) => [h, await unpack(await dbRead(d, h.ref))]),
+            )),
+          );
+        }
+        rows = pool(c, pages, series, alive, true);
+        pages = [];
         source = key;
       }
       function switcher() {
         return (
           `<div class="ed-row">${["LIVE", "LEGACY"].map((a) => btn("series", a + " SERIES", a, false, series === a ? "on" : "")).join("")}</div>` +
           (series === "LIVE"
-            ? `<p>${live ? esc(displayName(w.players[w.user].name)) + " ｜ 現役選手の確定年度" : "進行中のキャリアがありません"}</p>`
+            ? `<p>${live ? esc(state.name) + " ｜ 現役選手の確定年度" : "進行中のキャリアがありません"}</p>`
             : careerList.length
               ? select("book", careerList, book)
               : "<p>本の完成後に解放されます。旧版で年度情報のない本は対象外です。</p>")
@@ -1056,7 +1436,7 @@ const Editions = (() => {
           (!unsealed
             ? `<div class="ed-stage">${wrapper(owned[a[0].k].series, m.pending.pack || "WORLD", m.pending.team, m.pending.kind)}${btn("tear", "パックを開く", "", "", "on")}</div>`
             : (reveal && (!done || owned[reveal].grade >= 2)
-                ? `<div class="ed-spot g${owned[reveal].grade}">${front(owned[reveal], m.series[owned[reveal].career])}</div>`
+                ? `<div class="ed-spot g${owned[reveal].grade}">${front(owned[reveal], m.series[owned[reveal].career], true)}</div>`
                 : "") +
               `<div class="ed-grid ${done ? "" : "ed-deal"}">${a.map(({ k, fresh }, i) => (shown.has(i) ? tile(owned[k], fresh ? "NEW" : "重複") : btn("flip", "◆<br>THE<br>LEGACY", i, false, "ed-down"))).join("")}</div>`)
         );
@@ -1120,8 +1500,11 @@ const Editions = (() => {
           held = 0,
           available = new Set();
         for (let r of rows) {
-          available.add(r.key);
-          let hit = !!owned[r.key];
+          let key =
+            r.key ??
+            cardKey(m.series[r.career], r.h, r.id, r.series, r.grade === 4);
+          let hit = !!owned[key];
+          if (hit) available.add(key);
           if (hit) held++;
           let keys = fields.includes(group)
             ? [...new Set(r.teams.map((t) => t[group]))]
@@ -1185,7 +1568,7 @@ const Editions = (() => {
           a = file(),
           has = a?.keys.includes(r.key);
         return `<div class="ed-row">${btn("back", "‹ 戻る")}${btn("reverse", back ? "表面" : "裏面")}${btn("zoom", large ? "縮小" : "拡大")}${btn("fav", r.fav ? "★" : "☆")}</div>
-  <div class="ed-view ${large ? "ed-large" : ""}">${back ? reverse(r, info, c) : front(r, c)}</div>
+  <div class="ed-view ${large ? "ed-large" : ""}">${back ? reverse(r, info, c) : front(r, c, true)}</div>
   <div class="ed-row">${btn("player", "この選手の年度別", "", !!m.pending && shown.size < m.pending.cards.length)}${btn("new", "＋ ファイル作成")}</div>
   ${
     a
@@ -1365,7 +1748,7 @@ const Editions = (() => {
               save = true;
               tab = v ? tabs[0] : tabs[1];
               clear();
-              await load();
+              if (v) await load();
               break;
             case "turn":
               page += +v;
@@ -1472,7 +1855,7 @@ const Editions = (() => {
         let card = e.target.closest(".ed-card");
         if (card && !card.contains(e.relatedTarget)) card.style.transform = "";
       };
-      await load();
+      if (!m.pending) await load();
       render();
       locked = false;
     } catch (e) {
@@ -1481,12 +1864,15 @@ const Editions = (() => {
       alert("カードを読み込めません。" + e.message);
     }
   }
+  window.addEventListener("load", () => setTimeout(warm, 450), { once: true });
   document.addEventListener("DOMContentLoaded", () =>
     document
       .querySelectorAll(".editionOpen")
       .forEach((b) => (b.onclick = open)),
   );
   return {
+    badge,
+    faceThumb,
     preserveSalary,
     sync,
     backup,

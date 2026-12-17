@@ -758,3 +758,36 @@ body:has(#editions[open]) {
     font-size: 10px;
   }
 }
+.ed-sprite[data-sheet] {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+}
+.ed-sprite[data-sheet="faces"] {
+  background-image: url("./faces-v1.webp");
+  background-size: 2000% 1600%;
+}
+.ed-sprite[data-sheet="logos"] {
+  background-image: url("./logos-v1.webp");
+  background-size: 1800% 1500%;
+}
+.ed-sprite img {
+  display: block;
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+}
+.ed-club .ed-sprite {
+  border-radius: 50%;
+}
+.ed-photo .ed-sprite {
+  aspect-ratio: 1;
+  height: auto;
+}
+#editions .ed-grid .ed-card:after {
+  animation: none;
+}
+.ed-badge.clublogo {
+  display: inline-block;
+}
