@@ -495,6 +495,86 @@ const Editions = (() => {
     m.rev=copy.rev;
     c.wbc=candidate.wbc;
   }
+  // Use the saved career's own seasons, never the currently active world.
+  async function rebuildWade(d,m,c,b,progress) {
+    const extra=[], headers=[];
+    const seed=Number(c.world.split("-")[0]);
+    for(let year=c.start;year<=c.end;year++){
+      if(year%4!==3 || c.wbc?.some(h=>h.year===year)) continue;
+      const sources=c.sheets.filter(h=>h.year===year).sort((a,b)=>Number(!!a.winter)-Number(!!b.winter));
+      if(!sources.some(h=>!h.winter)) continue;
+      progress(year);
+      await new Promise(done=>setTimeout(done,20));
+      const w=Object.assign(dlwRng(seed^Math.imul(year,5297)),{year,day:90,gameDays:82,user:-1,logs:[],teams:[{id:0,league:0,short:"",roster:[]}]});
+      initIntl(w);
+      const field=new Set(wbcSeededField(w)), groups=new Map(),seen=new Set();
+      for(const h of sources){
+        const {index}=await unpack(await dbRead(d,h.ref));
+        const data=await unpack(await dbRead(d,h.ref+"-data"));
+        index.forEach(([id,ova,,name],i)=>{
+          const q=data[i];
+          if(id===c.user || seen.has(id) || !field.has(q.nat) || !q.pit || !q.bat || q.age>=48) return;
+          seen.add(id);
+          const key=q.nat+q.role;
+          if(!groups.has(key))groups.set(key,[]);
+          groups.get(key).push({id,ova,name,q});
+        });
+      }
+      const actual=b.intl.filter(x=>x.year===year && [WBC_NAME,WBC_OLD].includes(x.type) &&
+        ["グループリーグ","決勝トーナメント","大会全体"].includes(x.label));
+      const season=b.seasons.find(x=>x.year===year);
+      const chosen=[];
+      for(const list of groups.values()){
+        const {role,nat}=list[0].q;
+        const reserved=actual.length && nat===b.nationality && role===b.role ? 1 : 0;
+        chosen.push(...list.sort((a,b)=>b.ova-a.ova).slice(0,(role==="P"?14:21)-reserved));
+      }
+      if(actual.length && season?.ability){
+        const q={...season.ability,age:season.age,role:b.role,nat:b.nationality,pos:b.position,face:b.artIndex,id:c.user};
+        initStability(q,seed);
+        chosen.push({id:c.user,name:c.name,ova:ovr(q),q});
+      }
+      // Temporary contiguous IDs keep the simulator isolated from real IDs and winter IDs.
+      for(const {name,ova,q} of chosen){
+        const id=w.players.length,p=makePlayer(w,0,id,q.role,q.pos,0,q.age,ova);
+        Object.assign(p,{name,nationality:q.nat,bat:q.bat.slice(),pit:q.pit.slice(),dual:!!q.dual,inj:0,fat:0});
+        if(q.hand)p.hand=q.hand;
+        if(q.stability!=null)p.stability=q.stability;
+        if(q.recovery!=null)p.recovery=q.recovery;
+        delete p.repertoire;
+        w.players.push(p);
+      }
+      intlResult(w,WBC_NAME,null,true);
+      const e=w.intl.events[0];
+      for(const roster of Object.values(e.nationalRosters)){
+        for(const p of roster){
+          const a=chosen[p.id];
+          if(!a){p.id="AM:"+year+":"+p.id;continue;}
+          Object.assign(p,{id:a.id,ova:a.ova,face:a.q.face,hand:a.q.hand});
+        }
+      }
+      for(const phase of ["group","knockout"]){
+        const rows=e.phasePlayers[phase];
+        for(const p of rows) p.id=chosen[p.id]?.id ?? ("AM:"+year+":"+p.id);
+        e.phasePlayers[phase]=rows.filter(p=>p.id!==c.user);
+      }
+      for(const x of actual){
+        e.phasePlayers[x.label==="決勝トーナメント"?"knockout":"group"].push({id:c.user,name:c.name,role:b.role,key:b.nationality,stats:x.stats});
+      }
+      e.champion=null;
+      const sheet=wbcSheet(w,e);
+      if(!sheet || sheet.omitted || (actual.length && !sheet.index.some(a=>a[0]===c.user))) throw Error(year+"年の代表記録を再構築できませんでした。");
+      const {index,clubs,details}=sheet,ref="edition-"+uuid();
+      for(const t of Object.values(clubs))t.league+=" ・ 再構築";
+      extra.push([ref,await zip({index,clubs})],[ref+"-data",await zip(details)]);
+      headers.push({year,ref,wbc:true,rebuilt:true});
+    }
+    if(!headers.length)return;
+    const wbc=[...(c.wbc||[]),...headers];
+    const next={...m,series:{...m.series,[c.key]:{...c,wbc}}};
+    await commit(d,next,null,extra);
+    c.wbc=wbc;m.rev=next.rev;
+  }
   async function sync(d, w, book = null, books = [], manifest = null) {
     let m = await read(d),
       extra = [],
@@ -1585,7 +1665,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
  <div class="ed-year">${+r.year}　${r.series === "SPECIAL" ? "WBC" : r.years ? +r.years + "年目" : "年次不明"}</div>
  <div class="ed-ova"><small>OVA</small>${+r.ova}</div>
  <div class="ed-relief"></div><div class="ed-base"><div class="ed-club">${r.series === "SPECIAL" ? insignia(t) : logos.has(t.logo) ? sprite("logos", logos.get(t.logo), t.logo, full) : emblem(t)}</div>
- <div class="ed-pos">${esc(r.pos)}　·　${r.series === "SPECIAL" ? (r.amateur ? "アマチュア" : "代表") : r.h.winter ? "WINTER" : r.level == null && !s.pa && !s.pg ? "階級未記録" : tierName(r.lv)}</div>
+ <div class="ed-pos">${esc(r.pos)}　·　${r.series === "SPECIAL" ? (r.amateur ? "アマチュア" : r.h.rebuilt && !r.self ? "再選出" : "代表") : r.h.winter ? "WINTER" : r.level == null && !s.pa && !s.pg ? "階級未記録" : tierName(r.lv)}</div>
  <strong style="font-size:${sizeOf(displayName(r.name), 8.6)}cqw">${esc(displayName(r.name))}</strong>
  <div class="ed-team">${esc(t.team)}<br>${esc(t.league)}</div>
  <div class="ed-stats">${stats.map(([n, v]) => `<div><small>${n}</small>${esc(v)}</div>`).join("")}</div>
@@ -1610,7 +1690,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       ]);
     const peak = [...skills].sort((a, b) => b[1] - a[1])[0];
     if (q.recovery != null) skills.push(["回復力", Math.round(q.recovery)]);
-    const bio = `${t.team}${r.series === "SPECIAL" ? "としてWBC本戦に出場した" : "でシーズンを終えた"}${displayName(r.name)}。${peak ? peak[0] + "は" + peak[1] + "。" : ""}${s.pg ? s.pg + "登板で" + s.pk + "奪三振。" : ""}${s.pa ? s.pa + "打席で" + s.h + "安打。" : ""}`;
+    const bio = `${t.team}${r.h.rebuilt && !r.self ? "の再選出メンバー、" : r.series === "SPECIAL" ? "としてWBC本戦に出場した" : "でシーズンを終えた"}${displayName(r.name)}。${peak ? peak[0] + "は" + peak[1] + "。" : ""}${s.pg ? s.pg + "登板で" + s.pk + "奪三振。" : ""}${s.pa ? s.pa + "打席で" + s.h + "安打。" : ""}`;
     const grid = (items) =>
       '<div class="ed-chart">' +
       items.map(([n, v]) => `<span>${esc(n)}<b>${esc(v)}</b></span>`).join("") +
@@ -1652,7 +1732,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           );
       }
     }
-    q.stats.forEach((st, i) => line(r.series === "SPECIAL" ? "WBC本戦" : r.h.winter ? "冬季" : tierName(i), st));
+    q.stats.forEach((st, i) => line(r.h.rebuilt ? (r.self ? "WBC本戦（実績）" : "WBC本戦（再シミュレーション）") : r.series === "SPECIAL" ? "WBC本戦" : r.h.winter ? "冬季" : tierName(i), st));
     if (q.post) line("冬季プレーオフ", q.post);
     notes("受賞歴", q.honors.length ? q.honors : ["記録なし"]);
     notes(
@@ -1664,7 +1744,8 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         line(j + 1 + " · " + r.teams[j].team + " " + tierName(i), a),
       ),
     );
-    if (q.old)
+    if(r.h.rebuilt) notes("記録について",[r.self ? "本戦成績は書庫の実績。OVAは同年度の能力をもとに再計算。" : "当時の年度別記録から代表を再選出し、アマチュアを補充して本戦を再シミュレーション。"]);
+    else if (q.old)
       notes("記録について", [q.annual ? "本戦出場記録と同年度のシーズンOVAを使用。" : r.series === "SPECIAL" ? "大会時のOVAと本戦成績を収録。個別能力は未記録です。" : "旧記録から復元。能力値は当時の保存精度で集計。"]);
     page = Math.min(page, panels.length - 1);
     let [heading, content] = panels[page];
@@ -1830,6 +1911,10 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           key = series + (c?.key || "");
         if (source === key) return;
         pages = [];
+        if(series==="SPECIAL" && isWade(c) && c.start===2027 && c.end===2049 && !c.partial && !c.wbc?.length){
+          const b=books.find(x=>x.id===c.id);
+          if(b?.nationality==="US" && b.role==="P" && [2035,2039,2043].every(y=>b.intl.some(x=>x.year===y && [WBC_NAME,WBC_OLD].includes(x.type) && x.stats.pg))) await rebuildWade(d,m,c,b,year=>{box.innerHTML='<p role="status">WBC代表を再選出中 ・ '+year+'年</p>';});
+        }
         let sources = (series === "SPECIAL" ? c?.wbc : c?.sheets) || [];
         if (series === "LIVE" && c) {
           let past = Object.values(m.series)
@@ -1877,11 +1962,11 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         const reason = w && String(w.legacyWorldId||w.seed)!==c.world ? "現在のセーブは別のワールドです。" :
           !w && !manifest ? "書庫だけでは全選手の本戦記録を復元できません。" :
           "出場記録とOVAがそろう本戦を確認できません。";
-        const summary=years.length ? "本戦出場選手 ・ "+years.map(h=>h.year).sort().join(" / ")+"年"+
+        const summary=years.length ? "本戦 ・ "+years.map(h=>h.year).sort().join(" / ")+"年"+
           (annual ? "（一部は同年度のシーズンOVA）" : "")+
           (missing ? " ・ OVA未記録 "+missing+"人分を除外" : "") :
           reason+"Wade Justice編の完全バックアップから大会記録だけを追加できます。セーブと所持カードは変わりません。";
-        return summary + (years.length ? "" : '<label class="ed-import">WBC記録を読み込む<input type="file" data-k="wbcFile" accept=".dlbackup" hidden></label>')+esc(importMessage);
+        return summary + (years.some(h=>h.rebuilt) ? "<br>再構築版 ・ Wadeは本戦実績と再計算したOVAを使用。他選手は再選出・再シミュレーション。" : "") + (years.length ? "" : '<label class="ed-import">WBC記録を読み込む<input type="file" data-k="wbcFile" accept=".dlbackup" hidden></label>')+esc(importMessage);
       }
       function switcher() {
         return (

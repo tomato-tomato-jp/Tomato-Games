@@ -2075,3 +2075,5 @@ body:has(#editions[open]) {
 }
 .ed-spot.g5 .ed-crown { color:#ffdf89; font:bold 17px monospace; letter-spacing:.18em; }
 .ed-import{display:block;text-align:center;cursor:pointer;color:#17212b;background:linear-gradient(115deg,#fff4d0,#deb46c);border-radius:8px;padding:13px 6px;font-weight:bold;margin:12px 0}
+.legacyPaper #recordEvent,.legacyPaper #recordName,.legacyPaper #recordSide,.legacyPaper #recordYear,.legacyPaper #recordRole{min-width:0;max-width:100%;flex:1;width:100%;margin:4px 0;font-size:14px}
+.legacyPaper #recordLines{margin-top:10px}
