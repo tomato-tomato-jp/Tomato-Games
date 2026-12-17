@@ -1136,6 +1136,264 @@ const Editions = (() => {
   function faceThumb(i) {
     return sprite("faces", i, dlArtPath(i), false, "dlFaceBase");
   }
+  // Physical finishes. The film is a scalar height field sampled once. No player artwork is baked into it.
+  const reduceMotion = () =>
+    matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function film() {
+    const root = document.documentElement;
+    if (root.style.getPropertyValue("--ed-film")) return;
+    const canvas = document.createElement("canvas"),
+      w = (canvas.width = 360),
+      h = (canvas.height = 604),
+      ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const heights = new Float32Array(w * h),
+      pixels = ctx.createImageData(w, h);
+    let seed = 2027;
+    const random = () =>
+      (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    // Triangular folds emerge at the corners of the heat seal and taper into the film.
+    for (let k = 0; k < 135; k++) {
+      const side = k % 2,
+        top = k % 4 < 2,
+        start = random() ** 2 * 0.52,
+        tilt = random() - 0.41,
+        len = 0.03 + random() ** 2 * 0.38,
+        strength = (random() - 0.5) * 5;
+      for (let j = 0; j < len * h; j++) {
+        let v = j / h,
+          center = w * (start + v * tilt + 0.01 * Math.sin(19 * v + k)),
+          span = 1.3 + v * 46;
+        let y = top ? j : h - 1 - j;
+        for (
+          let x = Math.max(0, Math.floor(center - 3 * span));
+          x < Math.min(w, center + 3 * span);
+          x++
+        ) {
+          let u = (x - center) / span;
+          heights[y * w + (side ? x : w - 1 - x)] +=
+            strength * Math.exp(-u * u) * (1 - v / len) ** 2;
+        }
+      }
+    }
+    for (let j = 0; j < h; j++)
+      for (let i = 0; i < w; i++) {
+        let k = j * w + i,
+          x = i / w,
+          y = j / h,
+          u = Math.min(x, 1 - x),
+          v = Math.min(y, 1 - y);
+        heights[k] +=
+          Math.exp(-u * 19) *
+            (2 * Math.sin(157 * x + 6 * y) + 0.6 * Math.cos(522 * x + 18 * y)) +
+          0.65 * Math.sin(23 * x + 4 * y) +
+          0.22 * Math.cos(x * 52 - y * 12) +
+          0.15 * Math.sin(x * 92 + 7 * y) +
+          9 * (1 - Math.exp(-v * 24)) * (1 - Math.exp(-u * 19));
+      }
+    for (let i = 0; i < w * h; i++) {
+      let nx = heights[i] - heights[Math.min(i + 1, w * h - 1)],
+        ny = heights[i] - heights[Math.min(i + w, w * h - 1)],
+        f = nx + ny * 0.6;
+      let l =
+        120 +
+        Math.tanh(f * 4) * 63 +
+        96 * Math.exp(-((f - 0.16) ** 2) * 260) -
+        56 * Math.exp(-((f + 0.19) ** 2) * 180) +
+        (random() - 0.5) * 17;
+      pixels.data.set([l, l, l, 255], 4 * i);
+    }
+    ctx.putImageData(pixels, 0, 0);
+    root.style.setProperty(
+      "--ed-film",
+      "url(" + canvas.toDataURL("image/webp", 0.8) + ")",
+    );
+  }
+  const ball = `<svg viewBox="0 0 100 100" class="ed-ball" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="none" stroke="currentColor" stroke-width="1.8"/><g transform="rotate(32 50 50)" stroke="currentColor" fill="none"><path stroke-width="2" d="M21 13Q55 50 21 87M79 13Q45 50 79 87"/>${[
+    1, -1,
+  ]
+    .map((s) =>
+      Array.from({ length: 15 }, (_, i) => {
+        let y = 17 + (i * 66) / 14,
+          x = 50 + s * (12 + 17 * ((y - 50) / 37) ** 2);
+        return `<path transform="rotate(${-s * (y - 50) * 1.1} ${x} ${y})" stroke-width="1.45" d="M${x - 4} ${y - 1.6}l4 2 4-2"/>`;
+      }).join(""),
+    )
+    .join("")}</g></svg>`;
+  // Line engraving repeats in four quadrants, like a struck die.
+  const tooling = `<svg class="ed-tool" viewBox="0 0 590 860" preserveAspectRatio="none" aria-hidden="true">
+<g fill="none" stroke="currentColor">
+<path d="M10 42L42 10H548L580 42V818L548 850H42L10 818Z" stroke-width="3"/>
+<path d="M17 49L49 17H541L573 49V811L541 843H49L17 811Z"/>
+${[0, 1, 2, 3]
+  .map(
+    (
+      k,
+    ) => `<g transform="translate(${k % 2 ? 590 : 0} ${k > 1 ? 860 : 0}) scale(${k % 2 ? -1 : 1} ${k > 1 ? -1 : 1})">
+<path stroke-width="3" d="M6 202L22 148V83L83 22H148L202 6M8 82L82 8"/>
+${Array.from({ length: 9 }, (_, i) => `<path d="M${6 + i * 2} ${95 + i * 11}Q${5 + i * 2} ${5 + i * 2} ${95 + i * 11} ${6 + i * 2}"/>`).join("")}
+<path fill="currentColor" d="M20 34L34 20L30 30ZM9 233L16 204L23 233L16 257Z"/></g>`,
+  )
+  .join("")}
+</g></svg>`;
+  function rustle(amount = 1) {
+    if (
+      !soundPrefs.enabled ||
+      !soundPrefs.effects ||
+      !soundPrefs.effectsVolume ||
+      !audioCtx ||
+      !uiBus ||
+      document.hidden
+    )
+      return;
+    let a = audioCtx,
+      t = a.currentTime,
+      buf = a.createBuffer(1, Math.round(a.sampleRate * 0.31), a.sampleRate),
+      samples = buf.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) {
+      let x = i / samples.length;
+      samples[i] =
+        (Math.random() * 2 - 1) *
+        (0.35 + 0.65 * Math.sin(x * 56) ** 4) *
+        (1 - x);
+    }
+    let src = a.createBufferSource(),
+      f = a.createBiquadFilter(),
+      gain = a.createGain();
+    src.buffer = buf;
+    f.type = "bandpass";
+    f.frequency.setValueAtTime(3900, t);
+    f.frequency.exponentialRampToValueAtTime(850, t + 0.3);
+    gain.gain.value = 0.58 * amount;
+    src.connect(f);
+    f.connect(gain);
+    gain.connect(uiBus);
+    src.start();
+  }
+  function gestures(box) {
+    let grip = null,
+      moving = null,
+      raf = 0,
+      rx = 0,
+      ry = 0,
+      tx = 0,
+      ty = 0;
+    function light() {
+      raf = 0;
+      if (!moving?.isConnected) return;
+      rx += (tx - rx) * 0.23;
+      ry += (ty - ry) * 0.23;
+      let ax = (rx * Math.PI) / 180,
+        ay = (ry * Math.PI) / 180;
+      // Reflect the viewing vector across the rotating surface normal. The lights are fixed in the room.
+      let nx = Math.sin(ay) * Math.cos(ax),
+        ny = -Math.sin(ax),
+        nz = Math.cos(ax) * Math.cos(ay),
+        u = 2 * nx * nz,
+        v = 2 * ny * nz,
+        z = 2 * nz * nz - 1;
+      let st = moving.style;
+      st.setProperty("--turn", `rotateX(${rx}deg) rotateY(${ry}deg)`);
+      st.setProperty("--beam", -29 + 87 * u + 45 * v + "%");
+      st.setProperty("--rim", 75 - 71 * u + 65 * v + "%");
+      st.setProperty("--angle", 119 + 26 * v - 14 * u + "deg");
+      st.setProperty("--gleam", 49 + 55 * u + 29 * v + "%");
+      st.setProperty("--spectrum", u * 96 - v * 66 + "deg");
+      st.setProperty(
+        "--bevel",
+        (0.55 + 0.45 * Math.abs(0.81 * z + 0.4 * u - 0.4 * v)).toFixed(3),
+      );
+      if (Math.abs(tx - rx) + Math.abs(ty - ry) > 0.05)
+        raf = requestAnimationFrame(light);
+    }
+    function aim(card, x, y) {
+      if (moving !== card) {
+        moving = card;
+        rx = ry = 0;
+      }
+      tx = Math.max(-28, Math.min(28, x));
+      ty = Math.max(-36, Math.min(36, y));
+      if (!raf) raf = requestAnimationFrame(light);
+    }
+    function rest() {
+      if (moving) aim(moving, 0, 0);
+    }
+    box.onpointerdown = (e) => {
+      if (
+        !e.isPrimary ||
+        e.button !== 0 ||
+        box.hasAttribute("aria-busy") ||
+        e.target.closest("[data-act]")
+      )
+        return;
+      let tear = e.target.closest(".ed-stage .ed-wrap"),
+        card = e.target.closest(
+          ".ed-view:not(.ed-large) .ed-card,.ed-spot .ed-card",
+        ),
+        el = tear || card;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      grip = {
+        el,
+        tear,
+        id: e.pointerId,
+        w: r.width,
+        h: r.height,
+        x: e.clientX,
+        y: e.clientY,
+        p: 0,
+        side: e.clientX > r.left + r.width * 0.5 ? -1 : 1,
+      };
+      if (tear) tear.classList.toggle("ed-rtl", grip.side < 0);
+      el.setPointerCapture(e.pointerId);
+    };
+    box.onpointermove = (e) => {
+      if (grip && e.pointerId === grip.id) {
+        let g = grip,
+          dx = e.clientX - g.x,
+          dy = e.clientY - g.y;
+        if (g.tear) {
+          let p = Math.min(1, Math.max(0, (g.side * dx) / (g.w * 0.69)));
+          if (p > 0.08 && !g.started) {
+            rustle(0.45);
+            g.started = true;
+          }
+          g.p = p;
+          g.el.style.setProperty("--split", 100 * p + "%");
+          g.el.style.setProperty("--lift", -11 * p * g.side + "deg");
+        } else aim(g.el, (-dy / g.h) * 96, (dx / g.w) * 97);
+      } else if (e.pointerType === "mouse" && !grip) {
+        let area = e.target.closest(".ed-view:not(.ed-large),.ed-spot");
+        if (area) {
+          let r = area.getBoundingClientRect();
+          aim(
+            area.querySelector(".ed-card"),
+            (0.5 - (e.clientY - r.top) / r.height) * 51,
+            ((e.clientX - r.left) / r.width - 0.5) * 64,
+          );
+        }
+      }
+    };
+    function end(e) {
+      if (grip?.id !== e.pointerId) return;
+      let g = grip;
+      grip = null;
+      if (g.tear) {
+        if (g.p > 0.58 && e.type === "pointerup")
+          box.querySelector("[data-act=tear]")?.click();
+        else {
+          g.el.style.removeProperty("--split");
+          g.el.style.removeProperty("--lift");
+        }
+      } else rest();
+    }
+    box.onpointerup = box.onpointercancel = box.onlostpointercapture = end;
+    box.onpointerout = (e) => {
+      let a = e.target.closest(".ed-view,.ed-spot");
+      if (!grip && a && !a.contains(e.relatedTarget)) rest();
+    };
+  }
+
   function front(r, c, full = false) {
     let t = r.teams.at(-1),
       s = r.s,
@@ -1158,59 +1416,117 @@ const Editions = (() => {
             ]
           : [],
       );
-    return `<div class="ed-card g${+r.grade}" ${style(t)}><div class="ed-print">
+    return `<div class="ed-card g${+r.grade}" ${style(t)}>
+${r.grade >= 2 ? tooling : ""}<div class="ed-print">
  <div class="ed-photo">${Number.isInteger(r.face) ? sprite("faces", r.face, dlArtPath(r.face), full) : ""}</div>
  <div class="ed-top"><b>THE LEGACY <i>◆</i> ${esc(r.series)}</b><strong>${grades[r.grade]}</strong></div>
  <div class="ed-year">${+r.year}　${r.years ? +r.years + "年目" : "年次不明"}</div>
  <div class="ed-ova"><small>OVA</small>${+r.ova}</div>
- <div class="ed-base"><div class="ed-club">${logos.has(t.logo) ? sprite("logos", logos.get(t.logo), t.logo, full) : emblem(t)}</div>
+ <div class="ed-relief"></div><div class="ed-base"><div class="ed-club">${logos.has(t.logo) ? sprite("logos", logos.get(t.logo), t.logo, full) : emblem(t)}</div>
  <div class="ed-pos">${esc(r.pos)}　·　${r.h.winter ? "WINTER" : r.level == null && !s.pa && !s.pg ? "階級未記録" : tierName(r.lv)}</div>
- <strong style="font-size:${Math.min(8.1, 128 / Math.max(1, r.name.length))}cqw">${esc(r.name)}</strong>
+ <strong style="font-size:${sizeOf(r.name, 8.6)}cqw">${esc(r.name)}</strong>
  <div class="ed-team">${esc(t.team)}<br>${esc(t.league)}</div>
  <div class="ed-stats">${stats.map(([n, v]) => `<div><small>${n}</small>${esc(v)}</div>`).join("")}</div>
- <div class="ed-id"><span>${esc(c.name)} · ${+c.start}</span> #${serial(r)}</div></div></div></div>`;
+ <div class="ed-id"><span>${esc(c.name)} · ${+c.start}</span> #${serial(r)}</div></div></div><div class="ed-coat"></div></div>`;
   }
-  function reverse(r, q, c) {
-    let skills = [],
+  function reverse(r, q, c, page) {
+    const t = r.teams.at(-1),
+      skills = [],
       s = r.s,
-      rows = (kind, values) =>
-        kind.forEach((k, i) => {
-          if (Number.isFinite(values[i]))
-            skills.push([k, Math.round(values[i])]);
-        });
-    if (r.dual || r.role === "B") rows(BATLAB, q.bat);
+      panels = [];
+    const add = (names, vals) =>
+      names.forEach((n, i) => {
+        if (Number.isFinite(vals[i])) skills.push([n, Math.round(vals[i])]);
+      });
+    if (r.dual || r.role === "B") add(BATLAB, q.bat);
     if (r.dual || r.role === "P")
-      rows(PITLAB, [
+      add(PITLAB, [
         ...q.pit.slice(0, 3),
         q.breaking ?? q.pit[3],
         q.pit[4],
         q.stability,
       ]);
-    let peak = [...skills].sort((a, b) => b[1] - a[1])[0],
-      t = r.teams.at(-1),
-      metrics = (a) =>
-        '<div class="ed-data">' +
-        a.map(([n, v]) => `<span>${esc(n)} <b>${esc(v)}</b></span>`).join("") +
-        "</div>",
-      line = (s) =>
-        metrics(
-          [
-            ...(r.role === "B" || r.dual || s.pa ? FIELDS_B : []),
-            ...(r.role === "P" || r.dual || s.pg ? FIELDS_P : []),
-          ]
-            .filter(([, k]) => k !== "war")
-            .map(([n, k]) => [n, disp(s, k)]),
-        ),
-      route = r.teams.map((t) => t.team).join(" → ");
-    return `<article class="ed-back" ${style(t)}><b>${+r.year}　${esc(r.series)}　#${serial(r)}</b><h2>${esc(r.name)}</h2>
- ${esc(q.nat ? nationName(q.nat) : "国籍未記録")} ・ ${+q.age}歳 ・ ${esc(r.pos)} ${esc(q.hand || "")}<p>${esc(t.league)}<br>${esc(route)}</p>
- <p>${esc(t.team)}でシーズンを終えた${esc(r.name)}。${peak ? esc(peak[0]) + "は" + peak[1] + "。" : ""}${s.pg ? +s.pg + "登板で" + s.pk + "奪三振。" : ""}${s.pa ? +s.pa + "打席で" + s.h + "安打。" : ""}</p>
- <b>受賞　${esc(q.honors.join(" ／ ") || "記録なし")}</b>
- <h4>SEASON RATINGS ・ OVA ${+r.ova}</h4>${metrics(skills)}${esc((q.pitches || []).join(" ／ "))} ${q.recovery != null ? "回復力 " + Math.round(q.recovery) : ""}
- ${q.stats.map((a, i) => `<h4>${r.h.winter ? "冬季" : tierName(i)} ・ 年度成績</h4>${line(a)}${q.lines ? q.lines.map((x, j) => `<details><summary>${esc(r.teams[j].team)} ・ 在籍期間 ${j + 1}</summary>${line(x[i])}</details>`).join("") : ""}`).join("")}
- ${q.post ? "<details><summary>冬季プレーオフ</summary>" + line(q.post) + "</details>" : ""}
- <p>${esc(title(c))}　#${serial(r)}</p>${q.old ? "旧記録から復元。能力値は当時の保存精度で集計。" : ""}</article>`;
+    const peak = [...skills].sort((a, b) => b[1] - a[1])[0];
+    if (q.recovery != null) skills.push(["回復力", Math.round(q.recovery)]);
+    const bio = `${t.team}でシーズンを終えた${r.name}。${peak ? peak[0] + "は" + peak[1] + "。" : ""}${s.pg ? s.pg + "登板で" + s.pk + "奪三振。" : ""}${s.pa ? s.pa + "打席で" + s.h + "安打。" : ""}`;
+    const grid = (items) =>
+      '<div class="ed-chart">' +
+      items.map(([n, v]) => `<span>${esc(n)}<b>${esc(v)}</b></span>`).join("") +
+      "</div>";
+    function block(title, items, n = 16) {
+      for (let i = 0; i < items.length; i += n)
+        panels.push([
+          title + (items.length > n ? " · " + (1 + i / n) : ""),
+          grid(items.slice(i, i + n)),
+        ]);
+    }
+    function notes(title, lines) {
+      let text = lines.filter(Boolean).join("　／　");
+      if (!text) return;
+      let chars = [...text];
+      for (let i = 0; i < chars.length; i += 104)
+        panels.push([
+          title,
+          `<div class="ed-notes">${esc(chars.slice(i, i + 104).join(""))}</div>`,
+        ]);
+    }
+    panels.push([
+      "選手紹介",
+      `<div class="ed-notes">${esc(bio)}</div>${grid(skills.slice(0, 6))}`,
+    ]);
+    block("詳細能力", skills);
+    if (q.pitches?.length) notes("球種", q.pitches);
+    function line(label, st) {
+      for (let [show, n, fields] of [
+        [r.role === "B" || r.dual || st.pa, "打撃", FIELDS_B],
+        [r.role === "P" || r.dual || st.pg, "投手", FIELDS_P],
+      ]) {
+        if (show)
+          block(
+            label + "　" + n,
+            fields
+              .filter(([, k]) => k !== "war")
+              .map(([n, k]) => [n, disp(st, k)]),
+          );
+      }
+    }
+    q.stats.forEach((st, i) => line(r.h.winter ? "冬季" : tierName(i), st));
+    if (q.post) line("冬季プレーオフ", q.post);
+    notes("受賞歴", q.honors.length ? q.honors : ["記録なし"]);
+    notes(
+      "所属履歴",
+      r.teams.map((x) => x.team + "（" + x.league + "）"),
+    );
+    q.lines?.forEach((xs, j) =>
+      xs.forEach((a, i) =>
+        line(j + 1 + " · " + r.teams[j].team + " " + tierName(i), a),
+      ),
+    );
+    if (q.old)
+      notes("記録について", ["旧記録から復元。能力値は当時の保存精度で集計。"]);
+    page = Math.min(page, panels.length - 1);
+    let [heading, content] = panels[page];
+    return `<div class="ed-card ed-back g${r.grade}" ${style(t)}>${tooling}<article class="ed-print">
+ <div class="ed-backhead"><small>THE LEGACY　/　${esc(r.series)}　·　${+r.year}</small><strong style="font-size:${sizeOf(r.name, 7, 64)}cqw">${esc(r.name)}</strong><div>${esc(q.nat ? nationName(q.nat) : "国籍未記録")}　${+q.age}歳　${esc(r.pos)}　${esc(q.hand || "")}</div><b>OVA ${+r.ova}</b></div>
+ <div class="ed-history">${esc(t.team)}<br>${esc(t.league)}</div>
+ <section><h4 style="font-size:${sizeOf(heading, 4, 78)}cqw">${esc(heading)}</h4>${content}</section>
+ <div class="ed-backfoot"><div>${esc(title(c))}</div><small>${grades[r.grade]}　·　#${serial(r)}</small></div></article></div>
+ <div class="ed-row ed-pages">${btn("sheet", "‹ 前へ", page - 1, !page)}<span>${page + 1} / ${panels.length}</span>${btn("sheet", "次へ ›", page + 1, page === panels.length - 1)}</div>`;
   }
+  function sizeOf(name, max, w = 81) {
+    let units = 0;
+    for (let ch of String(name))
+      units +=
+        ch.charCodeAt(0) > 255
+          ? 1.03
+          : /[ilI .]/.test(ch)
+            ? 0.34
+            : /[MW]/.test(ch)
+              ? 0.95
+              : 0.68;
+    return Math.min(max, w / Math.max(1, units)).toFixed(2);
+  }
+
   function wrapper(series, name, t, k) {
     let legacy = series === "LEGACY",
       icon = "◆",
@@ -1227,8 +1543,22 @@ const Editions = (() => {
         icon = emblem(t);
       }
     }
-    return `<div class="ed-wrap ${legacy ? "ed-legacy" : ""}" ${style({ colors })}><div>THE LEGACY</div><strong>${series}</strong><small>BASEBALL　/　SERIES</small><span>${icon}</span><b>${esc(name)}</b><small>5 CARDS ・ FIRST EDITION</small></div>`;
+    film();
+    let seal = `<div class="ed-seal"></div>`;
+    return `<div class="ed-wrap ${legacy ? "ed-legacy" : ""}" ${style({ colors })}>
+    <div class="ed-pile" aria-hidden="true">${Array.from({ length: 5 }, (_, i) => `<i style="--i:${i - 2}">${ball}</i>`).join("")}</div>
+    <div class="ed-pouch">
+    <div class="ed-stripe"></div>
+    <div class="ed-word">THE<br><b>LEGACY</b></div>
+    <div class="ed-orbit"><div class="ed-disc">${icon === "◆" ? ball : icon}</div></div>
+    <div class="ed-stamp"><strong>${series}</strong><span>BASEBALL　 SERIES</span></div>
+    <b class="ed-pick" style="font-size:${sizeOf(name, 5, 79)}cqw">${esc(name)}</b>
+    <div class="ed-first">5 CARDS　✧　FIRST EDITION</div>
+    ${seal}</div>
+    <div class="ed-cap">${seal}</div><div class="ed-cut"></div><div class="ed-flare"></div>
+    </div>`;
   }
+
   function values(all, k) {
     let set = new Set();
     for (let r of all)
@@ -1297,6 +1627,7 @@ const Editions = (() => {
         sort = 0,
         album = 0,
         detail = null,
+        sheetPage = 0,
         back = false,
         large = false,
         group = "grade",
@@ -1417,30 +1748,42 @@ const Editions = (() => {
       function opening() {
         let a = m.pending.cards,
           done = shown.size === a.length;
+        let controls = done
+          ? btn("finish", "コレクションへ", "", false, "on") +
+            btn("finish", "開封を完了", "shop")
+          : btn("all", "スキップ・全表示") +
+            (unsealed
+              ? btn(
+                  "flip",
+                  "次の1枚",
+                  a.findIndex((_, i) => !shown.has(i)),
+                  false,
+                  "on",
+                )
+              : "");
+        let bar = `<div class="ed-sticky"><div class="ed-row">${controls}</div></div>`;
+        let id = `<p>${esc(m.pending.label)} ・ ${a.length}枚</p>`;
+        if (!unsealed)
+          return (
+            id +
+            bar +
+            `<div class="ed-stage">
+        <div class="ed-prompt">上端を左右にスワイプして開封</div>
+        ${wrapper(owned[a[0].k].series, m.pending.pack || "WORLD", m.pending.team, m.pending.kind)}
+        ${btn("tear", "パックを開く", "", false, "on")}</div>`
+          );
+        let r = owned[reveal];
+        let spot = r
+          ? `<div class="ed-spot g${r.grade}">${front(r, m.series[r.career], true)}<div class="ed-crown">${["NORMAL", "RARE", "SUPER RARE", "ULTRA RARE", "LEGEND RARE"][r.grade]}</div></div>`
+          : "";
         return (
-          `<p>${esc(m.pending.label)} ・ ${a.length}枚</p><div class="ed-row">${
-            done
-              ? btn("finish", "コレクションへ", "", "", "on") +
-                btn("finish", "次のパックへ", "shop")
-              : btn("all", "演出スキップ・すべて表示") +
-                (unsealed
-                  ? btn(
-                      "flip",
-                      "次の1枚",
-                      a.findIndex((_, i) => !shown.has(i)),
-                      false,
-                      "on",
-                    )
-                  : "")
-          }</div>` +
-          (!unsealed
-            ? `<div class="ed-stage">${wrapper(owned[a[0].k].series, m.pending.pack || "WORLD", m.pending.team, m.pending.kind)}${btn("tear", "パックを開く", "", "", "on")}</div>`
-            : (reveal && (!done || owned[reveal].grade >= 2)
-                ? `<div class="ed-spot g${owned[reveal].grade}">${front(owned[reveal], m.series[owned[reveal].career], true)}</div>`
-                : "") +
-              `<div class="ed-grid ${done ? "" : "ed-deal"}">${a.map(({ k, fresh }, i) => (shown.has(i) ? tile(owned[k], fresh ? "NEW" : "重複") : btn("flip", "◆<br>THE<br>LEGACY", i, false, "ed-down"))).join("")}</div>`)
+          id +
+          bar +
+          spot +
+          `<div class="ed-grid ${done ? "" : "ed-deal"} ${!shown.size ? (a.length === 5 ? "ed-arrive ed-five" : "ed-arrive") : ""}">${a.map(({ k, fresh }, i) => (shown.has(i) ? tile(owned[k], fresh ? "NEW" : "重複") : btn("flip", `<span style="--delay:${(i % 5) * 75}ms"><b>THE<br>LEGACY</b>${ball}<small>◆</small></span>`, i, false, "ed-down"))).join("")}</div>`
         );
       }
+
       function collection() {
         let result = search(all, filters, query, sort).filter(
             (r) => !focus || encode([r.world, r.id]) === focus,
@@ -1568,7 +1911,7 @@ const Editions = (() => {
           a = file(),
           has = a?.keys.includes(r.key);
         return `<div class="ed-row">${btn("back", "‹ 戻る")}${btn("reverse", back ? "表面" : "裏面")}${btn("zoom", large ? "縮小" : "拡大")}${btn("fav", r.fav ? "★" : "☆")}</div>
-  <div class="ed-view ${large ? "ed-large" : ""}">${back ? reverse(r, info, c) : front(r, c, true)}</div>
+  <div class="ed-view ${large ? "ed-large" : ""}">${back ? reverse(r, info, c, sheetPage) : front(r, c, true)}</div>
   <div class="ed-row">${btn("player", "この選手の年度別", "", !!m.pending && shown.size < m.pending.cards.length)}${btn("new", "＋ ファイル作成")}</div>
   ${
     a
@@ -1618,13 +1961,25 @@ const Editions = (() => {
         a.keys = a.keys.filter((x) => x !== k);
         if (a.cover === k) a.cover = null;
       }
-      async function run(fn) {
+      async function run(fn, turn = false) {
         if (locked) return;
         locked = true;
         box.setAttribute("aria-busy", "true");
         try {
           await fn();
-          if (box.open) render();
+          if (box.open) {
+            render();
+            if (turn && !reduceMotion())
+              box
+                .querySelector(".ed-view .ed-card")
+                ?.animate(
+                  [
+                    { transform: "perspective(900px) rotateY(88deg)" },
+                    { transform: "perspective(900px) rotateY(0deg)" },
+                  ],
+                  { duration: 290, easing: "ease-out" },
+                );
+          }
         } catch (e) {
           box.close();
           console.error(e);
@@ -1724,12 +2079,30 @@ const Editions = (() => {
               box.scrollTop = 0;
               break;
             }
-            case "tear":
-              chime(1);
-              box.querySelector(".ed-stage").classList.add("ed-tear");
-              await new Promise((r) => setTimeout(r, 440));
+            case "tear": {
+              const stage = box.querySelector(".ed-stage");
+              if (!stage) return;
+              stage.classList.add("ed-tear");
+              rustle();
+              let skip;
+              const fast = new Promise((resolve) => {
+                skip = () => resolve(true);
+              });
+              const stop = box.querySelector("[data-act=all]");
+              stop.addEventListener("click", skip, { once: true });
+              const sound = setTimeout(() => chime(2), 470);
+              const skipped = await Promise.race([
+                fast,
+                new Promise((resolve) =>
+                  setTimeout(resolve, reduceMotion() ? 40 : 1370),
+                ),
+              ]);
+              clearTimeout(sound);
+              stop.removeEventListener("click", skip);
               unsealed = true;
+              if (skipped) shown = new Set(m.pending.cards.map((_, i) => i));
               break;
+            }
             case "flip":
               if (!shown.has(+v)) {
                 shown.add(+v);
@@ -1748,6 +2121,7 @@ const Editions = (() => {
               save = true;
               tab = v ? tabs[0] : tabs[1];
               clear();
+              box.scrollTop = 0;
               if (v) await load();
               break;
             case "turn":
@@ -1765,8 +2139,12 @@ const Editions = (() => {
               savedScroll = box.scrollTop;
               box.scrollTop = 0;
               detail = owned[v];
+              sheetPage = 0;
               back = large = false;
               info = null;
+              break;
+            case "sheet":
+              sheetPage = +v;
               break;
             case "reverse":
               if (!info)
@@ -1774,6 +2152,7 @@ const Editions = (() => {
                   detail.i
                 ];
               back = !back;
+              box.scrollTop = 0;
               break;
             case "zoom":
               large = !large;
@@ -1839,22 +2218,9 @@ const Editions = (() => {
             }
           }
           if (save) await commit(d, m, saveOwned ? owned : null);
-        });
+        }, act === "reverse");
       };
-      box.onpointermove = (e) => {
-        let card = e.target.closest(".ed-view .ed-card");
-        if (!card) return;
-        let rect = card.getBoundingClientRect(),
-          x = (e.clientX - rect.left) / rect.width,
-          y = (e.clientY - rect.top) / rect.height;
-        card.style.setProperty("--x", 100 * x + "%");
-        card.style.setProperty("--y", 100 * y + "%");
-        card.style.transform = `perspective(900px) rotateY(${(x - 0.5) * 18}deg) rotateX(${(0.5 - y) * 18}deg)`;
-      };
-      box.onpointerout = (e) => {
-        let card = e.target.closest(".ed-card");
-        if (card && !card.contains(e.relatedTarget)) card.style.transform = "";
-      };
+      gestures(box);
       if (!m.pending) await load();
       render();
       locked = false;
