@@ -674,14 +674,13 @@ const Editions = (() => {
 
   const fmt = (n) =>
       Number(n).toLocaleString("ja-JP", { maximumFractionDigits: 6 }),
-    title = (c) =>
-      c.name +
-      " ｜ " +
-      (c.book || "現役") +
-      " · " +
-      c.start +
-      "–" +
-      (c.end || ""),
+    caption = (c) =>
+      c.book
+        ? `LEGACY SERIES | ${displayName(c.name)}編・${c.start}-${c.end}`
+        : `${displayName(c.name)} ｜ 現役 · ${c.start}–`,
+    packLabel = (series, c, target) =>
+      (series === "LEGACY" ? caption(c) : "LIVE ・ " + displayName(c.name)) +
+      " ・ " + (target || "ワールド"),
     color = (x) => (/^#[0-9a-f]{6}$/i.test(x) ? x : "#275975"),
     style = (t) =>
       `style="--ink:${color(t.colors[0])};--trim:${color(t.colors[1])}"`,
@@ -1424,10 +1423,10 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
  <div class="ed-ova"><small>OVA</small>${+r.ova}</div>
  <div class="ed-relief"></div><div class="ed-base"><div class="ed-club">${logos.has(t.logo) ? sprite("logos", logos.get(t.logo), t.logo, full) : emblem(t)}</div>
  <div class="ed-pos">${esc(r.pos)}　·　${r.h.winter ? "WINTER" : r.level == null && !s.pa && !s.pg ? "階級未記録" : tierName(r.lv)}</div>
- <strong style="font-size:${sizeOf(r.name, 8.6)}cqw">${esc(r.name)}</strong>
+ <strong style="font-size:${sizeOf(displayName(r.name), 8.6)}cqw">${esc(displayName(r.name))}</strong>
  <div class="ed-team">${esc(t.team)}<br>${esc(t.league)}</div>
  <div class="ed-stats">${stats.map(([n, v]) => `<div><small>${n}</small>${esc(v)}</div>`).join("")}</div>
- <div class="ed-id"><span>${esc(c.name)} · ${+c.start}</span> #${serial(r)}</div></div></div><div class="ed-coat"></div></div>`;
+ <div class="ed-id"><span>${esc(displayName(c.name))} · ${+c.start}</span> #${serial(r)}</div></div></div><div class="ed-coat"></div></div>`;
   }
   function reverse(r, q, c, page) {
     const t = r.teams.at(-1),
@@ -1448,7 +1447,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       ]);
     const peak = [...skills].sort((a, b) => b[1] - a[1])[0];
     if (q.recovery != null) skills.push(["回復力", Math.round(q.recovery)]);
-    const bio = `${t.team}でシーズンを終えた${r.name}。${peak ? peak[0] + "は" + peak[1] + "。" : ""}${s.pg ? s.pg + "登板で" + s.pk + "奪三振。" : ""}${s.pa ? s.pa + "打席で" + s.h + "安打。" : ""}`;
+    const bio = `${t.team}でシーズンを終えた${displayName(r.name)}。${peak ? peak[0] + "は" + peak[1] + "。" : ""}${s.pg ? s.pg + "登板で" + s.pk + "奪三振。" : ""}${s.pa ? s.pa + "打席で" + s.h + "安打。" : ""}`;
     const grid = (items) =>
       '<div class="ed-chart">' +
       items.map(([n, v]) => `<span>${esc(n)}<b>${esc(v)}</b></span>`).join("") +
@@ -1507,10 +1506,10 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
     page = Math.min(page, panels.length - 1);
     let [heading, content] = panels[page];
     return `<div class="ed-card ed-back g${r.grade}" ${style(t)}>${tooling}<article class="ed-print">
- <div class="ed-backhead"><small>THE LEGACY　/　${esc(r.series)}　·　${+r.year}</small><strong style="font-size:${sizeOf(r.name, 7, 64)}cqw">${esc(r.name)}</strong><div>${esc(q.nat ? nationName(q.nat) : "国籍未記録")}　${+q.age}歳　${esc(r.pos)}　${esc(q.hand || "")}</div><b>OVA ${+r.ova}</b></div>
+ <div class="ed-backhead"><small>THE LEGACY　/　${esc(r.series)}　·　${+r.year}</small><strong style="font-size:${sizeOf(displayName(r.name), 7, 64)}cqw">${esc(displayName(r.name))}</strong><div>${esc(q.nat ? nationName(q.nat) : "国籍未記録")}　${+q.age}歳　${esc(r.pos)}　${esc(q.hand || "")}</div><b>OVA ${+r.ova}</b></div>
  <div class="ed-history">${esc(t.team)}<br>${esc(t.league)}</div>
  <section><h4 style="font-size:${sizeOf(heading, 4, 78)}cqw">${esc(heading)}</h4>${content}</section>
- <div class="ed-backfoot"><div>${esc(title(c))}</div><small>${grades[r.grade]}　·　#${serial(r)}</small></div></article></div>
+ <div class="ed-backfoot"><div>${esc(caption(c))}</div><small>${grades[r.grade]}　·　#${serial(r)}</small></div></article></div>
  <div class="ed-row ed-pages">${btn("sheet", "‹ 前へ", page - 1, !page)}<span>${page + 1} / ${panels.length}</span>${btn("sheet", "次へ ›", page + 1, page === panels.length - 1)}</div>`;
   }
   function sizeOf(name, max, w = 81) {
@@ -1566,14 +1565,6 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         for (let t of r.teams) if (t[k]) set.add(t[k]);
       } else if (r[k] != null) set.add(String(r[k]));
     return [...set].sort();
-  }
-  function caption(c) {
-    return (
-      title(c) +
-      (c.partial ? "（旧版・本人のみ）" : "") +
-      " · " +
-      c.world.slice(-6)
-    );
   }
   async function open() {
     if (busy || document.getElementById("editions")) return;
@@ -1694,7 +1685,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         return (
           `<div class="ed-row">${["LIVE", "LEGACY"].map((a) => btn("series", a + " SERIES", a, false, series === a ? "on" : "")).join("")}</div>` +
           (series === "LIVE"
-            ? `<p>${live ? esc(state.name) + " ｜ 現役選手の確定年度" : "進行中のキャリアがありません"}</p>`
+            ? `<p>${live ? esc(displayName(state.name)) + " ｜ 現役選手の確定年度" : "進行中のキャリアがありません"}</p>`
             : careerList.length
               ? select("book", careerList, book)
               : "<p>本の完成後に解放されます。旧版で年度情報のない本は対象外です。</p>")
@@ -1728,8 +1719,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
   <section class="ed-store">${wrapper(series, label, team, kind)}<div><small>5 CARDS / PACK</small><h2>${cost} C</h2>
   ${btn("buy", "1パック購入", 1, !size || m.balance < cost, "on")}${btn("buy", "10パック・" + fmt(cost * 10) + " C", 10, !size || m.balance < cost)}
   <p>${size ? fmt(size) + "種類 ・ " + fmt(new Set(bins.flat().map((r) => r.id)).size) + "人" : "対象の確定年度なし"}</p></div></section>
-  <div class="ed-odds">${bins.map((a, i) => `<span>${grades[i]}<b>${+odds[i].toFixed(4)}%</b>${fmt(a.length)}種</span>`).join("")}</div>
-  <p>1枚ごとの抽選率（重複あり）　LRは本人限定。<br>N 〜59　R 60–74　SR 75–84　UR 85〜<br>年度確定時に年俸100万円につき1コイン。設定の完全バックアップでカードも保存できます。</p>`
+  <div class="ed-odds">${bins.map((a, i) => `<span>${grades[i]}<b>${+odds[i].toFixed(4)}%</b>${fmt(a.length)}種</span>`).join("")}</div>`
         );
       }
       function tile(r, tag = "") {
@@ -1790,7 +1780,11 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
                 )
               : "");
         let bar = `<div class="ed-sticky"><div class="ed-row">${controls}</div></div>`;
-        let id = `<p>${esc(m.pending.label)} ・ ${a.length}枚</p>`;
+        const first = owned[a[0].k];
+        const label = first.series === "LEGACY"
+          ? packLabel(first.series, m.series[first.career], m.pending.pack)
+          : m.pending.label;
+        let id = `<p>${esc(label)} ・ ${a.length}枚</p>`;
         if (!unsealed)
           return (
             id +
@@ -1882,7 +1876,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
             ? [...new Set(r.teams.map((t) => t[group]))]
             : [
                 group === "player"
-                  ? r.name + " #" + r.id
+                  ? encode([r.id, displayName(r.name)])
                   : group === "grade"
                     ? grades[r.grade]
                     : group === "career"
@@ -1928,7 +1922,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
             [...map],
             40,
             ([k, [a, b]]) =>
-              `<p>${esc(k)}　${fraction(a, b)}<progress max="${b}" value="${a}"></progress></p>`,
+              `<p>${esc(group === "player" ? parse(k)[1] : k)}　${fraction(a, b)}<progress max="${b}" value="${a}"></progress></p>`,
             "ed-list",
           )
         );
@@ -1976,9 +1970,11 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
                           `<p>${new Date(e.date).toLocaleDateString("ja-JP")}　${esc(e.label)}　<b>${e.amount > 0 ? "+" : ""}${fmt(e.amount)} C</b></p>`,
                         "ed-list",
                       );
-        box.innerHTML = `<div class="ed-shell ${detail ? "ed-detail" : tab === "開封" && !unsealed ? "ed-sealed" : ""}"><header><b>◆ EDITIONS</b><span>◉ ${fmt(m.balance)} C</span>${btn("close", "閉じる")}</header>
+        box.innerHTML = `<div class="ed-shell ${detail ? "ed-detail" : tab === "開封" && !unsealed ? "ed-sealed" : ""}"><header><div class="ed-logo"></div><span>◉ ${fmt(m.balance)} C</span>${btn("close", "閉じる")}</header>
   ${detail || tab === "開封" ? "" : `<div class="ed-row ed-tabs">${tabs.map((t) => btn("tab", t, t, false, tab === t ? "on" : "")).join("")}</div>`}
   ${body}</div>`;
+        const logo = document.querySelector(".brandCompact > .headerWordmark");
+        box.querySelector(".ed-logo").append(logo?.cloneNode(true) || "THE LEGACY");
       }
       function clear() {
         query = focus = selection = "";
@@ -2097,7 +2093,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
                 bins,
                 +v,
                 prices[kind],
-                series + " ・ " + current().name + " ・ " + (val || "ワールド"),
+                packLabel(series, current(), val),
                 { pack: val, kind, team: t },
               );
               all = Object.values(owned);

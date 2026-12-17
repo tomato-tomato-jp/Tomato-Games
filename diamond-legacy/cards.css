@@ -1676,3 +1676,15 @@ body:has(#editions[open]) {
     gap: 4px;
   }
 }
+#editions .ed-logo {
+  width: min(34%, 128px);
+  min-width: 0;
+}
+#editions .ed-logo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#editions select[data-k="book"] {
+  font-size: clamp(11px, 3.1vw, 13px);
+}
