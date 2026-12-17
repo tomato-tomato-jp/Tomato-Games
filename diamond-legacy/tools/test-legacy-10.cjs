@@ -8,6 +8,17 @@ function verify(){
 const assert=require('node:assert/strict');
 world=makeWorld({seed:73,hand:'右投右打',age:22,preset:1,type:1,pos:'DH',startLeague:0,name:'Test'});
 const w=world,p=w.players[w.user];p.level=0;
+const majorClub=clubs(w).find(t=>t.league===2);
+assert.ok(dlMajorEnvironment(w,majorClub,0).hr>0);
+assert.equal(dlMajorEnvironment(w,majorClub,1),null);
+assert.equal(dlMajorEnvironment(w,w.teams[p.team],0),null);
+for(const flags of [{transientTournament:true},{nationalTournament:true},{internationalTournament:true},{transientTournament:true,domesticPostseason:true,exhibition:true}]){
+ assert.equal(dlMajorEnvironment({...w,...flags},majorClub,0),null);
+}
+const homeStart={team:2,away:1,home:2,as:7,hs:1,stats:{gs:1}};
+const log=[homeStart,{...homeStart,team:1},{...homeStart,stats:{pg:1}},{...homeStart,hs:undefined}];
+assert.match(dlStartSupport(log),/先発 2試合.*平均得点 4.00点.*2点以下 1試合/);
+assert.equal(dlStartSupport([{}]),'');
 assert.equal(w.starGames,undefined);
 w.day=97;w.gameDays=84;w.allStarYear=w.year;
 dlDrain(dlStarDay(w,false));assert.equal(w.starGames,undefined);
