@@ -18,6 +18,7 @@ function dispatch(type,file='',mode='cors'){return new Promise(resolve=>events[t
  offline=true;
  assert.deepEqual(await (await dispatch('fetch',f)).arrayBuffer(),bytes);
  assert.equal((await dispatch('fetch','art-v2/events/event-01.webp')).status,404);
- assert.match(await (await dispatch('fetch','','navigate')).text(),/data-app-version="09.47/);
+ const shell=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ assert.equal(await (await dispatch('fetch','','navigate')).text(),shell);
  console.log('Cache lifecycle, lazy loading, offline navigation, cache hit and miss passed.');
 })().catch(e=>{console.error(e);process.exitCode=1});

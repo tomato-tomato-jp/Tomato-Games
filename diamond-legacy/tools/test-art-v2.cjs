@@ -2,14 +2,15 @@
 // Executes actual inline game engine without a DOM. Does not mutate browser storage.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
-const code=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n');
+const code=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(src=>src.includes('function makeWorld('));
 const check=new Function('assert','plan',code+`
 const paths=Array.from({length:photoCount()},(_,i)=>dlArtPath(i));
 assert.equal(paths.length,320);assert.equal(new Set(paths).size,320);
 const types=['classic','open','asymmetric','dome','retractable','waterfront','academy','open','open'];
 for(const a of plan.stadiums){
  const country=a.index===7?'AE':a.index===8?'CH':'JP';
- const idx=dlPhotoType({kind:types[a.index],city:''},{league:1},country);
+ assert.equal(dlPhotoType({kind:types[a.index],city:'',key:'test|0'},{league:1},country),[3,4,6].includes(a.index)?a.index:1);
+ const idx=dlPhotoType({kind:types[a.index],city:'',key:'test|1'},{league:1},country);
  assert.equal(idx,a.index);
  assert.equal(a.path,'stadiums/stadium-'+String(idx+1).padStart(2,'0')+'.webp');
 }
