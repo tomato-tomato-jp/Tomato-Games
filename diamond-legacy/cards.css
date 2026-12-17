@@ -1982,20 +1982,19 @@ body:has(#editions[open]) {
   flex:none;
   vertical-align:middle;
   margin-right:.36em;
-  border-radius:50%;
-  background:url("./tournaments.webp") var(--crest-x) 93.11% / 640% 426.6667% no-repeat;
+  background: center / contain no-repeat;
 }
-.dl-wbc { --crest-x:13.28%; --title-x:3%; }
-.dl-oly { --crest-x:49.7%; --title-x:50%; }
-.dl-cwc { --crest-x:87.1%; --title-x:97%; }
+.dl-event-logo.dl-wbc { background-image:url("./tournaments/wbc-mark.png"); }
+.dl-event-logo.dl-wbc.dl-title { background-image:url("./tournaments/wbc.png"); }
+.dl-event-logo.dl-oly { background-image:url("./tournaments/oly-mark.png"); }
+.dl-event-logo.dl-oly.dl-title { background-image:url("./tournaments/oly.png"); }
+.dl-event-logo.dl-cwc { background-image:url("./tournaments/cwc-mark.png"); }
+.dl-event-logo.dl-cwc.dl-title { background-image:url("./tournaments/cwc.png"); }
 .dl-event-logo.dl-title {
   display:block;
   width:min(31%,145px);
   aspect-ratio:500/620;
   margin:0 auto 10px;
-  border-radius:6%;
-  background-position:var(--title-x) 16.8%;
-  background-size:307.2% 165.1613%;
 }
 .dl-event-set {
   display:flex;
@@ -2006,7 +2005,7 @@ body:has(#editions[open]) {
   padding:8px 0;
   margin-bottom:10px;
 }
-.dl-event-set .dl-title { margin:0; }
+.dl-event-set .dl-title { margin:0; background-position:center bottom; }
 .dl-event-logo.dl-mark { display:block; width:100%; margin:0; }
 .ed-world-title {
   display:flex; gap:12px; align-items:center;

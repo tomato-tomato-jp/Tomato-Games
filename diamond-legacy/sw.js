@@ -1,5 +1,5 @@
 "use strict";
-const CACHE = "diamond-legacy-shell-100200-editions";
+const CACHE = "diamond-legacy-shell-100201-editions";
 const ART = "diamond-legacy-art-v2";
 const ROOT = new URL("./", self.location.href);
 const INDEX = new URL("index.html", ROOT).href;
@@ -8,7 +8,12 @@ const ASSETS = [
   "battle.js",
   "battle.css",
   "cards.css",
-  "tournaments.webp",
+  "tournaments/wbc.png",
+  "tournaments/wbc-mark.png",
+  "tournaments/oly.png",
+  "tournaments/oly-mark.png",
+  "tournaments/cwc.png",
+  "tournaments/cwc-mark.png",
   "index.html",
   "manifest.webmanifest",
   "icon-192.png",
