@@ -8,13 +8,48 @@ function verify(){
 const assert=require('node:assert/strict');
 world=makeWorld({seed:73,hand:'右投右打',age:22,preset:1,type:1,pos:'DH',startLeague:0,name:'Test'});
 const w=world,p=w.players[w.user];p.level=0;
-const majorClub=clubs(w).find(t=>t.league===2);
-assert.ok(dlMajorEnvironment(w,majorClub,0).hr>0);
-assert.equal(dlMajorEnvironment(w,majorClub,1),null);
-assert.equal(dlMajorEnvironment(w,w.teams[p.team],0),null);
-for(const flags of [{transientTournament:true},{nationalTournament:true},{internationalTournament:true},{transientTournament:true,domesticPostseason:true,exhibition:true}]){
- assert.equal(dlMajorEnvironment({...w,...flags},majorClub,0),null);
+const club=l=>clubs(w).find(t=>t.league===l);
+const environment=(league,lv=0,env=w)=>dlLeagueEnvironment(env,club(league),lv);
+const us=environment(2);
+assert.equal(us.hr,.27);
+assert.equal(us.us,true);
+assert.equal(environment(0),environment(1));
+assert.notEqual(environment(0),environment(3));
+assert.notEqual(environment(3),environment(4));
+assert.equal(environment(5),null);
+for(const league of [0,1,2,3,4]){
+ assert.equal(environment(league,1),null);
+ assert.ok(environment(league,0,{...w,transientTournament:true,domesticPostseason:true,psMode:true}));
+ for(const flags of [{transientTournament:true},{nationalTournament:true},{internationalTournament:true},{transientTournament:true,domesticPostseason:true,exhibition:true}]){
+  assert.equal(environment(league,0,{...w,...flags}),null);
+ }
 }
+for(const league of [0,1,3,4]){
+ const env=environment(league);
+ assert.ok(env.hr<0&&!env.us);
+ const pitchers=club(league).roster.map(id=>w.players[id]).filter(p=>p.role==='P'&&!p.level);
+ const testWorld={teams:[club(league)],players:w.players.slice(),year:2027,day:0};
+ const before=environment(league,0,testWorld);
+ for(const q of pitchers)testWorld.players[q.id]={...q,pit:q.pit.map(x=>x-10)};
+ testWorld.day++;
+ const after=environment(league,0,testWorld);
+ assert.ok(after.hit<before.hit&&after.k>before.k&&after.bb<before.bb);
+}
+assert.equal(environment(2),us);
+// Below the Taiwan batting floor, a larger pitching advantage should
+// partially restore contact without changing individual player ratings.
+function taiwanAt(rating){
+ const t=club(4),players=w.players.slice();
+ for(const id of t.roster){
+  const q=players[id];
+  if(q.role==='B')players[id]={...q,bat:q.bat.map(()=>rating)};
+ }
+ return environment(4,0,{teams:[t],players,day:0,year:2027});
+}
+const floor=taiwanAt(45),weaker=taiwanAt(40);
+assert.deepEqual(floor,taiwanAt(55));
+assert.ok(weaker.hit>floor.hit&&weaker.k<floor.k&&weaker.hr>floor.hr);
+assert.deepEqual(taiwanAt(30),taiwanAt(20));
 const homeStart={team:2,away:1,home:2,as:7,hs:1,stats:{gs:1}};
 const log=[homeStart,{...homeStart,team:1},{...homeStart,stats:{pg:1}},{...homeStart,hs:undefined}];
 assert.match(dlStartSupport(log),/先発 2試合.*平均得点 4.00点.*2点以下 1試合/);

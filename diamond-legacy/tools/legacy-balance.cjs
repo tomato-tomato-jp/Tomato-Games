@@ -1,15 +1,17 @@
 // Run from diamond-legacy. Output goes to stdout, annual progress to stderr.
 // node tools/legacy-balance.cjs index.html domestic 13 20
+// node tools/legacy-balance.cjs index.html asia 13 20  (JP/KR/TW only)
 // node tools/legacy-balance.cjs index.html international 13 30
 const fs=require('node:fs');
-const [file='index.html',mode='domestic',seed='13',count=mode==='domestic'?'20':'30']=process.argv.slice(2);
-if(!['domestic','international'].includes(mode)||!Number.isInteger(+count)||+count<1)throw Error('invalid mode or count');
+const [file='index.html',mode='domestic',seed='13',count=mode==='international'?'30':'20']=process.argv.slice(2);
+if(!['domestic','asia','international'].includes(mode)||!Number.isInteger(+count)||+count<1)throw Error('invalid mode or count');
 const source=fs.readFileSync(file,'utf8').split('<script>').at(-1).split('</script>')[0];
-const test=mode==='domestic'?domestic:international;
-new Function('seed','count',source+'\n('+test.toString()+')(makeWorld({seed,hand:"右投右打",age:18,preset:1,type:1,pos:"DH",startLeague:2,name:"Test"}),count)')(+seed,+count);
+const test=mode!=='international'?domestic:international;
+new Function('seed','count','asiaOnly',source+'\n('+test.toString()+')(makeWorld({seed,hand:"右投右打",age:18,preset:1,type:1,pos:"DH",startLeague:asiaOnly?0:2,name:"Test"}),count)')(+seed,+count,mode==='asia');
 
 // Domestic engine only. Omit user decisions, winter, international and postseason windows.
 function domestic(w,years){
+ if(asiaOnly)for(const t of w.teams)if(![0,1,3,4].includes(t.league))t.archived=true;
  const sum=a=>a.reduce((x,y)=>x+y,0),mean=a=>sum(a)/a.length;
  function dist(a){
   a.sort((a,b)=>a-b);
