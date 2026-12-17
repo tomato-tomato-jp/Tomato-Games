@@ -589,8 +589,13 @@ body:has(#editions[open]) {
   }
 }
 .ed-stage {
-  max-width: min(66vw, 33dvh, 275px);
-  margin: 14px auto 0;
+  width: min(66vw, 275px);
+  margin: 10px auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
   text-align: center;
   perspective: 900px;
 }
@@ -598,8 +603,8 @@ body:has(#editions[open]) {
   touch-action: none;
   cursor: grab;
   transform: rotateY(-5deg) rotateZ(2deg);
-  width: 96%;
-  margin: 19px auto 25px;
+  width: min(96%, 56cqh);
+  margin: auto;
 }
 .ed-prompt {
   letter-spacing: 0.08em;
@@ -1393,18 +1398,13 @@ body:has(#editions[open]) {
 
 .ed-sticky {
   position: sticky;
-  top: 0;
+  top: env(safe-area-inset-top, 0px);
   z-index: 8;
   padding: 4px 12px;
   margin: 0 -12px;
   background: #08131ff7;
   border-bottom: 1px solid #ffffff20;
   box-shadow: 0 4px 12px #0003;
-}
-@supports (padding: max(0px, 1px)) {
-  .ed-sticky {
-    padding-top: max(3px, env(safe-area-inset-top));
-  }
 }
 .ed-deal {
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1622,5 +1622,57 @@ body:has(#editions[open]) {
   #editions *:after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+#editions header::before {
+  content: none;
+}
+#editions .ed-shell:is(.ed-sealed, .ed-detail) {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+#editions :is(.ed-sealed, .ed-detail) > :not(.ed-space, .ed-stage) {
+  flex-shrink: 0;
+}
+#editions .ed-detail {
+  gap: 6px;
+}
+#editions .ed-detail header {
+  padding-block: 0 4px;
+}
+#editions .ed-detail :is(.ed-row, p, select) {
+  margin-block: 0;
+}
+#editions .ed-detail p {
+  font-size: 12px;
+  line-height: 1.35;
+}
+#editions .ed-space {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  grid-template: 100% / 100%;
+}
+#editions .ed-view {
+  margin: 0;
+  width: min(96%, 359px, 68cqh);
+}
+#editions .ed-view.ed-large {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+}
+@media (max-height: 700px) {
+  #editions .ed-detail :is(button, select) {
+    min-height: 34px;
+    padding-block: 4px;
+  }
+  #editions .ed-detail {
+    gap: 4px;
   }
 }

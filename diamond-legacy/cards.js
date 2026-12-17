@@ -1587,7 +1587,11 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
     box.oncancel = (e) => {
       if (locked) e.preventDefault();
     };
-    box.onclose = () => box.remove();
+    let highlightTimer;
+    box.onclose = () => {
+      clearTimeout(highlightTimer);
+      box.remove();
+    };
     try {
       let d = await db(),
         manifest = world ? null : await dbRead(d, SAVE_MANIFEST);
@@ -1635,6 +1639,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         shown = new Set(),
         unsealed = false,
         reveal = "",
+        highlights = [],
         pages = [],
         rows = [],
         bins = [],
@@ -1745,13 +1750,36 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           }</div>`
         );
       }
+      function skipCommon() {
+        unsealed = true;
+        highlights = m.pending.cards.filter(
+          ({ k }, i) => !shown.has(i) && owned[k].grade >= 2,
+        );
+        nextHighlight();
+      }
+      function nextHighlight() {
+        clearTimeout(highlightTimer);
+        box.scrollTop = 0;
+        reveal = highlights[0]?.k || "";
+        if (!reveal) {
+          shown = new Set(m.pending.cards.map((_, i) => i));
+          return;
+        }
+        const grade = owned[reveal].grade;
+        chime(grade);
+        highlightTimer = setTimeout(() => {
+          if (box.open) box.querySelector("[data-act=highlight]")?.click();
+        }, reduceMotion() ? 1100 : [0, 0, 1700, 1950, 2300][grade]);
+      }
       function opening() {
         let a = m.pending.cards,
           done = shown.size === a.length;
-        let controls = done
+        let controls = highlights.length
+          ? btn("highlight", highlights.length > 1 ? "次の1枚" : "全表示", "", false, "on")
+          : done
           ? btn("finish", "コレクションへ", "", false, "on") +
             btn("finish", "開封を完了", "shop")
-          : btn("all", "スキップ・全表示") +
+          : btn("all", "スキップ（SR以上は演出あり）") +
             (unsealed
               ? btn(
                   "flip",
@@ -1769,13 +1797,14 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
             bar +
             `<div class="ed-stage">
         <div class="ed-prompt">上端を左右にスワイプして開封</div>
-        ${wrapper(owned[a[0].k].series, m.pending.pack || "WORLD", m.pending.team, m.pending.kind)}
+        <div class="ed-space">${wrapper(owned[a[0].k].series, m.pending.pack || "WORLD", m.pending.team, m.pending.kind)}</div>
         ${btn("tear", "パックを開く", "", false, "on")}</div>`
           );
         let r = owned[reveal];
         let spot = r
           ? `<div class="ed-spot g${r.grade}">${front(r, m.series[r.career], true)}<div class="ed-crown">${["NORMAL", "RARE", "SUPER RARE", "ULTRA RARE", "LEGEND RARE"][r.grade]}</div></div>`
           : "";
+        if (highlights.length) return id + bar + spot;
         return (
           id +
           bar +
@@ -1911,7 +1940,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           a = file(),
           has = a?.keys.includes(r.key);
         return `<div class="ed-row">${btn("back", "‹ 戻る")}${btn("reverse", back ? "表面" : "裏面")}${btn("zoom", large ? "縮小" : "拡大")}${btn("fav", r.fav ? "★" : "☆")}</div>
-  <div class="ed-view ${large ? "ed-large" : ""}">${back ? reverse(r, info, c, sheetPage) : front(r, c, true)}</div>
+  <div class="ed-space"><div class="ed-view ${large ? "ed-large" : ""}">${back ? reverse(r, info, c, sheetPage) : front(r, c, true)}</div></div>
   <div class="ed-row">${btn("player", "この選手の年度別", "", !!m.pending && shown.size < m.pending.cards.length)}${btn("new", "＋ ファイル作成")}</div>
   ${
     a
@@ -1947,7 +1976,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
                           `<p>${new Date(e.date).toLocaleDateString("ja-JP")}　${esc(e.label)}　<b>${e.amount > 0 ? "+" : ""}${fmt(e.amount)} C</b></p>`,
                         "ed-list",
                       );
-        box.innerHTML = `<div class="ed-shell"><header><b>◆ EDITIONS</b><span>◉ ${fmt(m.balance)} C</span>${btn("close", "閉じる")}</header>
+        box.innerHTML = `<div class="ed-shell ${detail ? "ed-detail" : tab === "開封" && !unsealed ? "ed-sealed" : ""}"><header><b>◆ EDITIONS</b><span>◉ ${fmt(m.balance)} C</span>${btn("close", "閉じる")}</header>
   ${detail || tab === "開封" ? "" : `<div class="ed-row ed-tabs">${tabs.map((t) => btn("tab", t, t, false, tab === t ? "on" : "")).join("")}</div>`}
   ${body}</div>`;
       }
@@ -2100,7 +2129,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
               clearTimeout(sound);
               stop.removeEventListener("click", skip);
               unsealed = true;
-              if (skipped) shown = new Set(m.pending.cards.map((_, i) => i));
+              if (skipped) skipCommon();
               break;
             }
             case "flip":
@@ -2112,9 +2141,11 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
               }
               break;
             case "all":
-              reveal = "";
-              unsealed = true;
-              shown = new Set(m.pending.cards.map((_, i) => i));
+              skipCommon();
+              break;
+            case "highlight":
+              highlights.shift();
+              nextHighlight();
               break;
             case "finish":
               delete m.pending;
