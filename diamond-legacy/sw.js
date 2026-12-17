@@ -1,10 +1,12 @@
 "use strict";
-const CACHE = "diamond-legacy-shell-100112-editions";
+const CACHE = "diamond-legacy-shell-100200-editions";
 const ART = "diamond-legacy-art-v2";
 const ROOT = new URL("./", self.location.href);
 const INDEX = new URL("index.html", ROOT).href;
 const ASSETS = [
   "cards.js",
+  "battle.js",
+  "battle.css",
   "cards.css",
   "tournaments.webp",
   "index.html",

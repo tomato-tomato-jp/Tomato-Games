@@ -211,6 +211,7 @@ const Editions = (() => {
         level: snap?.level,
         bat: q.bat,
         pit: q.pit,
+        origin:snap?.battleOrigin,field:snap?.field,usage:snap?.usage,splits:snap?.splits,
         breaking: snap?.breaking,
         stability: q.stability,
         recovery: q.recovery,
@@ -418,7 +419,7 @@ const Editions = (() => {
         [...String(q.id)].reduce((n,ch)=>Math.imul(n,31)+ch.charCodeAt(0)|0,0);
       const face = p.face ?? photoIndexForWorld(w,{...p,id:photoId,nationality:code});
       index.push([q.id,p.ova,[code],displayName(q.name || p.name)]);
-      details.push({age:p.age,role:q.role || p.role,dual:!!(q.dual || p.dual),
+      details.push({origin:p.battleOrigin||p.origin,usage:fallback?undefined:p.usage,field:p.field,age:p.age,role:q.role || p.role,dual:!!(q.dual || p.dual),
         pos:p.pos || (p.role === "P" ? "投手" : "野手"),nat:code,hand:p.hand,
         bat:p.bat,pit:p.pit,stability:p.stability,recovery:p.recovery,amateur,
         face,stats:[q.stats],honors:e.champion===code?["WBC優勝"]:[],
@@ -575,6 +576,32 @@ const Editions = (() => {
     await commit(d,next,null,extra);
     c.wbc=wbc;m.rev=next.rev;
   }
+  // Old title-screen saves have a lightweight shop catalog but no battle achievements.
+  // Read just the player's rows once, without loading the daily game archive.
+  async function importAchievements(d,m,manifest) {
+    const readPart=async k=>parse(await dbRead(d,k));
+    const w=await readPart(manifest.live.base[0]);
+    w.players=[];w.awards=[];w.history=[];w.intl={events:[]};
+    for(const k of manifest.live.players){
+      const p=(await readPart(k)).find(x=>x.id===w.user);
+      if(p){w.players[w.user]=p;break}
+    }
+    if(!w.players[w.user])return;
+    for(const k of manifest.live.awards||[])w.awards.push(...(await readPart(k)).filter(x=>x.id===w.user));
+    for(const k of manifest.fixed.history||[]){
+      const h=await readPart(k);
+      if(h.generated)continue;
+      sealArchive(h);
+      const battleUser=historyPlayer(h,w.user);
+      if(battleUser)w.history.push({year:h.year,battleUser});
+    }
+    for(const k of manifest.fixed.intlEvents||[]){
+      const {selected,type,champion,userKey}=await readPart(k);
+      w.intl.events.push({selected,type,champion,userKey});
+    }
+    m.battleUnlock=[...new Set([...(m.battleUnlock||[]),...LegacyBattle.unlock([],w,[])])];
+    m.battleStamp="import-"+manifest.prefix;
+  }
   async function sync(d, w, book = null, books = [], manifest = null) {
     let m = await read(d),
       extra = [],
@@ -648,6 +675,14 @@ const Editions = (() => {
         }
       }
     if (w && await archiveWade(m,w,extra,d)) changed = true;
+    if (window.LegacyBattle && w?.players?.[w.user]) {
+      const stamp=[w.legacyWorldId||w.seed,w.user,w.year,w.history?.length,w.awards?.length,w.intl?.events?.length].join("/");
+      if(m.battleStamp!==stamp){
+        m.battleUnlock=[...new Set([...(m.battleUnlock||[]),...LegacyBattle.unlock([],w,[])])];
+        m.battleStamp=stamp;
+        changed=true;
+      }
+    }
     if (manifest) {
       manifest.catalog = catalogState(w);
       extra.push([SAVE_MANIFEST, manifest]);
@@ -691,7 +726,7 @@ const Editions = (() => {
       throw Error("カード台帳が不正です");
     let extra = [],
       merged = { ...local.series };
-    let total = 0;
+    let total = 0, spent = 0;
     for (let [k, r] of Object.entries(a.owned)) {
       let c = m.series[r.career];
       if (
@@ -712,9 +747,14 @@ const Editions = (() => {
       )
         throw Error("カード所持情報が不正です");
       total += r.count;
+      if(r.duel) spent += LegacyBattle.spent(r);
     }
-    if (
-      total !== m.seq ||
+    const b=m.battle,ids=(a,n)=>Array.isArray(a)&&a.every(i=>Number.isInteger(i)&&i>=0&&i<n);
+    if (spent!==(m.consumed??0) || !ids(m.battleUnlock||[],40) ||
+        (b&&(!ids(b.cards,40)||!ids(b.unlocked,40)||!ids(b.chosen,30)||!ids(b.order,9)||new Set(b.order).size!==9||
+          b.order.length!==9||!Array.isArray(b.keys)||b.keys.length!==26||b.keys.some(k=>k!=null&&!Object.hasOwn(a.owned,k))||
+          ![b.wins,b.losses,b.ties].every(x=>Number.isSafeInteger(x)&&x>=0))) ||
+      !Number.isSafeInteger(m.consumed??0) || (m.consumed??0)<0 || total + (m.consumed??0) !== m.seq ||
       m.pending?.cards.some((x) => !Object.hasOwn(a.owned, x.k)) ||
       m.albums.some((x) => x.keys.some((k) => !Object.hasOwn(a.owned, k)))
     )
@@ -847,6 +887,7 @@ const Editions = (() => {
     for (let r of rows) if (matches(r, k, v)) bins[r.grade].push(r);
     return bins;
   }
+  const unpackFrom=async(d,ref)=>unpack(await dbRead(d,ref));
   async function buy(d, m, owned, bins, n, cost, label, pack = {}) {
     if (
       m.pending ||
@@ -908,6 +949,7 @@ const Editions = (() => {
       label: label + " × " + n,
       amount: -cost * n,
     });
+    if(typeof LegacyBattle!=="undefined") await LegacyBattle.hydrate(picks.map(r=>owned[r.key]),ref=>unpackFrom(d,ref));
     m.pending = { cards, label, ...pack, purchaseId: m.ledger.at(-1).id };
     await commit(d, m, owned);
   }
@@ -1744,6 +1786,11 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         line(j + 1 + " · " + r.teams[j].team + " " + tierName(i), a),
       ),
     );
+    if(r.duel && window.LegacyBattle){
+      const profile=LegacyBattle.summary(r);
+      notes("対戦スキル",profile.skills);
+      notes("ポジション適性",profile.roles);
+    }
     if(r.h.rebuilt) notes("記録について",[r.self ? "本戦成績は書庫の実績。OVAは同年度の能力をもとに再計算。" : "当時の年度別記録から代表を再選出し、アマチュアを補充して本戦を再シミュレーション。"]);
     else if (q.old)
       notes("記録について", [q.annual ? "本戦出場記録と同年度のシーズンOVAを使用。" : r.series === "SPECIAL" ? "大会時のOVAと本戦成績を収録。個別能力は未記録です。" : "旧記録から復元。能力値は当時の保存精度で集計。"]);
@@ -1898,12 +1945,18 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         selection = "",
         info = null,
         savedScroll = 0;
+      if(typeof LegacyBattle!=="undefined"){
+        const migrate=saved?.live&&!m.battleStamp&&manifest?.format===3;
+        if(migrate)await importAchievements(d,m,manifest);
+        const changed=await LegacyBattle.hydrate(all,ref=>unpackFrom(d,ref),(i,n)=>box.textContent="対戦データを準備中　"+i+" / "+n);
+        if(changed||migrate)await commit(d,m,owned);
+      }
       let catalogs = Object.values(m.series).filter((c) => c.book),
         wades = catalogs.filter(isWade).sort((a,b)=>(b.wbc?.length||0)-(a.wbc?.length||0)),
         specialId = wades[0]?.key,
         current = () => m.series[series === "LIVE" ? live : series === "SPECIAL" ? specialId : book],
         file = () => m.albums[album],
-        tabs = ["ショップ", "所持カード", "ファイル", "収集率", "履歴"],
+        tabs = ["ショップ", "所持カード", "ファイル", "収集率", "履歴", "対戦"],
         careerList = catalogs.map((c) => [c.key, caption(c)]);
       book = careerList[0]?.[0] || "";
       async function load() {
@@ -2195,7 +2248,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           batch.stored = new Set(m.albums[batch.target]?.keys);
           batch.visible = [];
         }
-        return `<p>合計 ${fmt(m.seq)}枚　${fmt(all.length)}種　重複 ${fmt(m.seq - all.length)}枚<br>${counts.map((n, i) => grades[i] + " " + fmt(n)).join("　")}</p>
+        return `<p>合計 ${fmt(m.seq-(m.consumed||0))}枚　${fmt(all.length)}種　重複 ${fmt(m.seq - (m.consumed||0) - all.length)}枚<br>${counts.map((n, i) => grades[i] + " " + fmt(n)).join("　")}</p>
   <div class="ed-row"><input type="search" id="ed-search" placeholder="選手名を検索" value="${esc(query)}">${btn("search", "検索")}${btn("clear", "解除")}</div>
   <details ${selection ? "open" : ""}><summary>絞り込み ・ ${fmt(result.length)}種 ${focus ? "／ 選手別" : ""}</summary><div class="ed-options">${Object.keys(
     labels,
@@ -2477,7 +2530,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           a = file(),
           has = a?.keys.includes(r.key);
         const reverseSide = back ? reverse(r, info, c, sheetPage) : null;
-        return `<div class="ed-row">${btn("back", "‹ 戻る")}${btn("reverse", back ? "表面" : "裏面")}${btn("zoom", large ? "縮小" : "拡大")}${btn("fav", r.fav ? "★" : "☆")}</div>
+        return `<div class="ed-row">${btn("back", "‹ 戻る")}${btn("reverse", back ? "表面" : "裏面")}${btn("zoom", large ? "縮小" : "拡大")}${btn("battle","適性", "profile")}${btn("fav", r.fav ? "★" : "☆")}</div>
   <div class="ed-space"><div class="ed-view ${large ? "ed-large" : ""}">${reverseSide?.card ?? front(r, c, true)}</div></div>
   ${reverseSide?.navigation ?? ""}
   <div class="ed-row">${btn("player", "この選手の年度別", "", !!m.pending && shown.size < m.pending.cards.length)}${btn("new", "＋ ファイル作成")}</div>
@@ -2517,7 +2570,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
                       );
         const reader = !detail && tab === tabs[2] && reading;
         box.innerHTML = `<div class="ed-shell ${reader ? "ed-reading" : detail ? "ed-detail" : tab === "開封" && !unsealed ? "ed-sealed" : ""}"><header><div class="ed-logo"></div><span>◉ ${fmt(m.balance)} C</span>${btn("close", "閉じる")}</header>
-  ${reader || detail || tab === "開封" ? "" : `<div class="ed-row ed-tabs">${tabs.map((t) => btn("tab", t, t, false, tab === t ? "on" : "")).join("")}</div>`}
+  ${reader || detail || tab === "開封" ? "" : `<div class="ed-row ed-tabs">${tabs.map((t) => btn(t==="対戦"?"battle":"tab", t, t, false, tab === t ? "on" : "")).join("")}</div>`}
   ${body}${receipt ? `<div class="ed-receipt" role="status">${esc(receipt)}</div>` : ""}</div>`;
         if (receipt) {
           receipt = "";
@@ -2654,6 +2707,10 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           let save = false,
             saveOwned = false;
           switch (act) {
+            case "battle":
+              if(!window.LegacyBattle)throw Error("対戦データを再読み込みしてください");
+              await LegacyBattle.open({m,owned,books,world:w,front:r=>front(r,m.series[r.career]),initial:detail,save:()=>commit(d,m,owned)});
+              break;
             case "close":
               box.close();
               return;
