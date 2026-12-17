@@ -1910,3 +1910,66 @@ body:has(#editions[open]) {
   pointer-events: none;
 }
 .ed-card.g3 .ed-photo::after { z-index: 2; }
+
+#editions .ed-bookbar button { min-width: 0; padding-inline: 10px; }
+.ed-bulk {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 12;
+  padding: 7px;
+  border: 1px solid #917c55;
+  border-radius: 10px;
+  background: #0c1c29;
+  box-shadow: 0 5px 16px #0007;
+}
+.ed-bulk > div { display:flex; align-items:center; gap:6px; }
+.ed-bulk > div + div { margin-top:6px; }
+#editions .ed-bulk :is(button,select) { margin:0; font-size:12px; padding:5px; }
+.ed-bulk :is(strong,select) { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ed-bulk .on { min-width: 104px; }
+.ed-bulk > div:last-child button { flex:1; }
+#editions button.ed-pick-card { position:relative; }
+.ed-pick-card:not(:disabled)::after {
+  content:"";
+  position:absolute;
+  inset: 6px 6px auto auto;
+  display:grid;
+  place-items:center;
+  width:25px;
+  height:25px;
+  background:#081520d9;
+  border:2px solid white;
+  border-radius:50%;
+  box-shadow:0 1px 6px #000a;
+}
+#editions button.ed-pick-card[aria-pressed=true] { outline:3px solid #f6cc79; }
+.ed-pick-card[aria-pressed=true]::after {
+  content:"✓";
+  background:#ffe09c;
+  border-color:#ffe09c;
+  color:#251701;
+  font:bold 18px system-ui;
+}
+.ed-receipt {
+  position:fixed;
+  bottom:max(18px, env(safe-area-inset-bottom));
+  left:50%;
+  transform:translateX(-50%);
+  z-index:15;
+  width:max-content;
+  max-width:90%;
+  padding:10px 16px;
+  border:1px solid #d2ad68;
+  border-radius:10px;
+  background:#10212f;
+  color:#ffe4a2;
+  pointer-events:none;
+}
+#editions .ed-receipt {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#editions .ed-reading .ed-receipt {
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 76px);
+}

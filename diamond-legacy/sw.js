@@ -1,5 +1,5 @@
 "use strict";
-const CACHE = "diamond-legacy-shell-100108-editions";
+const CACHE = "diamond-legacy-shell-100109-editions";
 const ART = "diamond-legacy-art-v2";
 const ROOT = new URL("./", self.location.href);
 const INDEX = new URL("index.html", ROOT).href;

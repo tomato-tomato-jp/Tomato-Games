@@ -1658,6 +1658,8 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         query = "",
         sort = 0,
         album = 0,
+        batch = null,
+        receipt = "",
         reading = false,
         leaf = 0,
         shelfScroll = 0,
@@ -1894,12 +1896,62 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         );
       }
 
+      function startBatch(fromBook) {
+        batch = {
+          fromBook, target: m.albums.length ? album : -1,
+          chosen: new Set(), stored: new Set(), visible: [],
+        };
+        if (fromBook) {
+          clear();
+          reading = false;
+          tab = tabs[1];
+          box.scrollTop = 0;
+        }
+      }
+      function endBatch() {
+        if (batch.fromBook) {
+          tab = tabs[2];
+          reading = true;
+          box.scrollTop = 0;
+        }
+        batch = null;
+      }
+      function batchBar() {
+        const options = pair(m.albums.map((a) => a.name));
+        options.push([-1, "＋ 新しいファイル"]);
+        return `<div class="ed-bulk">
+          <div>${batch.fromBook ? `<strong>${esc(file().name)}</strong>` :
+            `<select aria-label="追加先ファイル" data-k="destination">${opts(options, batch.target)}</select>`}
+            ${btn("storeMany", "追加", "", true, "on")}</div>
+          <div>${btn("pickPage", "ページ全選択")}${btn("unpick", "全解除")}${btn("cancelMany", "キャンセル")}</div>
+        </div>`;
+      }
+      function updateBatch() {
+        const {chosen, stored, visible} = batch;
+        const pageButton = box.querySelector("[data-act=pickPage]");
+        pageButton.disabled = !visible.length;
+        pageButton.textContent = visible.length && visible.every(k => chosen.has(k))
+          ? "ページ解除" : "ページ全選択";
+        const add = box.querySelector("[data-act=storeMany]");
+        add.disabled = !chosen.size;
+        add.textContent = fmt(chosen.size) + "枚を追加";
+        box.querySelector("[data-act=unpick]").disabled = !chosen.size;
+        for (const b of box.querySelectorAll("[data-act=pickCard]")) {
+          const k = b.dataset.v;
+          b.disabled = stored.has(k);
+          b.setAttribute("aria-pressed", String(chosen.has(k)));
+        }
+      }
       function collection() {
         let result = search(all, filters, query, sort).filter(
             (r) => !focus || encode([r.world, r.id]) === focus,
           ),
           counts = grades.map(() => 0);
         for (let r of all) counts[r.grade] += r.count;
+        if (batch) {
+          batch.stored = new Set(m.albums[batch.target]?.keys);
+          batch.visible = [];
+        }
         return `<p>合計 ${fmt(m.seq)}枚　${fmt(all.length)}種　重複 ${fmt(m.seq - all.length)}枚<br>${counts.map((n, i) => grades[i] + " " + fmt(n)).join("　")}</p>
   <div class="ed-row"><input type="search" id="ed-search" placeholder="選手名を検索" value="${esc(query)}">${btn("search", "検索")}${btn("clear", "解除")}</div>
   <details ${selection ? "open" : ""}><summary>絞り込み ・ ${fmt(result.length)}種 ${focus ? "／ 選手別" : ""}</summary><div class="ed-options">${Object.keys(
@@ -1926,7 +1978,15 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       ),
     )
     .join("")}</div></details>
-  ${select("sort", pair(sorters), sort)}${paginate(result, 18, (r) => tile(r, r.last > m.seq - 5 ? "直近" : ""))}`;
+  <div class="ed-row">${select("sort", pair(sorters), sort)}${batch ? "" : btn("selectMany", "複数選択", "", !all.length)}</div>
+  ${batch ? batchBar() : ""}
+  ${paginate(result, 18, (r) => {
+    if (!batch) return tile(r, r.last > m.seq - 5 ? "直近" : "");
+    const stored = batch.stored.has(r.key);
+    if (!stored) batch.visible.push(r.key);
+    return `<div class="ed-tile"><button class="ed-plain ed-pick-card" data-act="pickCard" data-v="${esc(r.key)}" aria-label="${esc(r.name)} ${+r.year}年 ${grades[r.grade]}">
+      ${front(r, m.series[r.career])}</button><div>${stored ? "収納済み" : grades[r.grade] + " ・ ×" + r.count}</div></div>`;
+  })}`;
       }
       const leather = ["#713043", "#205055", "#254773", "#795335", "#49416d", "#355636"];
       const volume = (i) => String(i + 1).padStart(2, "0");
@@ -1963,12 +2023,12 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         }
         const a = file();
         leaf = Math.min(leaf, lastLeaf());
-        return `<div class="ed-bookbar">${btn("shelf", "‹ 本棚")}<div><small>VOL. ${volume(album)}　/　${a.keys.length}枚</small><strong>${esc(a.name)}</strong></div>${btn("rename", "改名")}</div>
+        return `<div class="ed-bookbar">${btn("shelf", "‹ 本棚")}<div><small>VOL. ${volume(album)}　/　${a.keys.length}枚</small><strong>${esc(a.name)}</strong></div>${btn("rename", "改名")}${btn("selectMany", "＋ 追加")}</div>
           <div class="ed-desk"><div class="ed-binder" style="--hide:${leather[album % leather.length]}">
             <div class="ed-leaf">${pockets()}</div><div class="ed-rings"><i></i><i></i><i></i></div>
           </div></div>
           <div class="ed-pager">${navigation()}</div>
-          <div class="ed-tip">${a.keys.length ? "左右にスワイプでページ移動 · 長押しで並べ替え" : "所持カードの詳細から「収納」で追加できます"}</div>`;
+          <div class="ed-tip">${a.keys.length ? "左右にスワイプでページ移動 · 長押しで並べ替え" : "「＋ 追加」からカードをまとめて収納できます"}</div>`;
       }
       function turnLeaf(delta) {
         const sheet = box.querySelector(".ed-leaf");
@@ -2214,7 +2274,13 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         const reader = !detail && tab === tabs[2] && reading;
         box.innerHTML = `<div class="ed-shell ${reader ? "ed-reading" : detail ? "ed-detail" : tab === "開封" && !unsealed ? "ed-sealed" : ""}"><header><div class="ed-logo"></div><span>◉ ${fmt(m.balance)} C</span>${btn("close", "閉じる")}</header>
   ${reader || detail || tab === "開封" ? "" : `<div class="ed-row ed-tabs">${tabs.map((t) => btn("tab", t, t, false, tab === t ? "on" : "")).join("")}</div>`}
-  ${body}</div>`;
+  ${body}${receipt ? `<div class="ed-receipt" role="status">${esc(receipt)}</div>` : ""}</div>`;
+        if (receipt) {
+          receipt = "";
+          const note = box.querySelector(".ed-receipt");
+          setTimeout(() => note?.remove(), 2300);
+        }
+        if (batch) updateBatch();
         if (reader) bindReader();
         const logo = document.querySelector(".brandCompact > .headerWordmark");
         box.querySelector(".ed-logo").append(logo?.cloneNode(true) || "THE LEGACY");
@@ -2264,6 +2330,13 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         let k = e.target.dataset.k,
           v = e.target.value;
         if (!k) return;
+        if (k === "destination" && batch) {
+          run(async () => {
+            batch.target = +v;
+            for (const key of m.albums[batch.target]?.keys || []) batch.chosen.delete(key);
+          });
+          return;
+        }
         run(async () => {
           page = 0;
           if (k === "book") {
@@ -2300,6 +2373,21 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         let { act, v } = b.dataset,
           a = file(),
           k = detail?.key;
+        if (batch && ["pickCard", "pickPage", "unpick"].includes(act)) {
+          if (locked) return;
+          const {chosen, visible} = batch;
+          if (act === "unpick") chosen.clear();
+          else {
+            const keys = act === "pickPage" ? visible : [v];
+            const removeAll = keys.every(key => chosen.has(key));
+            for (const key of keys) {
+              if (removeAll) chosen.delete(key);
+              else if (visible.includes(key)) chosen.add(key);
+            }
+          }
+          updateBatch();
+          return;
+        }
         if (act === "leaf") {
           if (!locked) turnLeaf(+v);
           return;
@@ -2311,6 +2399,32 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
             case "close":
               box.close();
               return;
+            case "selectMany":
+              startBatch(reading);
+              break;
+            case "cancelMany":
+              endBatch();
+              break;
+            case "storeMany": {
+              if (!batch?.chosen.size) return;
+              let index = batch.target;
+              if (index === -1) {
+                const name = prompt("新しいファイル名")?.trim();
+                if (!name) return;
+                index = m.albums.push({name, keys: []}) - 1;
+              }
+              const dest = m.albums[index];
+              const first = dest.keys.length;
+              const existing = new Set(dest.keys);
+              for (const key of batch.chosen)
+                if (owned[key] && !existing.has(key)) dest.keys.push(key);
+              album = index;
+              if (batch.fromBook) leaf = Math.floor(first / 9);
+              receipt = `「${dest.name}」に${dest.keys.length - first}枚追加しました`;
+              endBatch();
+              save = true;
+              break;
+            }
             case "read":
               shelfScroll = box.scrollTop;
               album = +v;
@@ -2322,6 +2436,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
               requestAnimationFrame(() => (box.scrollTop = shelfScroll));
               break;
             case "tab":
+              batch = null;
               reading = false;
               box.scrollTop = 0;
               tab = v;
