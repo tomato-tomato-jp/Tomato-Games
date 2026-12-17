@@ -1882,3 +1882,31 @@ body:has(#editions[open]) {
   margin: 2px 0 0;
   padding-inline: 4px;
 }
+
+/* Diffraction foil around the SR portrait, engraved sunburst on UR. */
+.ed-card.g2 .ed-coat::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(var(--angle),
+    #7b9aff99, #e684ff88 9%, #ffe4a699 18%, #61ffdd88 28%, #7b9aff99 37%);
+  mask-image: radial-gradient(ellipse at 50% 31%, transparent 22%, #000 61%);
+  filter: hue-rotate(var(--spectrum));
+  mix-blend-mode: screen;
+}
+.ed-card.g3 .ed-photo { isolation: isolate; }
+.ed-card.g3 .ed-photo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-conic-gradient(from 12deg at 50% 43%, #fff4b788 0deg,
+      #b7761f33 2deg, transparent 4deg 8deg),
+    repeating-linear-gradient(48deg, transparent 0 5cqw, #ffe19599 5.1cqw 5.35cqw),
+    repeating-linear-gradient(-48deg, transparent 0 5cqw, #ffe19599 5.1cqw 5.35cqw),
+    radial-gradient(ellipse at center, #854708, #d49830 66%, #472409);
+  mask-image: radial-gradient(ellipse 52% 64% at 50% 45%, transparent 43%, #0009 73%, #000);
+  z-index: 1;
+  pointer-events: none;
+}
+.ed-card.g3 .ed-photo::after { z-index: 2; }

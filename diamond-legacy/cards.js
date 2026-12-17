@@ -6,6 +6,13 @@ const Editions = (() => {
     REV = "editions-revision",
     grades = ["N", "R", "SR", "UR", "LR"],
     rates = [65, 25, 8, 1.9, 0.1],
+    // Rows are the drawn rarity. Columns are OVA bands (N, R, SR, UR floors).
+    bandWeights = [
+      [100],
+      [25, 75],
+      [10, 30, 60],
+      [5, 20, 45, 30],
+    ],
     prices = [100, 150, 200, 300, 500],
     pick = ["全世界", "国", "リーグ", "地区", "球団"],
     fields = ["", "country", "league", "district", "team"],
@@ -496,9 +503,10 @@ const Editions = (() => {
         !Array.isArray(r.teams) ||
         !r.teams.length ||
         !Number.isInteger(r.grade) ||
-        (r.grade !== rank(r.ova) && !(r.grade === 4 && r.id === c.user)) ||
+        !Number.isFinite(r.ova) ||
+        (r.grade === 4 ? r.id !== c.user : r.grade < rank(r.ova) || r.grade > 3) ||
         !["LIVE", "LEGACY"].includes(r.series) ||
-        k !== cardKey(c, r.h, r.id, r.series, r.grade === 4) ||
+        k !== variantKey(baseKey(c, r), rank(r.ova), r.grade) ||
         !a.parts.has(r.h.ref + "-data")
       )
         throw Error("カード所持情報が不正です");
@@ -547,22 +555,46 @@ const Editions = (() => {
     if (advance) extra.push([OWN, encode(a.owned)]);
     return { extra, rev: local.rev, kept: !advance };
   }
+  // Store one row per player-season plus a separate player-only LR pool.
+  // Count the possible finishes without allocating a copy of every card.
+  function variantCounts(bins) {
+    let eligible = 0;
+    return bins.map((b, i) => i === 4 ? b.length : (eligible += b.length));
+  }
   function probabilities(bins) {
-    let lr = bins[4].length ? 0.1 : 0,
-      sum = rates
-        .slice(0, 4)
-        .reduce((n, v, i) => n + (bins[i].length ? v : 0), 0);
+    const counts = variantCounts(bins);
+    const lr = counts[4] ? rates[4] : 0;
+    const sum = bandWeights.reduce((n, _, i) => n + (counts[i] ? rates[i] : 0), 0);
     return rates.map((v, i) =>
-      i === 4 ? lr : bins[i].length ? (v * (100 - lr)) / sum : 0,
+      i === 4 ? lr : counts[i] ? (v * (100 - lr)) / sum : 0,
     );
   }
   function draw(bins, odds, random = Math.random) {
     let x = random() * 100;
-    for (let i of [4, 3, 2, 1, 0])
-      if (odds[i] && (x -= odds[i]) < 1e-12)
-        return bins[i][Math.floor(random() * bins[i].length)];
+    for (const grade of [4, 3, 2, 1, 0]) {
+      if (!odds[grade] || (x -= odds[grade]) >= 0) continue;
+      let band = grade;
+      if (grade !== 4) {
+        const weights = bandWeights[grade];
+        const total = weights.reduce((sum, w, i) => sum + (bins[i].length ? w : 0), 0);
+        let roll = random() * total;
+        for (let i = 0; i < weights.length; i++) {
+          if (!bins[i].length) continue;
+          band = i;
+          if ((roll -= weights[i]) < 0) break;
+        }
+      }
+      const choices = bins[band];
+      const row = choices[Math.floor(random() * choices.length)];
+      // Never mutate the shared pool when rolling a different finish.
+      return { ...row, grade, key: variantKey(row.key, band, grade) };
+    }
     throw Error("排出対象がありません");
   }
+  // Old base and LR keys must stay byte-identical for album links and serials.
+  const variantKey = (base, floor, grade) =>
+    !base || grade === floor || grade === 4 ? base : base.slice(0, -1) + "," + grade + "]";
+  const baseKey = (c, r) => cardKey(c, r.h, r.id, r.series, r.grade === 4);
   const cardKey = (c, h, id, series, lr) =>
     encode([
       c.world,
@@ -622,7 +654,7 @@ const Editions = (() => {
     let picks = Array.from({ length: n * 5 }, () => draw(bins, odds));
     // Avoid materializing a long card number for every unowned season at shop entry.
     for (let r of picks)
-      r.key ??= cardKey(m.series[r.career], r.h, r.id, r.series, r.grade === 4);
+      r.key ??= variantKey(baseKey(m.series[r.career], r), rank(r.ova), r.grade);
     for (let ref of new Set(
       picks.filter((r) => !owned[r.key]).map((r) => r.h.ref),
     )) {
@@ -1743,7 +1775,8 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         const controls = packOptions(),
           odds = probabilities(bins),
           cost = prices[kind],
-          size = bins.reduce((n, b) => n + b.length, 0),
+          counts = variantCounts(bins),
+          size = counts.reduce((n, count) => n + count, 0),
           team = packTeam,
           label = val || (kind ? "対象なし" : "WORLD");
         return (
@@ -1752,7 +1785,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
   <section class="ed-store">${wrapper(series, label, team, kind)}<div><small>5 CARDS / PACK</small><h2>${cost} C</h2>
   ${btn("buy", "1パック購入", 1, !size || m.balance < cost, "on")}${btn("buy", "10パック・" + fmt(cost * 10) + " C", 10, !size || m.balance < cost)}
   <p>${size ? fmt(size) + "種類 ・ " + fmt(new Set(bins.flat().map((r) => r.id)).size) + "人" : "対象の確定年度なし"}</p></div></section>
-  <div class="ed-odds">${bins.map((a, i) => `<span>${grades[i]}<b>${+odds[i].toFixed(4)}%</b>${fmt(a.length)}種</span>`).join("")}</div>`
+  <div class="ed-odds">${counts.map((count, i) => `<span>${grades[i]}<b>${+odds[i].toFixed(4)}%</b>${fmt(count)}種</span>`).join("")}</div>`
         );
       }
       function tile(r, tag = "") {
@@ -2065,32 +2098,37 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         let map = new Map(),
           ended = 0,
           held = 0,
+          total = 0,
           available = new Set();
-        for (let r of rows) {
-          let key =
-            r.key ??
-            cardKey(m.series[r.career], r.h, r.id, r.series, r.grade === 4);
-          let hit = !!owned[key];
-          if (hit) available.add(key);
-          if (hit) held++;
-          let keys = fields.includes(group)
-            ? [...new Set(r.teams.map((t) => t[group]))]
-            : [
-                group === "player"
-                  ? encode([r.id, displayName(r.name)])
-                  : group === "grade"
-                    ? grades[r.grade]
-                    : group === "career"
-                      ? caption(current())
-                      : r[group],
-              ];
-          for (let k of keys)
-            if (k) {
-              let a = map.get(k) || [0, 0];
-              a[0] += Number(hit);
-              a[1]++;
-              map.set(k, a);
+        function tally(k, hits, count) {
+          if (!k) return;
+          const a = map.get(k) || [0, 0];
+          a[0] += hits;
+          a[1] += count;
+          map.set(k, a);
+        }
+        for (const r of rows) {
+          const base = r.key ?? baseKey(m.series[r.career], r);
+          const last = r.grade === 4 ? 4 : 3;
+          const count = last - r.grade + 1;
+          let hits = 0;
+          for (let grade = r.grade; grade <= last; grade++) {
+            const key = variantKey(base, r.grade, grade);
+            const hit = Object.hasOwn(owned, key);
+            if (hit) {
+              available.add(key);
+              hits++;
             }
+            if (group === "grade") tally(grades[grade], Number(hit), 1);
+          }
+          held += hits;
+          total += count;
+          if (group === "grade") continue;
+          const keys = fields.includes(group)
+            ? [...new Set(r.teams.map((t) => t[group]))]
+            : [group === "player" ? encode([r.id, displayName(r.name)])
+              : group === "career" ? caption(current()) : r[group]];
+          for (const k of keys) tally(k, hits, count);
         }
         if (series === "LIVE")
           ended = all.filter(
@@ -2104,7 +2142,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           (b ? ((a * 100) / b).toFixed(2) + "%" : "—");
         return (
           switcher() +
-          `<h3>${fraction(held, rows.length)}</h3>${series === "LIVE" ? "<p>排出終了・別キャリアの所持カード " + ended + "種は集計外</p>" : ""}` +
+          `<h3>${fraction(held, total)}</h3>${series === "LIVE" ? "<p>排出終了・別キャリアの所持カード " + ended + "種は集計外</p>" : ""}` +
           select(
             "group",
             [
