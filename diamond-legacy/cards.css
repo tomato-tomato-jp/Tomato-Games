@@ -1973,3 +1973,104 @@ body:has(#editions[open]) {
 #editions .ed-reading .ed-receipt {
   bottom: calc(max(10px, env(safe-area-inset-bottom)) + 76px);
 }
+
+/* Approved tournament artwork, with large lockups and compact marks. */
+.dl-event-logo {
+  display:inline-block;
+  width:1.65em;
+  aspect-ratio:1;
+  flex:none;
+  vertical-align:middle;
+  margin-right:.36em;
+  border-radius:50%;
+  background:url("./tournaments.webp") var(--crest-x) 93.11% / 640% 426.6667% no-repeat;
+}
+.dl-wbc { --crest-x:13.28%; --title-x:3%; }
+.dl-oly { --crest-x:49.7%; --title-x:50%; }
+.dl-cwc { --crest-x:87.1%; --title-x:97%; }
+.dl-event-logo.dl-title {
+  display:block;
+  width:min(31%,145px);
+  aspect-ratio:500/620;
+  margin:0 auto 10px;
+  border-radius:6%;
+  background-position:var(--title-x) 16.8%;
+  background-size:307.2% 165.1613%;
+}
+.dl-event-set {
+  display:flex;
+  align-items:center;
+  justify-content:space-evenly;
+  border-radius:12px;
+  background:#06121e;
+  padding:8px 0;
+  margin-bottom:10px;
+}
+.dl-event-set .dl-title { margin:0; }
+.dl-event-logo.dl-mark { display:block; width:100%; margin:0; }
+.ed-world-title {
+  display:flex; gap:12px; align-items:center;
+  border:1px solid #b7985d; border-radius:10px;
+  background:linear-gradient(118deg,#031323,#074873 72%,#09203a);
+  padding:10px;
+}
+.ed-world-title .dl-mark { width:54px; }
+.ed-world-title small { display:block; color:#96f5ff; font:700 clamp(9px,2.5vw,12px) system-ui; letter-spacing:.04em; }
+.ed-world-title b { font:bold clamp(15px,4.2vw,21px) Georgia; color:#ffdc95; }
+#editions .ed-series button { padding-inline:2px; font-size:clamp(10px,2.7vw,13px); }
+.ed-wrap.ed-special {
+  --gold:#ffd377;
+  --shadow:#03142b;
+  --foil:linear-gradient(110deg,#03132b,#075784 19%,#07bcdb 31%,#0b426c 45%,#04122d 70%,#f7c56d 82%,#05214b);
+}
+.ed-special .ed-disc .dl-mark { width:94%; }
+.ed-special .ed-stamp { transform:none; }
+.ed-flag {
+  display:block;
+  position:absolute;
+  right:-1.2cqw;
+  bottom:-1cqw;
+  border-radius:1cqw;
+  font:normal 7cqw/1.1 "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif;
+  padding:0 .5cqw;
+  background:#061529;
+  box-shadow:0 0 0 .3cqw #ffd985;
+}
+.ed-back-emblem { position:absolute; right:0; top:1cqw; width:11cqw; }
+.ed-back-emblem .ed-flag { font-size:5cqw; right:9cqw; bottom:1cqw; }
+.g5 { --glow:#75efff; }
+.ed-card.g5 {
+  --rim-width:4.9cqw;
+  --shine:.68;
+  --metal:linear-gradient(var(--angle),#031329,#099ad2 9%,#a2ffff 15%,#074576 22%,#9a6316 28%,#fff4a3 39%,#04689b var(--gleam),#042b61 62%,#19c4de 74%,#fff5b3 87%,#b57c22 95%,#061b45);
+  --letter:linear-gradient(var(--angle),#ffdd78,#fffde2 var(--gleam),#efb34b);
+}
+.ed-card.g5 .ed-print {
+  clip-path:polygon(7% 0,93% 0,100% 5%,100% 95%,93% 100%,7% 100%,0 95%,0 5%);
+  box-shadow:inset 0 0 0 .7cqw #fbce6c;
+}
+.ed-card.g5 .ed-tool { color:#ffedab; }
+.ed-card.g5 .ed-relief {
+  mask-image:radial-gradient(ellipse 51% 39% at 48% 29%,transparent 48%,#000 99%);
+  background:
+    repeating-radial-gradient(ellipse at 50% 30%,transparent 0 1.25cqw,#fff3ad 1.4cqw,#43330e 1.7cqw,transparent 1.85cqw),
+    repeating-conic-gradient(from 12deg at 50% 30%,#0acde4 0deg,#032958 2deg,#f0bd56 2.35deg,#043569 3deg);
+  opacity:.73;
+  mix-blend-mode:hard-light;
+}
+.ed-card.g5 :is(.ed-top,.ed-top strong,.ed-year,.ed-ova,.ed-base strong,.ed-stats b,.ed-id,.ed-backhead,.ed-backfoot) {
+  font-family:"SFMono-Regular",Menlo,Consolas,monospace;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.04em;
+}
+.ed-card.g5 .ed-top strong { font-size:7cqw; color:#ffdf86; text-shadow:0 .4cqw #674619,0 0 2cqw #1088cb; }
+.ed-card.g5 .ed-base { background:linear-gradient(161deg,#075380,#031b3a 58%,#020c1e); }
+.ed-card.g5 .ed-base > strong { color:#ffe2a3; text-shadow:.22cqw .28cqw #6d4516,0 0 2cqw #0a63b8; }
+.ed-card.g5 .ed-club { box-shadow:0 0 0 .5cqw #ffe18e,0 0 0 1cqw #088abf,0 0 3cqw #3edaff; }
+.ed-spot.g5 { animation:ed-legend .82s ease-out both; }
+#editions .ed-spot.g5:before {
+  background:repeating-conic-gradient(#04d8ff,#00296c 8deg,#ffdc75 10deg,#0172aa 14deg);
+  mask-image:radial-gradient(ellipse,black,transparent 72%);
+  animation:ed-burst 1.9s ease-out both;
+}
+.ed-spot.g5 .ed-crown { color:#ffdf89; font:bold 17px monospace; letter-spacing:.18em; }

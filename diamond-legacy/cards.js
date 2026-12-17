@@ -4,7 +4,7 @@ const Editions = (() => {
   const META = "editions-1",
     OWN = "editions-owned",
     REV = "editions-revision",
-    grades = ["N", "R", "SR", "UR", "LR"],
+    grades = ["N", "R", "SR", "UR", "LR", "WBC"],
     rates = [65, 25, 8, 1.9, 0.1],
     // Rows are the drawn rarity. Columns are OVA bands (N, R, SR, UR floors).
     bandWeights = [
@@ -252,6 +252,7 @@ const Editions = (() => {
   async function preserveSalary(d, manifest) {
     let m = await read(d),
       changed = false;
+    await importWade(d,m,manifest);
     if (manifest?.format === 3) {
       let w = parse(await dbRead(d, manifest.live.base[0]));
       let player = null;
@@ -377,7 +378,84 @@ const Editions = (() => {
       );
       c.sheets.push({ ref, year: q.year, winter: false });
     }
-    return c.sheets.length ? c : null;
+    return c.sheets.length || isWade(c) ? c : null;
+  }
+  const isWade = (c) => !!c?.book && /^wade\s+justice$/i.test(displayName(c.name).trim());
+  const archiveSheets = (c) => [...c.sheets, ...(c.wbc || [])];
+  const wbcTitle = "WBC · Wade Justice EDITION";
+  const specialCaption = (r,c) => r.series === "SPECIAL" ? wbcTitle + " ・ " + r.year : caption(c);
+
+  // A phase row is recorded only when a player actually appears. Rosters alone
+  // include unused call-ups and must never be used as the participant list.
+  function wbcSheet(w,e) {
+    const entrants = new Map(), clubs = {}, index = [], details = [];
+    const phases = e.phasePlayers || {};
+    const played = [...(phases.group || []), ...(phases.knockout || [])];
+    if (!played.length && e.type === WBC_NAME && !phases.qualifying &&
+        e.games?.length && e.games.every(g => ["group","knockout"].includes(g.phase)))
+      played.push(...(e.players || []));
+    for (const q of played) {
+      if (q.id == null || !q.key || !q.stats) continue;
+      const key = encode([q.key,q.id]);
+      if (!entrants.has(key)) entrants.set(key, {...q,stats:stat()});
+      const total = entrants.get(key).stats;
+      for (const k of Object.keys(total)) total[k] += q.stats[k] || 0;
+    }
+    for (const q of entrants.values()) {
+      const code = q.key, roster = e.nationalRosters?.[code] || [];
+      const p = roster.find(x => x.id === q.id);
+      // Do not sell an incomplete field or infer past OVA from a current player.
+      if (!Number.isFinite(p?.ova) || !/^[A-Z]{2}$/.test(code)) return null;
+      const country = nationName(code);
+      clubs[code] ??= {id:code,flag:code,country,team:country+"代表",
+        league:"WBC ・ "+e.year+"年 本戦",district:"",colors:["#06264a","#f4c060"]};
+      const amateur = !!(p.amateur || p.supplemental || String(q.id).startsWith("AM:"));
+      const photoId = typeof q.id === "number" ? q.id :
+        [...String(q.id)].reduce((n,ch)=>Math.imul(n,31)+ch.charCodeAt(0)|0,0);
+      const face = p.face ?? photoIndexForWorld(w,{...p,id:photoId,nationality:code});
+      index.push([q.id,p.ova,[code],displayName(q.name || p.name)]);
+      details.push({age:p.age,role:q.role || p.role,dual:!!(q.dual || p.dual),
+        pos:p.pos || (p.role === "P" ? "投手" : "野手"),nat:code,hand:p.hand,
+        bat:p.bat,pit:p.pit,stability:p.stability,recovery:p.recovery,amateur,
+        face,stats:[q.stats],honors:e.champion===code?["WBC優勝"]:[],
+        old:!p.bat && !p.pit});
+    }
+    return index.length ? {index,clubs,details} : null;
+  }
+  async function archiveWade(m,w,extra) {
+    let changed = false;
+    for (const c of Object.values(m.series)) {
+      if (!isWade(c) || c.world !== String(w.legacyWorldId || w.seed)) continue;
+      for (const e of w.intl?.events || []) {
+        if (![WBC_NAME,WBC_OLD].includes(e.type) || e.qualifyingFor ||
+            e.year < c.start || e.year > c.end || c.wbc?.some(h=>h.year===e.year)) continue;
+        const sheet = wbcSheet(w,e);
+        if (!sheet) continue;
+        const {index,clubs,details} = sheet, ref = "edition-" + uuid();
+        extra.push([ref,await zip({index,clubs})],[ref+"-data",await zip(details)]);
+        (c.wbc ??= []).push({year:e.year,ref,wbc:true});
+        changed = true;
+      }
+    }
+    return changed;
+  }
+  // Old segmented saves keep the complete tournament archive separately from books.
+  async function importWade(d,m,manifest) {
+    if (!manifest?.fixed?.intlEvents?.length || !Object.values(m.series).some(isWade)) return;
+    const w = parse(await dbRead(d,manifest.live.base[0]));
+    const stamp = manifest.prefix + ":" + manifest.fixed.intlEvents.length;
+    const matches = Object.values(m.series).filter(c=>isWade(c) &&
+      c.world===String(w.legacyWorldId || w.seed) && c.wbcScan !== stamp);
+    if (!matches.length) return;
+    w.intl = {events:[]};
+    for (const k of manifest.fixed.intlEvents) {
+      const raw = await dbRead(d,k);
+      if (raw?.includes(WBC_NAME) || raw?.includes(WBC_OLD)) w.intl.events.push(parse(raw));
+    }
+    const extra = [];
+    await archiveWade(m,w,extra);
+    for (const c of matches) c.wbcScan = stamp;
+    await commit(d,m,null,extra);
   }
   async function sync(d, w, book = null, books = [], manifest = null) {
     let m = await read(d),
@@ -393,6 +471,7 @@ const Editions = (() => {
         key = "c" + id,
         p = w.players[w.user],
         name = displayName(p.name);
+      const savedWbc = m.series[key]?.wbc;
       if (
         m.series[key]?.partial &&
         book &&
@@ -405,6 +484,7 @@ const Editions = (() => {
         world: String(w.legacyWorldId || w.seed),
         name,
         user: p.id,
+        ...(savedWbc ? {wbc:savedWbc} : {}),
         start,
         sheets: [],
       });
@@ -449,6 +529,7 @@ const Editions = (() => {
           changed = true;
         }
       }
+    if (w && await archiveWade(m,w,extra)) changed = true;
     if (manifest) {
       manifest.catalog = catalogState(w);
       extra.push([SAVE_MANIFEST, manifest]);
@@ -464,7 +545,7 @@ const Editions = (() => {
     await append("editions", new Blob([encode(m)]));
     await append("owned", new Blob([(await dbRead(d, OWN)) || "{}"]));
     let refs = new Set(
-      Object.values(m.series).flatMap((c) => c.sheets.map((h) => h.ref)),
+      Object.values(m.series).flatMap((c) => archiveSheets(c).map((h) => h.ref)),
     );
     for (let o of Object.values(await holdings(d))) refs.add(o.h.ref);
     for (let ref of refs)
@@ -504,8 +585,10 @@ const Editions = (() => {
         !r.teams.length ||
         !Number.isInteger(r.grade) ||
         !Number.isFinite(r.ova) ||
-        (r.grade === 4 ? r.id !== c.user : r.grade < rank(r.ova) || r.grade > 3) ||
-        !["LIVE", "LEGACY"].includes(r.series) ||
+        (r.grade === 4 ? r.id !== c.user : r.grade === 5 ? r.series !== "SPECIAL" : r.grade < rank(r.ova) || r.grade > 3) ||
+        !["LIVE", "LEGACY", "SPECIAL"].includes(r.series) ||
+        (r.series === "SPECIAL" && (!isWade(c) || !r.h.wbc ||
+          !c.wbc?.some(h => h.year === r.year && h.ref === r.h.ref))) ||
         k !== variantKey(baseKey(c, r), rank(r.ova), r.grade) ||
         !a.parts.has(r.h.ref + "-data")
       )
@@ -518,9 +601,14 @@ const Editions = (() => {
       m.albums.some((x) => x.keys.some((k) => !Object.hasOwn(a.owned, k)))
     )
       throw Error("所持枚数・ファイルが不正です");
+    // Never replay purchases over a divergent or more recent wallet.
+    let advance =
+      !local.rev ||
+      (m.ledger.length > local.ledger.length &&
+        local.ledger.every((e, i) => m.ledger[i].id === e.id));
     for (let [key, c] of Object.entries(m.series)) {
       if (key !== "c" + c.id || c.key !== key) throw Error("シリーズID不正");
-      for (let h of c.sheets) {
+      for (let h of archiveSheets(c)) {
         if (!/^edition-[a-f0-9-]{36}$/.test(h.ref)) throw Error("カードID不正");
         for (let k of [h.ref, h.ref + "-data"]) {
           let part = a.parts.get(k);
@@ -535,6 +623,11 @@ const Editions = (() => {
         (!prev.book && c.sheets.length >= prev.sheets.length)
       )
         merged[key] = c;
+      if (prev && (prev.wbc || c.wbc)) {
+        const sources = advance ? [prev,c] : [c,prev];
+        const combined = new Map(sources.flatMap(x=>x.wbc || []).map(h=>[h.year,h]));
+        merged[key] = {...merged[key],wbc:[...combined.values()]};
+      }
     }
     for (let [k, part] of a.parts)
       if (
@@ -543,11 +636,6 @@ const Editions = (() => {
         !(await dbRead(d, k))
       )
         extra.push([k, part]);
-    // Never replay purchases over a divergent or more recent wallet.
-    let advance =
-      !local.rev ||
-      (m.ledger.length > local.ledger.length &&
-        local.ledger.every((e, i) => m.ledger[i].id === e.id));
     let next = { ...(advance ? m : local) };
     next.series = merged;
     next.rev = uuid();
@@ -559,22 +647,24 @@ const Editions = (() => {
   // Count the possible finishes without allocating a copy of every card.
   function variantCounts(bins) {
     let eligible = 0;
-    return bins.map((b, i) => i === 4 ? b.length : (eligible += b.length));
+    return bins.map((b, i) => i >= 4 ? b.length : (eligible += b.length));
   }
   function probabilities(bins) {
     const counts = variantCounts(bins);
     const lr = counts[4] ? rates[4] : 0;
-    const sum = bandWeights.reduce((n, _, i) => n + (counts[i] ? rates[i] : 0), 0);
-    return rates.map((v, i) =>
-      i === 4 ? lr : counts[i] ? (v * (100 - lr)) / sum : 0,
+    const special = counts[5] ? .5 : 0;
+    const weights = [rates[0] - special, ...rates.slice(1,4)];
+    const sum = weights.reduce((n, w, i) => n + (counts[i] ? w : 0), 0);
+    return counts.map((count, i) =>
+      i === 5 ? special : i === 4 ? lr : count ? (weights[i] * (100 - lr - special)) / sum : 0,
     );
   }
   function draw(bins, odds, random = Math.random) {
     let x = random() * 100;
-    for (const grade of [4, 3, 2, 1, 0]) {
+    for (const grade of [5, 4, 3, 2, 1, 0]) {
       if (!odds[grade] || (x -= odds[grade]) >= 0) continue;
       let band = grade;
-      if (grade !== 4) {
+      if (grade < 4) {
         const weights = bandWeights[grade];
         const total = weights.reduce((sum, w, i) => sum + (bins[i].length ? w : 0), 0);
         let roll = random() * total;
@@ -587,7 +677,7 @@ const Editions = (() => {
       const choices = bins[band];
       const row = choices[Math.floor(random() * choices.length)];
       // Never mutate the shared pool when rolling a different finish.
-      return { ...row, grade, key: variantKey(row.key, band, grade) };
+      return { ...row, grade, key: variantKey(row.key, rank(row.ova), grade) };
     }
     throw Error("排出対象がありません");
   }
@@ -612,9 +702,9 @@ const Editions = (() => {
         if (series === "LIVE" && !alive.has(id)) return;
         let self = id === c.user,
           teams = ids.map((n) => page.clubs[n]);
-        for (let lr of self ? [false, true] : [false])
+        for (const grade of [rank(ova), ...(self ? [4] : []), ...(series === "SPECIAL" ? [5] : [])])
           all.push({
-            key: compact ? null : cardKey(c, h, id, series, lr),
+            key: compact ? null : variantKey(cardKey(c,h,id,series,grade===4),rank(ova),grade),
             id,
             name,
             ova,
@@ -622,7 +712,7 @@ const Editions = (() => {
             self,
             i,
             h,
-            grade: lr ? 4 : rank(ova),
+            grade,
             year: h.year,
             series,
             career: c.key,
@@ -678,7 +768,7 @@ const Editions = (() => {
         o = owned[k] = {
           ...r,
           ...Object.fromEntries(
-            ["age", "pos", "role", "dual", "face", "years"].map((a) => [
+            ["age", "pos", "role", "dual", "face", "years", "amateur"].map((a) => [
               a,
               q[a],
             ]),
@@ -711,7 +801,7 @@ const Editions = (() => {
         ? `LEGACY SERIES | ${displayName(c.name)}編・${c.start}-${c.end}`
         : `${displayName(c.name)} ｜ 現役 · ${c.start}–`,
     packLabel = (series, c, target) =>
-      (series === "LEGACY" ? caption(c) : "LIVE ・ " + displayName(c.name)) +
+      (series === "SPECIAL" ? wbcTitle : series === "LEGACY" ? caption(c) : "LIVE ・ " + displayName(c.name)) +
       " ・ " + (target || "ワールド"),
     color = (x) => (/^#[0-9a-f]{6}$/i.test(x) ? x : "#275975"),
     style = (t) =>
@@ -816,7 +906,7 @@ const Editions = (() => {
       return;
     let t = audioCtx.currentTime;
     [0, 4, 7, 12, 16, 19, 24, 28]
-      .slice(0, [1, 2, 4, 6, 8][g])
+      .slice(0, [1, 2, 4, 6, 8, 9][g])
       .forEach((n, i) => {
         let o = audioCtx.createOscillator(),
           a = audioCtx.createGain(),
@@ -1425,6 +1515,9 @@ ${Array.from({ length: 9 }, (_, i) => `<path d="M${6 + i * 2} ${95 + i * 11}Q${5
     };
   }
 
+  function insignia(t) {
+    return dlEventLogo("WBC","mark") + `<span class="ed-flag" role="img" aria-label="${esc(t.country)}">${flagCode(t.flag)}</span>`;
+  }
   function front(r, c, full = false) {
     let t = r.teams.at(-1),
       s = r.s,
@@ -1451,10 +1544,10 @@ ${Array.from({ length: 9 }, (_, i) => `<path d="M${6 + i * 2} ${95 + i * 11}Q${5
 ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
  <div class="ed-photo">${Number.isInteger(r.face) ? sprite("faces", r.face, dlArtPath(r.face), full) : ""}</div>
  <div class="ed-top"><b>THE LEGACY <i>◆</i> ${esc(r.series)}</b><strong>${grades[r.grade]}</strong></div>
- <div class="ed-year">${+r.year}　${r.years ? +r.years + "年目" : "年次不明"}</div>
+ <div class="ed-year">${+r.year}　${r.series === "SPECIAL" ? "WBC" : r.years ? +r.years + "年目" : "年次不明"}</div>
  <div class="ed-ova"><small>OVA</small>${+r.ova}</div>
- <div class="ed-relief"></div><div class="ed-base"><div class="ed-club">${logos.has(t.logo) ? sprite("logos", logos.get(t.logo), t.logo, full) : emblem(t)}</div>
- <div class="ed-pos">${esc(r.pos)}　·　${r.h.winter ? "WINTER" : r.level == null && !s.pa && !s.pg ? "階級未記録" : tierName(r.lv)}</div>
+ <div class="ed-relief"></div><div class="ed-base"><div class="ed-club">${r.series === "SPECIAL" ? insignia(t) : logos.has(t.logo) ? sprite("logos", logos.get(t.logo), t.logo, full) : emblem(t)}</div>
+ <div class="ed-pos">${esc(r.pos)}　·　${r.series === "SPECIAL" ? (r.amateur ? "アマチュア" : "代表") : r.h.winter ? "WINTER" : r.level == null && !s.pa && !s.pg ? "階級未記録" : tierName(r.lv)}</div>
  <strong style="font-size:${sizeOf(displayName(r.name), 8.6)}cqw">${esc(displayName(r.name))}</strong>
  <div class="ed-team">${esc(t.team)}<br>${esc(t.league)}</div>
  <div class="ed-stats">${stats.map(([n, v]) => `<div><small>${n}</small>${esc(v)}</div>`).join("")}</div>
@@ -1469,8 +1562,8 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       names.forEach((n, i) => {
         if (Number.isFinite(vals[i])) skills.push([n, Math.round(vals[i])]);
       });
-    if (r.dual || r.role === "B") add(BATLAB, q.bat);
-    if (r.dual || r.role === "P")
+    if ((r.dual || r.role === "B") && q.bat) add(BATLAB, q.bat);
+    if ((r.dual || r.role === "P") && q.pit)
       add(PITLAB, [
         ...q.pit.slice(0, 3),
         q.breaking ?? q.pit[3],
@@ -1479,7 +1572,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       ]);
     const peak = [...skills].sort((a, b) => b[1] - a[1])[0];
     if (q.recovery != null) skills.push(["回復力", Math.round(q.recovery)]);
-    const bio = `${t.team}でシーズンを終えた${displayName(r.name)}。${peak ? peak[0] + "は" + peak[1] + "。" : ""}${s.pg ? s.pg + "登板で" + s.pk + "奪三振。" : ""}${s.pa ? s.pa + "打席で" + s.h + "安打。" : ""}`;
+    const bio = `${t.team}${r.series === "SPECIAL" ? "としてWBC本戦に出場した" : "でシーズンを終えた"}${displayName(r.name)}。${peak ? peak[0] + "は" + peak[1] + "。" : ""}${s.pg ? s.pg + "登板で" + s.pk + "奪三振。" : ""}${s.pa ? s.pa + "打席で" + s.h + "安打。" : ""}`;
     const grid = (items) =>
       '<div class="ed-chart">' +
       items.map(([n, v]) => `<span>${esc(n)}<b>${esc(v)}</b></span>`).join("") +
@@ -1521,7 +1614,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           );
       }
     }
-    q.stats.forEach((st, i) => line(r.h.winter ? "冬季" : tierName(i), st));
+    q.stats.forEach((st, i) => line(r.series === "SPECIAL" ? "WBC本戦" : r.h.winter ? "冬季" : tierName(i), st));
     if (q.post) line("冬季プレーオフ", q.post);
     notes("受賞歴", q.honors.length ? q.honors : ["記録なし"]);
     notes(
@@ -1534,15 +1627,15 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       ),
     );
     if (q.old)
-      notes("記録について", ["旧記録から復元。能力値は当時の保存精度で集計。"]);
+      notes("記録について", [r.series === "SPECIAL" ? "大会時のOVAと本戦成績を収録。個別能力は未記録です。" : "旧記録から復元。能力値は当時の保存精度で集計。"]);
     page = Math.min(page, panels.length - 1);
     let [heading, content] = panels[page];
     return {
       card: `<div class="ed-card ed-back g${r.grade}" ${style(t)}>${tooling}<article class="ed-print">
  <div class="ed-backhead"><small>THE LEGACY / ${esc(r.series)} · ${+r.year}</small><strong style="font-size:${sizeOf(displayName(r.name), 7, 64)}cqw">${esc(displayName(r.name))}</strong><div>${esc(q.nat ? nationName(q.nat) : "国籍未記録")}　${+q.age}歳　${esc(r.pos)}　${esc(q.hand || "")}</div><b>OVA ${+r.ova}</b></div>
- <div class="ed-history">${esc(t.team)}<br>${esc(t.league)}</div>
+ <div class="ed-history">${r.series === "SPECIAL" ? `<div class="ed-back-emblem">${insignia(t)}</div>` : ""}${esc(t.team)}<br>${esc(t.league)}</div>
  <section><h4 style="font-size:${sizeOf(heading, 4, 78)}cqw">${esc(heading)}</h4>${content}</section>
- <div class="ed-backfoot"><div>${esc(caption(c))}</div><small>${grades[r.grade]}　·　#${serial(r)}</small></div></article></div>`,
+ <div class="ed-backfoot"><div>${esc(specialCaption(r,c))}</div><small>${grades[r.grade]}　·　#${serial(r)}</small></div></article></div>`,
       navigation: `<div class="ed-row ed-pages">${btn("sheet", "‹ 前へ", page - 1, !page)}<span>${page + 1} / ${panels.length}</span>${btn("sheet", "次へ ›", page + 1, page === panels.length - 1)}</div>`,
     };
   }
@@ -1564,7 +1657,10 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
     let legacy = series === "LEGACY",
       icon = "◆",
       colors = legacy ? ["#562138", "#f3c47b"] : ["#08435b", "#6ef3df"];
-    if (t && k) {
+    if (series === "SPECIAL") {
+      colors = ["#073766","#f2ba50"];
+      icon = dlEventLogo("WBC","mark");
+    } else if (t && k) {
       colors = t.winter
         ? [DLW_DEFS[t.div].color, "#eddbb0"]
         : leagueBrand(t.l).slice(3, 5);
@@ -1578,13 +1674,13 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
     }
     film();
     let seal = `<div class="ed-seal"></div>`;
-    return `<div class="ed-wrap ${legacy ? "ed-legacy" : ""}" ${style({ colors })}>
+    return `<div class="ed-wrap ${series === "SPECIAL" ? "ed-special" : legacy ? "ed-legacy" : ""}" ${style({ colors })}>
     <div class="ed-pile" aria-hidden="true">${Array.from({ length: 5 }, (_, i) => `<i style="--i:${i - 2}">${ball}</i>`).join("")}</div>
     <div class="ed-pouch">
     <div class="ed-stripe"></div>
     <div class="ed-word">THE<br><b>LEGACY</b></div>
     <div class="ed-orbit"><div class="ed-disc">${icon === "◆" ? ball : icon}</div></div>
-    <div class="ed-stamp"><strong>${series}</strong><span>BASEBALL　 SERIES</span></div>
+    <div class="ed-stamp"><strong>${series === "SPECIAL" ? "WBC" : series}</strong><span>${series === "SPECIAL" ? "WADE JUSTICE" : "BASEBALL　 SERIES"}</span></div>
     <b class="ed-pick" style="font-size:${sizeOf(name, 5, 79)}cqw">${esc(name)}</b>
     <div class="ed-first">5 CARDS　✧　FIRST EDITION</div>
     ${seal}</div>
@@ -1633,6 +1729,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         w?.careerEnded ? books.find((b) => b.id === legacyId(w)) : null,
         books,
       );
+      if (saved) await importWade(d,m,manifest);
       // Migrate old saves once, only if the active save has not changed.
       if (!world && w && manifest?.format === 3) {
         let tx = d.transaction("save", "readwrite"),
@@ -1683,7 +1780,9 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         info = null,
         savedScroll = 0;
       let catalogs = Object.values(m.series).filter((c) => c.book),
-        current = () => m.series[series === "LIVE" ? live : book],
+        wades = catalogs.filter(isWade).sort((a,b)=>(b.wbc?.length||0)-(a.wbc?.length||0)),
+        specialId = wades[0]?.key,
+        current = () => m.series[series === "LIVE" ? live : series === "SPECIAL" ? specialId : book],
         file = () => m.albums[album],
         tabs = ["ショップ", "所持カード", "ファイル", "収集率", "履歴"],
         careerList = catalogs.map((c) => [c.key, caption(c)]);
@@ -1693,7 +1792,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           key = series + (c?.key || "");
         if (source === key) return;
         pages = [];
-        let sources = c?.sheets || [];
+        let sources = (series === "SPECIAL" ? c?.wbc : c?.sheets) || [];
         if (series === "LIVE" && c) {
           let past = Object.values(m.series)
             .filter((x) => x.world === c.world && x.key !== c.key && !x.partial)
@@ -1707,7 +1806,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         }
         let selectedSheets = sources.filter(
           (h) =>
-            series === "LEGACY" ||
+            series !== "LIVE" ||
             h.year < state.year ||
             (h.year === state.year &&
               (h.winter ? state.winterClosed : state.seasonClosed)),
@@ -1732,8 +1831,12 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       }
       function switcher() {
         return (
-          `<div class="ed-row">${["LIVE", "LEGACY"].map((a) => btn("series", a + " SERIES", a, false, series === a ? "on" : "")).join("")}</div>` +
-          (series === "LIVE"
+          `<div class="ed-row ed-series">${["LIVE", "LEGACY", "SPECIAL"].map((a) => btn("series", a + " SERIES", a, false, series === a ? "on" : "")).join("")}</div>` +
+          (series === "SPECIAL"
+            ? `<div class="ed-world-title">${dlEventLogo("WBC","mark")}<div><small>WORLD BASEBALL CHAMPIONSHIP</small><b>Wade Justice EDITION</b></div></div>
+            ${wades.length>1 ? select("wade",wades.map(c=>[c.key,caption(c)]),specialId) : ""}
+            <p>${rows.length ? "本戦出場選手 ・ "+current().wbc.map(h=>h.year).sort().join(" / ")+"年" : !current() ? "Wade Justiceのレガシーが必要です。" : "このセーブには出場選手とOVAを確認できるWBC本戦記録がありません。"}</p>`
+            : series === "LIVE"
             ? `<p>${live ? esc(displayName(state.name)) + " ｜ 現役選手の確定年度" : "進行中のキャリアがありません"}</p>`
             : careerList.length
               ? select("book", careerList, book)
@@ -1783,11 +1886,11 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           label = val || (kind ? "対象なし" : "WORLD");
         return (
           switcher() +
-          `<div class="ed-row">${select("kind", pair(pick.map((p, i) => p + " · " + prices[i] + " C")), kind)}</div>${controls}
+          `<div class="ed-row">${select("kind", pair(pick.slice(0,series==="SPECIAL" ? 2 : pick.length).map((p, i) => p + " · " + prices[i] + " C")), kind)}</div>${controls}
   <section class="ed-store">${wrapper(series, label, team, kind)}<div><small>5 CARDS / PACK</small><h2>${cost} C</h2>
   ${btn("buy", "1パック購入", 1, !size || m.balance < cost, "on")}${btn("buy", "10パック・" + fmt(cost * 10) + " C", 10, !size || m.balance < cost)}
   <p>${size ? fmt(size) + "種類 ・ " + fmt(new Set(bins.flat().map((r) => r.id)).size) + "人" : "対象の確定年度なし"}</p></div></section>
-  <div class="ed-odds">${counts.map((count, i) => `<span>${grades[i]}<b>${+odds[i].toFixed(4)}%</b>${fmt(count)}種</span>`).join("")}</div>`
+  <div class="ed-odds" style="grid-template-columns:repeat(${series==="SPECIAL"?6:5},1fr)">${counts.slice(0,series==="SPECIAL"?6:5).map((count, i) => `<span>${grades[i]}<b>${+odds[i].toFixed(4)}%</b>${fmt(count)}種</span>`).join("")}</div>`
         );
       }
       function tile(r, tag = "") {
@@ -1848,7 +1951,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         chime(grade);
         highlightTimer = setTimeout(() => {
           if (box.open) box.querySelector("[data-act=highlight]")?.click();
-        }, reduceMotion() ? 1100 : [0, 0, 1700, 1950, 2300][grade]);
+        }, reduceMotion() ? 1100 : [0, 0, 1700, 1950, 2300, 2250][grade]);
       }
       function opening() {
         let a = m.pending.cards,
@@ -1885,7 +1988,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           );
         let r = owned[reveal];
         let spot = r
-          ? `<div class="ed-spot g${r.grade}">${front(r, m.series[r.career], true)}<div class="ed-crown">${["NORMAL", "RARE", "SUPER RARE", "ULTRA RARE", "LEGEND RARE"][r.grade]}</div></div>`
+          ? `<div class="ed-spot g${r.grade}">${front(r, m.series[r.career], true)}<div class="ed-crown">${["NORMAL", "RARE", "SUPER RARE", "ULTRA RARE", "LEGEND RARE", "WBC RARE"][r.grade]}</div></div>`
           : "";
         if (highlights.length) return id + bar + spot;
         return (
@@ -2168,12 +2271,12 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           map.set(k, a);
         }
         for (const r of rows) {
-          const base = r.key ?? baseKey(m.series[r.career], r);
-          const last = r.grade === 4 ? 4 : 3;
+          const base = baseKey(m.series[r.career], r);
+          const last = Math.max(r.grade,3);
           const count = last - r.grade + 1;
           let hits = 0;
           for (let grade = r.grade; grade <= last; grade++) {
-            const key = variantKey(base, r.grade, grade);
+            const key = variantKey(base, rank(r.ova), grade);
             const hit = Object.hasOwn(owned, key);
             if (hit) {
               available.add(key);
@@ -2249,7 +2352,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           : "")
       : ""
   }
-  <p>${esc(caption(c))} ｜ 所持 ${r.count}枚</p>`;
+  <p>${esc(specialCaption(r,c))} ｜ 所持 ${r.count}枚</p>`;
       }
       function render() {
         let body = detail
@@ -2339,6 +2442,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         }
         run(async () => {
           page = 0;
+          if (k === "wade") { specialId = v; kind = 0; await load(); }
           if (k === "book") {
             book = v;
             kind = 0;
