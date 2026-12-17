@@ -1505,12 +1505,14 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       notes("記録について", ["旧記録から復元。能力値は当時の保存精度で集計。"]);
     page = Math.min(page, panels.length - 1);
     let [heading, content] = panels[page];
-    return `<div class="ed-card ed-back g${r.grade}" ${style(t)}>${tooling}<article class="ed-print">
- <div class="ed-backhead"><small>THE LEGACY　/　${esc(r.series)}　·　${+r.year}</small><strong style="font-size:${sizeOf(displayName(r.name), 7, 64)}cqw">${esc(displayName(r.name))}</strong><div>${esc(q.nat ? nationName(q.nat) : "国籍未記録")}　${+q.age}歳　${esc(r.pos)}　${esc(q.hand || "")}</div><b>OVA ${+r.ova}</b></div>
+    return {
+      card: `<div class="ed-card ed-back g${r.grade}" ${style(t)}>${tooling}<article class="ed-print">
+ <div class="ed-backhead"><small>THE LEGACY / ${esc(r.series)} · ${+r.year}</small><strong style="font-size:${sizeOf(displayName(r.name), 7, 64)}cqw">${esc(displayName(r.name))}</strong><div>${esc(q.nat ? nationName(q.nat) : "国籍未記録")}　${+q.age}歳　${esc(r.pos)}　${esc(q.hand || "")}</div><b>OVA ${+r.ova}</b></div>
  <div class="ed-history">${esc(t.team)}<br>${esc(t.league)}</div>
  <section><h4 style="font-size:${sizeOf(heading, 4, 78)}cqw">${esc(heading)}</h4>${content}</section>
- <div class="ed-backfoot"><div>${esc(caption(c))}</div><small>${grades[r.grade]}　·　#${serial(r)}</small></div></article></div>
- <div class="ed-row ed-pages">${btn("sheet", "‹ 前へ", page - 1, !page)}<span>${page + 1} / ${panels.length}</span>${btn("sheet", "次へ ›", page + 1, page === panels.length - 1)}</div>`;
+ <div class="ed-backfoot"><div>${esc(caption(c))}</div><small>${grades[r.grade]}　·　#${serial(r)}</small></div></article></div>`,
+      navigation: `<div class="ed-row ed-pages">${btn("sheet", "‹ 前へ", page - 1, !page)}<span>${page + 1} / ${panels.length}</span>${btn("sheet", "次へ ›", page + 1, page === panels.length - 1)}</div>`,
+    };
   }
   function sizeOf(name, max, w = 81) {
     let units = 0;
@@ -1933,8 +1935,10 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           c = m.series[r.career],
           a = file(),
           has = a?.keys.includes(r.key);
+        const reverseSide = back ? reverse(r, info, c, sheetPage) : null;
         return `<div class="ed-row">${btn("back", "‹ 戻る")}${btn("reverse", back ? "表面" : "裏面")}${btn("zoom", large ? "縮小" : "拡大")}${btn("fav", r.fav ? "★" : "☆")}</div>
-  <div class="ed-space"><div class="ed-view ${large ? "ed-large" : ""}">${back ? reverse(r, info, c, sheetPage) : front(r, c, true)}</div></div>
+  <div class="ed-space"><div class="ed-view ${large ? "ed-large" : ""}">${reverseSide?.card ?? front(r, c, true)}</div></div>
+  ${reverseSide?.navigation ?? ""}
   <div class="ed-row">${btn("player", "この選手の年度別", "", !!m.pending && shown.size < m.pending.cards.length)}${btn("new", "＋ ファイル作成")}</div>
   ${
     a

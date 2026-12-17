@@ -1323,6 +1323,18 @@ body:has(#editions[open]) {
 }
 .ed-backhead {
   top: 5cqw;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: max(5px, 2cqw);
+}
+.ed-backhead > small {
+  font-size: 3.3cqw;
+  white-space: nowrap;
+}
+.ed-backhead > strong,
+.ed-backhead > div {
+  grid-column: 1 / -1;
 }
 .ed-backhead > strong {
   display: block;
@@ -1332,9 +1344,7 @@ body:has(#editions[open]) {
   color: var(--glow);
 }
 .ed-backhead > b {
-  position: absolute;
-  right: 0;
-  top: 0.1cqw;
+  grid-area: 1 / 2;
   font: italic 700 4cqw Georgia;
   color: var(--glow);
 }
@@ -1391,9 +1401,12 @@ body:has(#editions[open]) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+#editions .ed-detail .ed-space {
+  overflow: clip;
+  overflow-clip-margin: 3px;
+}
 #editions .ed-pages {
-  position: sticky;
-  left: 0;
+  text-align: center;
 }
 
 .ed-sticky {
