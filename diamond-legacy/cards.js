@@ -1626,6 +1626,10 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         query = "",
         sort = 0,
         album = 0,
+        reading = false,
+        leaf = 0,
+        shelfScroll = 0,
+        readerAlbum = 0,
         detail = null,
         sheetPage = 0,
         back = false,
@@ -1891,24 +1895,171 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
     .join("")}</div></details>
   ${select("sort", pair(sorters), sort)}${paginate(result, 18, (r) => tile(r, r.last > m.seq - 5 ? "直近" : ""))}`;
       }
+      const leather = ["#713043", "#205055", "#254773", "#795335", "#49416d", "#355636"];
+      const volume = (i) => String(i + 1).padStart(2, "0");
+      const lastLeaf = () => Math.max(0, Math.ceil(file().keys.length / 9) - 1);
+      function spine(a, i) {
+        const r = owned[a.cover] || owned[a.keys[0]];
+        return `<button class="ed-spine" data-act="read" data-v="${i}" style="--hide:${leather[i % leather.length]}" aria-label="${esc(a.name)}　${a.keys.length}枚">
+          <small>VOL. ${volume(i)}</small>
+          <span class="ed-spine-art">${r ? front(r, m.series[r.career]) : "◆"}</span>
+          <strong>${esc(a.name)}</strong><span>${a.keys.length}枚</span>
+        </button>`;
+      }
+      function pockets() {
+        const a = file();
+        return Array.from({length: 9}, (_, n) => {
+          const i = leaf * 9 + n, r = owned[a.keys[i]];
+          return `<div class="ed-pocket" data-slot="${i}">${r ?
+            `<button class="ed-plain" data-act="detail" data-v="${esc(r.key)}" aria-label="${esc(r.name)} ${r.year}年">${front(r, m.series[r.career])}</button>`
+            : `<span>${String(i + 1).padStart(2, "0")}</span>`}</div>`;
+        }).join("");
+      }
+      function navigation() {
+        return btn("leaf", "‹ 前へ", -1, !leaf) +
+          `<span aria-live="polite">${leaf + 1} / ${lastLeaf() + 1}</span>` +
+          btn("leaf", "次へ ›", 1, leaf === lastLeaf());
+      }
       function albums() {
-        let a = file(),
-          cover = owned[a?.cover];
-        return (
-          btn("new", "＋ 新しいファイル") +
-          (a
-            ? select("album", pair(m.albums.map((x) => x.name)), album) +
-              `<div class="ed-cover">${cover ? btn("detail", front(cover, m.series[cover.career]), cover.key, false, "ed-plain") : ""}<div><small>THE LEGACY　/　VOL. ${album + 1}</small><h2>${esc(a.name)}</h2>${a.keys.length} 枚　${btn("rename", "改名")}</div></div>
-  <p>所持カードの詳細画面から収納・移動できます。</p>` +
-              paginate(
-                a.keys,
-                9,
-                (k, i) =>
-                  `<div>${tile(owned[k])}<div class="ed-row">${btn("left", "‹", i, !i)}${btn("right", "›", i, i === a.keys.length - 1)}</div></div>`,
-                "ed-grid ed-sleeve",
-              )
-            : "")
-        );
+        if (!reading) {
+          const shelves = [];
+          for (let i = 0; i < m.albums.length; i += 5)
+            shelves.push(`<div class="ed-shelf">${m.albums.slice(i, i + 5).map((a, n) => spine(a, i + n)).join("")}</div>`);
+          return `<div class="ed-library"><div><small>THE LEGACY</small><h2>カードファイル</h2></div>${btn("new", "＋ ファイル作成")}</div>
+            <div class="ed-case">${shelves.join("") || '<div class="ed-shelf"><p>最初のファイルを作成して、<br>所持カードからお気に入りを収納しましょう。</p></div>'}</div>`;
+        }
+        const a = file();
+        leaf = Math.min(leaf, lastLeaf());
+        return `<div class="ed-bookbar">${btn("shelf", "‹ 本棚")}<div><small>VOL. ${volume(album)}　/　${a.keys.length}枚</small><strong>${esc(a.name)}</strong></div>${btn("rename", "改名")}</div>
+          <div class="ed-desk"><div class="ed-binder" style="--hide:${leather[album % leather.length]}">
+            <div class="ed-leaf">${pockets()}</div><div class="ed-rings"><i></i><i></i><i></i></div>
+          </div></div>
+          <div class="ed-pager">${navigation()}</div>
+          <div class="ed-tip">${a.keys.length ? "左右にスワイプでページ移動 · 長押しで並べ替え" : "所持カードの詳細から「収納」で追加できます"}</div>`;
+      }
+      function turnLeaf(delta) {
+        const sheet = box.querySelector(".ed-leaf");
+        if (!sheet || leaf + delta < 0 || leaf + delta > lastLeaf()) return;
+        leaf += delta;
+        const parent = sheet.parentElement;
+        parent.querySelectorAll(".ed-turning, .ed-under").forEach((x) => x.remove());
+        const next = sheet.cloneNode(false);
+        next.innerHTML = pockets();
+        sheet.replaceWith(next);
+        box.querySelector(".ed-pager").innerHTML = navigation();
+        if (reduceMotion()) return;
+        const moving = delta > 0 ? sheet : next;
+        if (delta > 0) {
+          moving.className = "ed-turning";
+          moving.inert = true;
+        }
+        if (delta < 0) {
+          parent.append(sheet);
+          sheet.className = "ed-under";
+          sheet.inert = true;
+        }
+        parent.append(moving);
+        moving.animate([
+          {transform: "rotateY(0deg)", filter: "brightness(1)"},
+          {transform: "rotateY(-46deg)", filter: "brightness(1.18)", offset: .55},
+          {transform: "rotateY(-91deg)", filter: "brightness(.55)"}
+        ], {duration: 350, easing: "ease-in-out", direction: delta > 0 ? "normal" : "reverse"}).onfinish = () => {
+          sheet.remove();
+        };
+      }
+      function reorder(from, to) {
+        const a = file();
+        to = Math.min(to, a.keys.length - 1);
+        if (from === to || to < 0 || !a.keys[from]) return;
+        run(async () => {
+          a.keys.splice(to, 0, a.keys.splice(from, 1)[0]);
+          leaf = Math.floor(to / 9);
+          await commit(d, m, null);
+        });
+      }
+      function bindReader() {
+        const desk = box.querySelector(".ed-desk");
+        if (!desk) return;
+        let hold, edge, g;
+        function track() {
+          const {x, y, ghost} = g;
+          ghost.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-55%) rotate(4deg)`;
+          const rect = desk.querySelector(".ed-binder").getBoundingClientRect();
+          const dir = y < rect.top || y > rect.bottom ? 0 :
+            x < rect.left + 18 && leaf > 0 ? -1 : x > rect.right - 18 && leaf < lastLeaf() ? 1 : 0;
+          if (dir !== g.dir) {
+            clearTimeout(edge);
+            g.dir = dir;
+            if (dir) edge = setTimeout(() => {
+              if (!desk.isConnected) return;
+              turnLeaf(dir);
+              g.dir = 0;
+              track();
+            }, 660);
+          }
+          desk.querySelector(".ed-target")?.classList.remove("ed-target");
+          const slot = document.elementFromPoint(x, y)?.closest(".ed-pocket");
+          g.to = slot && desk.contains(slot) ? +slot.dataset.slot : null;
+          if (g.to !== null) slot.classList.add("ed-target");
+          desk.querySelector(`[data-slot="${g.from}"]`)?.classList.add("ed-source");
+        }
+        function lift() {
+          if (!g?.button || !desk.isConnected) return;
+          const rect = g.button.getBoundingClientRect();
+          g.ghost = g.button.firstElementChild.cloneNode(true);
+          g.ghost.classList.add("ed-ghost");
+          g.ghost.style.width = rect.width + "px";
+          box.append(g.ghost);
+          track();
+        }
+        desk.onpointerdown = (e) => {
+          if (locked || g || !e.isPrimary || e.button !== 0) return;
+          const button = e.target.closest("button");
+          g = {id:e.pointerId, x:e.clientX, y:e.clientY, startX:e.clientX, startY:e.clientY,
+            mouse:e.pointerType === "mouse", button, from:+button?.parentElement.dataset.slot};
+          desk.setPointerCapture(e.pointerId);
+          if (button && !g.mouse) hold = setTimeout(lift, 310);
+        };
+        desk.onpointermove = (e) => {
+          if (g?.id !== e.pointerId) return;
+          g.x = e.clientX;
+          g.y = e.clientY;
+          if (g.ghost) return track();
+          if (Math.hypot(g.x - g.startX, g.y - g.startY) > 8) {
+            clearTimeout(hold);
+            g.moved = true;
+            if (g.mouse && g.button) lift();
+          }
+        };
+        function release(e) {
+          if (g?.id !== e.pointerId) return;
+          clearTimeout(hold);
+          clearTimeout(edge);
+          const old = g;
+          g = null;
+          old.ghost?.remove();
+          desk.querySelector(".ed-target")?.classList.remove("ed-target");
+          desk.querySelector(".ed-source")?.classList.remove("ed-source");
+          if (e.type !== "pointerup" || !desk.isConnected) return;
+          if (old.ghost) {
+            if (old.to !== null) reorder(old.from, old.to);
+            return;
+          }
+          const dx = e.clientX - old.startX, dy = e.clientY - old.startY;
+          if (Math.abs(dx) > Math.max(34, Math.abs(dy))) turnLeaf(dx < 0 ? 1 : -1);
+          else if (!old.moved) old.button?.click();
+        }
+        desk.onpointerup = desk.onpointercancel = desk.onlostpointercapture = release;
+        desk.oncontextmenu = (e) => e.preventDefault();
+        desk.ondragstart = (e) => e.preventDefault();
+        desk.onkeydown = (e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          const dir = e.key === "ArrowRight" ? 1 : -1;
+          const slot = e.target.closest(".ed-pocket");
+          if (e.altKey && slot) reorder(+slot.dataset.slot, +slot.dataset.slot + dir);
+          else turnLeaf(dir);
+        };
       }
       function progress() {
         let map = new Map(),
@@ -2022,9 +2173,11 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
                           `<p>${new Date(e.date).toLocaleDateString("ja-JP")}　${esc(e.label)}　<b>${e.amount > 0 ? "+" : ""}${fmt(e.amount)} C</b></p>`,
                         "ed-list",
                       );
-        box.innerHTML = `<div class="ed-shell ${detail ? "ed-detail" : tab === "開封" && !unsealed ? "ed-sealed" : ""}"><header><div class="ed-logo"></div><span>◉ ${fmt(m.balance)} C</span>${btn("close", "閉じる")}</header>
-  ${detail || tab === "開封" ? "" : `<div class="ed-row ed-tabs">${tabs.map((t) => btn("tab", t, t, false, tab === t ? "on" : "")).join("")}</div>`}
+        const reader = !detail && tab === tabs[2] && reading;
+        box.innerHTML = `<div class="ed-shell ${reader ? "ed-reading" : detail ? "ed-detail" : tab === "開封" && !unsealed ? "ed-sealed" : ""}"><header><div class="ed-logo"></div><span>◉ ${fmt(m.balance)} C</span>${btn("close", "閉じる")}</header>
+  ${reader || detail || tab === "開封" ? "" : `<div class="ed-row ed-tabs">${tabs.map((t) => btn("tab", t, t, false, tab === t ? "on" : "")).join("")}</div>`}
   ${body}</div>`;
+        if (reader) bindReader();
         const logo = document.querySelector(".brandCompact > .headerWordmark");
         box.querySelector(".ed-logo").append(logo?.cloneNode(true) || "THE LEGACY");
       }
@@ -2109,6 +2262,10 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         let { act, v } = b.dataset,
           a = file(),
           k = detail?.key;
+        if (act === "leaf") {
+          if (!locked) turnLeaf(+v);
+          return;
+        }
         run(async () => {
           let save = false,
             saveOwned = false;
@@ -2116,7 +2273,19 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
             case "close":
               box.close();
               return;
+            case "read":
+              shelfScroll = box.scrollTop;
+              album = +v;
+              reading = true;
+              leaf = box.scrollTop = 0;
+              break;
+            case "shelf":
+              reading = false;
+              requestAnimationFrame(() => (box.scrollTop = shelfScroll));
+              break;
             case "tab":
+              reading = false;
+              box.scrollTop = 0;
               tab = v;
               page = 0;
               if (tab === tabs[3] || tab === tabs[0]) await load();
@@ -2224,6 +2393,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
               clear();
               break;
             case "detail":
+              readerAlbum = album;
               savedScroll = box.scrollTop;
               reveal = "";
               box.scrollTop = 0;
@@ -2247,6 +2417,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
               large = !large;
               break;
             case "back":
+              if (reading) album = readerAlbum;
               detail = null;
               requestAnimationFrame(() => (box.scrollTop = savedScroll));
               break;
@@ -2257,6 +2428,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
                 save = true;
               }
               clear();
+              reading = false;
               focus = encode([detail.world, detail.id]);
               detail = null;
               sort = 12;
@@ -2294,14 +2466,6 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
               let dest = m.albums[+box.querySelector("#ed-dest").value];
               if (!dest.keys.includes(k)) dest.keys.push(k);
               remove(a, k);
-              save = true;
-              break;
-            }
-            case "left":
-            case "right": {
-              let j = +v + (act === "left" ? -1 : 1);
-              a.keys.splice(j, 0, a.keys.splice(+v, 1)[0]);
-              page = Math.floor(j / 9);
               save = true;
               break;
             }
