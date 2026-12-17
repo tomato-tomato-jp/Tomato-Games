@@ -668,7 +668,7 @@ const Editions = (() => {
       label: label + " × " + n,
       amount: -cost * n,
     });
-    m.pending = { cards, label, ...pack };
+    m.pending = { cards, label, ...pack, purchaseId: m.ledger.at(-1).id };
     await commit(d, m, owned);
   }
 
@@ -1617,6 +1617,9 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         book = "",
         kind = 0,
         val = "",
+        path = {},
+        packClubs = [],
+        packTeam = null,
         page = 0,
         tab = m.pending ? "開封" : "ショップ",
         filters = {},
@@ -1633,6 +1636,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         unsealed = false,
         reveal = "",
         highlights = [],
+        featured = new Set(),
         pages = [],
         rows = [],
         bins = [],
@@ -1680,6 +1684,11 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           );
         }
         rows = pool(c, pages, series, alive, true);
+        // Each snapshot shares its club objects across player rows.
+        const clubs = new Set();
+        for (const row of rows) for (const club of row.teams) clubs.add(club);
+        packClubs = [...clubs];
+        path = {};
         pages = [];
         source = key;
       }
@@ -1693,31 +1702,49 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
               : "<p>本の完成後に解放されます。旧版で年度情報のない本は対象外です。</p>")
         );
       }
+      function packOptions() {
+        const controls = [];
+        let clubs = packClubs;
+        const family = (t) => t.winter ? "ウィンターリーグ"
+          : t.l === 2 ? "MBL" : t.l === 0 || t.l === 1 ? "JPBL" : "";
+        function choose(key, label, read, optional = false) {
+          const options = [...new Set(clubs.map(read).filter(Boolean))].sort();
+          if (optional && options.length < 2) return;
+          if (!options.includes(path[key])) path[key] = options[0] || "";
+          const value = path[key];
+          clubs = clubs.filter((t) => value && read(t) === value);
+          controls.push(`<label>${label}${select("pack-" + key, options.length ? names(options) : [["", "対象なし"]], value)}</label>`);
+        }
+        if (kind === 1 || kind === 4)
+          choose("country", "国", (t) => t.country);
+        if (kind === 2) choose("family", "リーグ区分", family);
+        if (kind === 3) clubs = clubs.filter((t) => t.district);
+        if (kind >= 2)
+          choose("league", "リーグ", (t) => t.league, kind === 4 && !clubs.some((t) => t.district));
+        if (kind === 3 || (kind === 4 && clubs.some((t) => t.district)))
+          choose("district", "地区", (t) => t.district);
+        if (kind === 4) choose("team", "球団", (t) => t.team);
+        packTeam = kind ? clubs[0] : null;
+        val = packTeam?.[fields[kind]] || "";
+        // Match all levels on the same club, even for mid-season transfers.
+        if (kind) {
+          const eligible = new Set(clubs);
+          bins = grades.map(() => []);
+          for (const r of rows)
+            if (r.teams.some((t) => eligible.has(t))) bins[r.grade].push(r);
+        } else bins = binsFor(rows, "", "");
+        return controls.length ? `<div class="ed-path">${controls.join("")}</div>` : "";
+      }
       function shop() {
-        let key = fields[kind],
-          options = kind ? values(rows, key) : [];
-        if (kind === 2)
-          options = [
-            ...new Set(
-              rows.flatMap((r) =>
-                r.teams
-                  .filter((t) => t.winter || [0, 1, 2].includes(t.l))
-                  .map((t) => t.league),
-              ),
-            ),
-          ].sort();
-        if (!options.includes(val)) val = options[0] || "";
-        bins = kind && !val ? grades.map(() => []) : binsFor(rows, key, val);
-        let odds = probabilities(bins),
+        const controls = packOptions(),
+          odds = probabilities(bins),
           cost = prices[kind],
           size = bins.reduce((n, b) => n + b.length, 0),
-          team = bins
-            .find((a) => a.length)?.[0]
-            .teams.find((t) => t[key] === val),
+          team = packTeam,
           label = val || (kind ? "対象なし" : "WORLD");
         return (
           switcher() +
-          `<div class="ed-row">${select("kind", pair(pick.map((p, i) => p + " · " + prices[i] + " C")), kind)}${kind ? select("val", names(options), val) : ""}</div>
+          `<div class="ed-row">${select("kind", pair(pick.map((p, i) => p + " · " + prices[i] + " C")), kind)}</div>${controls}
   <section class="ed-store">${wrapper(series, label, team, kind)}<div><small>5 CARDS / PACK</small><h2>${cost} C</h2>
   ${btn("buy", "1パック購入", 1, !size || m.balance < cost, "on")}${btn("buy", "10パック・" + fmt(cost * 10) + " C", 10, !size || m.balance < cost)}
   <p>${size ? fmt(size) + "種類 ・ " + fmt(new Set(bins.flat().map((r) => r.id)).size) + "人" : "対象の確定年度なし"}</p></div></section>
@@ -1742,11 +1769,31 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           }</div>`
         );
       }
+      // Resume only the highlights actually played in this tab for this purchase.
+      const highlightKey = "editions-last-reveal";
+      if (m.pending?.purchaseId) {
+        try {
+          const saved = parse(sessionStorage.getItem(highlightKey));
+          if (saved?.id === m.pending.purchaseId) featured = new Set(saved.keys);
+        } catch { /* Private browsing can disable session storage. */ }
+      }
+      function rememberHighlight(key) {
+        featured.add(key);
+        if (!m.pending.purchaseId) return;
+        try {
+          sessionStorage.setItem(highlightKey, encode({
+            id: m.pending.purchaseId, keys: [...featured],
+          }));
+        } catch { /* The in-memory set still deduplicates this opening. */ }
+      }
       function skipCommon() {
         unsealed = true;
-        highlights = m.pending.cards.filter(
-          ({ k }, i) => !shown.has(i) && owned[k].grade >= 2,
-        );
+        const queued = new Set(featured);
+        highlights = m.pending.cards.filter(({ k }, i) => {
+          if (shown.has(i) || owned[k].grade < 2 || queued.has(k)) return false;
+          queued.add(k);
+          return true;
+        });
         nextHighlight();
       }
       function nextHighlight() {
@@ -1757,6 +1804,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           shown = new Set(m.pending.cards.map((_, i) => i));
           return;
         }
+        rememberHighlight(reveal);
         const grade = owned[reveal].grade;
         chime(grade);
         highlightTimer = setTimeout(() => {
@@ -2034,9 +2082,14 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           }
           if (k === "kind") {
             kind = +v;
-            val = "";
+            path = {};
           }
-          if (k === "val") val = v;
+          if (k.startsWith("pack-")) {
+            const key = k.slice(5);
+            const levels = ["country", "family", "league", "district", "team"];
+            for (const child of levels.slice(levels.indexOf(key) + 1)) delete path[child];
+            path[key] = v;
+          }
           if (k === "album") album = +v;
           if (k === "sort") sort = +v;
           if (k === "group") group = v;
@@ -2087,9 +2140,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
                 )
               )
                 return;
-              let t = bins
-                .find((x) => x.length)?.[0]
-                .teams.find((t) => t[fields[kind]] === val);
+              const t = packTeam;
               await buy(
                 d,
                 m,
@@ -2102,6 +2153,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
               );
               all = Object.values(owned);
               shown.clear();
+              featured.clear();
               unsealed = false;
               reveal = "";
               tab = "開封";
@@ -2135,9 +2187,14 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
             case "flip":
               if (!shown.has(+v)) {
                 shown.add(+v);
-                reveal = m.pending.cards[v].k;
-                box.scrollTop = 0;
-                chime(owned[reveal].grade);
+                const key = m.pending.cards[v].k;
+                const grade = owned[key].grade;
+                reveal = featured.has(key) ? "" : key;
+                if (grade >= 2 && reveal) rememberHighlight(key);
+                if (reveal) {
+                  box.scrollTop = 0;
+                  chime(grade);
+                }
               }
               break;
             case "all":
@@ -2168,6 +2225,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
               break;
             case "detail":
               savedScroll = box.scrollTop;
+              reveal = "";
               box.scrollTop = 0;
               detail = owned[v];
               sheetPage = 0;

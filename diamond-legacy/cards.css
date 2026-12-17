@@ -1462,10 +1462,6 @@ body:has(#editions[open]) {
 .ed-spot.g3 {
   animation-duration: 0.95s;
 }
-.ed-spot.g4 {
-  animation-name: ed-legend;
-  animation-duration: 1.25s;
-}
 .ed-spot:before {
   content: "";
   position: absolute;
@@ -1486,7 +1482,7 @@ body:has(#editions[open]) {
   mask-image: radial-gradient(ellipse, black, transparent 73%);
   animation: ed-burst 1.35s ease-out both;
 }
-.ed-spot.g4:before {
+#editions .ed-spot.g4:before {
   background: repeating-conic-gradient(
     #ffbae7,
     #a7ffed,
@@ -1524,19 +1520,40 @@ body:has(#editions[open]) {
     transform: none;
   }
 }
+/* Keep the legend face upright while the light moves across the foil. */
+.ed-spot.g4 {
+  --glow: #ffe4a2;
+  animation: ed-legend 850ms cubic-bezier(.2,.75,.2,1) both;
+}
+.ed-spot.g4 .ed-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 35%, #8cffef33 43%,
+    #ffedac77 48%, #fff 50%, #ffaaff66 53%, transparent 63%);
+  mix-blend-mode: screen;
+  animation: ed-prism 1.05s .14s ease-in-out both;
+}
+.ed-spot.g4 .ed-crown {
+  text-shadow: 0 0 12px #ffd08199;
+  animation: ed-inscription .65s .32s ease-out both;
+}
 @keyframes ed-legend {
-  0% {
-    opacity: 0;
-    transform: scale(0.26) rotateY(-270deg);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(1.08) rotateY(20deg);
-    filter: brightness(1.5);
-  }
-  100% {
-    transform: none;
-  }
+  from { opacity: 0; transform: translateY(14px) scale(.92); }
+  42% { opacity: 1; transform: translateY(-3px) scale(1.018); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ed-prism {
+  from { transform: translateX(-95%); opacity: 0; }
+  40% { opacity: .8; }
+  to { transform: translateX(95%); opacity: 0; }
+}
+@keyframes ed-inscription {
+  from { opacity: 0; letter-spacing: .34em; }
+  to { opacity: 1; letter-spacing: .16em; }
 }
 @keyframes ed-burst {
   0%,
@@ -1700,4 +1717,26 @@ body:has(#editions[open]) {
 }
 #editions select[data-k="book"] {
   font-size: clamp(11px, 3.1vw, 13px);
+}
+
+#editions .ed-path {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 8px;
+}
+#editions .ed-path label {
+  color: #ccdae6;
+  font-size: 11px;
+  min-width: 0;
+}
+#editions .ed-path label:last-child:nth-child(odd),
+#editions .ed-path label:first-child:nth-last-child(2),
+#editions .ed-path label:first-child:nth-last-child(2) + label {
+  grid-column: 1 / -1;
+}
+#editions .ed-path select {
+  display: block;
+  font-size: clamp(11px, 3vw, 13px);
+  margin: 2px 0 0;
+  padding-inline: 4px;
 }
