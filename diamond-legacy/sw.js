@@ -1,8 +1,8 @@
 'use strict';
-const CACHE='diamond-legacy-shell-100003-asia';
+const CACHE='diamond-legacy-shell-100100-editions';
 const ROOT=new URL('./',self.location.href);
 const INDEX=new URL('index.html',ROOT).href;
-const ASSETS=['index.html','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'].map(p=>new URL(p,ROOT).href);
+const ASSETS=['cards.js','cards.css','index.html','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'].map(p=>new URL(p,ROOT).href);
 const ART_ROOT=new URL('art-v2/',ROOT).pathname;
 self.addEventListener('install',event=>event.waitUntil((async()=>{let c=await caches.open(CACHE);await Promise.all(ASSETS.map(async url=>{let r=await fetch(url,{cache:'reload'});if(!r.ok)throw Error('Offline asset '+url);await c.put(url,r);}));await self.skipWaiting();})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(let k of await caches.keys())if(k.startsWith('diamond-legacy-shell-')&&k!==CACHE)await caches.delete(k);await self.clients.claim();})()));
