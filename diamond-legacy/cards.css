@@ -2074,3 +2074,4 @@ body:has(#editions[open]) {
   animation:ed-burst 1.9s ease-out both;
 }
 .ed-spot.g5 .ed-crown { color:#ffdf89; font:bold 17px monospace; letter-spacing:.18em; }
+.ed-import{display:block;text-align:center;cursor:pointer;color:#17212b;background:linear-gradient(115deg,#fff4d0,#deb46c);border-radius:8px;padding:13px 6px;font-weight:bold;margin:12px 0}

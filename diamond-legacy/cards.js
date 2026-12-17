@@ -387,25 +387,29 @@ const Editions = (() => {
 
   // A phase row is recorded only when a player actually appears. Rosters alone
   // include unused call-ups and must never be used as the participant list.
-  function wbcSheet(w,e) {
+  function wbcSheet(w,e,season) {
     const entrants = new Map(), clubs = {}, index = [], details = [];
     const phases = e.phasePlayers || {};
     const played = [...(phases.group || []), ...(phases.knockout || [])];
-    if (!played.length && e.type === WBC_NAME && !phases.qualifying &&
-        e.games?.length && e.games.every(g => ["group","knockout"].includes(g.phase)))
+    if (!played.length && !phases.qualifying && !e.games?.some(g => (g.phase || intlPhase(g.stage || "")) === "qualifying"))
       played.push(...(e.players || []));
-    for (const q of played) {
-      if (q.id == null || !q.key || !q.stats) continue;
+    for (const row of played) {
+      if (!row.key || !row.stats || !Object.values(row.stats).some(x=>x>0)) continue;
+      const q = row.id != null ? row : {...row,id:"AM:"+row.key+":"+row.role+":"+row.name};
       const key = encode([q.key,q.id]);
       if (!entrants.has(key)) entrants.set(key, {...q,stats:stat()});
       const total = entrants.get(key).stats;
       for (const k of Object.keys(total)) total[k] += q.stats[k] || 0;
     }
+    let omitted=0, annual=0;
     for (const q of entrants.values()) {
       const code = q.key, roster = e.nationalRosters?.[code] || [];
-      const p = roster.find(x => x.id === q.id);
-      // Do not sell an incomplete field or infer past OVA from a current player.
-      if (!Number.isFinite(p?.ova) || !/^[A-Z]{2}$/.test(code)) return null;
+      const snapshot = roster.find(x => x.id === q.id || (x.id == null && x.name===q.name && x.role===q.role));
+      const fallback = !Number.isFinite(snapshot?.ova);
+      const p = fallback ? season?.get(q.id) : snapshot;
+      if (!Number.isFinite(p?.ova) || !/^[A-Z]{2}$/.test(code) ||
+          (fallback && displayName(p.name)!==displayName(q.name))) { omitted++; continue; }
+      if (fallback) annual++;
       const country = nationName(code);
       clubs[code] ??= {id:code,flag:code,country,team:country+"代表",
         league:"WBC ・ "+e.year+"年 本戦",district:"",colors:["#06264a","#f4c060"]};
@@ -418,22 +422,32 @@ const Editions = (() => {
         pos:p.pos || (p.role === "P" ? "投手" : "野手"),nat:code,hand:p.hand,
         bat:p.bat,pit:p.pit,stability:p.stability,recovery:p.recovery,amateur,
         face,stats:[q.stats],honors:e.champion===code?["WBC優勝"]:[],
-        old:!p.bat && !p.pit});
+        annual:fallback,old:fallback || (!p.bat && !p.pit)});
     }
-    return index.length ? {index,clubs,details} : null;
+    return index.length ? {index,clubs,details,omitted,annual} : null;
   }
-  async function archiveWade(m,w,extra) {
+  async function archiveWade(m,w,extra,d,only=null) {
     let changed = false;
     for (const c of Object.values(m.series)) {
-      if (!isWade(c) || c.world !== String(w.legacyWorldId || w.seed)) continue;
+      if ((only && only!==c) || !isWade(c) || c.world !== String(w.legacyWorldId || w.seed)) continue;
       for (const e of w.intl?.events || []) {
         if (![WBC_NAME,WBC_OLD].includes(e.type) || e.qualifyingFor ||
             e.year < c.start || e.year > c.end || c.wbc?.some(h=>h.year===e.year)) continue;
-        const sheet = wbcSheet(w,e);
+        let sheet = wbcSheet(w,e);
+        if (!sheet || sheet.omitted) {
+          const h = c.sheets.find(x=>x.year===e.year && !x.winter);
+          const packed = h && (extra.find(([k])=>k===h.ref)?.[1] || await dbRead(d,h.ref));
+          if (packed) {
+            const {index} = await unpack(packed);
+            const data = await unpack(extra.find(([k])=>k===h.ref+"-data")?.[1] || await dbRead(d,h.ref+"-data"));
+            const season = new Map(index.map(([id,ova,,name],i)=>[id,{...data[i],name,ova}]));
+            sheet = wbcSheet(w,e,season);
+          }
+        }
         if (!sheet) continue;
         const {index,clubs,details} = sheet, ref = "edition-" + uuid();
         extra.push([ref,await zip({index,clubs})],[ref+"-data",await zip(details)]);
-        (c.wbc ??= []).push({year:e.year,ref,wbc:true});
+        (c.wbc ??= []).push({year:e.year,ref,wbc:true,omitted:sheet.omitted,annual:sheet.annual});
         changed = true;
       }
     }
@@ -443,7 +457,7 @@ const Editions = (() => {
   async function importWade(d,m,manifest) {
     if (!manifest?.fixed?.intlEvents?.length || !Object.values(m.series).some(isWade)) return;
     const w = parse(await dbRead(d,manifest.live.base[0]));
-    const stamp = manifest.prefix + ":" + manifest.fixed.intlEvents.length;
+    const stamp = "11:" + manifest.prefix + ":" + manifest.fixed.intlEvents.length;
     const matches = Object.values(m.series).filter(c=>isWade(c) &&
       c.world===String(w.legacyWorldId || w.seed) && c.wbcScan !== stamp);
     if (!matches.length) return;
@@ -453,9 +467,33 @@ const Editions = (() => {
       if (raw?.includes(WBC_NAME) || raw?.includes(WBC_OLD)) w.intl.events.push(parse(raw));
     }
     const extra = [];
-    await archiveWade(m,w,extra);
+    await archiveWade(m,w,extra,d);
     for (const c of matches) c.wbcScan = stamp;
     await commit(d,m,null,extra);
+  }
+  // Read only this world's tournament records. Never restore the career or wallet.
+  async function readWbcBackup(d,m,c,file) {
+    const header = await readBackupHeader(file);
+    const readPart = async r => parse(await (await backupUnpack(file.slice(r.offset,r.offset+r.bytes),r)).text());
+    const base = header.records.find(r=>r.kind==="base");
+    if (!base) throw Error("このファイルにワールドの記録がありません。");
+    const w = await readPart(base);
+    if (String(w.legacyWorldId || w.seed)!==c.world)
+      throw Error("別のワールドです。Wade Justice編と同じワールドのファイルを選んでください。");
+    const candidate = {...c,wbc:[...(c.wbc||[])]};
+    const copy = {...m,series:{...m.series,[c.key]:candidate}};
+    const extra=[];
+    for (const rec of header.records) {
+      if (rec.kind!=="intlEvents") continue;
+      const e = await readPart(rec);
+      if (![WBC_NAME,WBC_OLD].includes(e.type)) continue;
+      w.intl={events:[e]};
+      await archiveWade(copy,w,extra,d,candidate);
+    }
+    if (!extra.length) throw Error("追加できる本戦記録がありません。大会終了後のバックアップを選んでください。");
+    await commit(d,copy,null,extra);
+    m.rev=copy.rev;
+    c.wbc=candidate.wbc;
   }
   async function sync(d, w, book = null, books = [], manifest = null) {
     let m = await read(d),
@@ -529,7 +567,7 @@ const Editions = (() => {
           changed = true;
         }
       }
-    if (w && await archiveWade(m,w,extra)) changed = true;
+    if (w && await archiveWade(m,w,extra,d)) changed = true;
     if (manifest) {
       manifest.catalog = catalogState(w);
       extra.push([SAVE_MANIFEST, manifest]);
@@ -1627,12 +1665,12 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       ),
     );
     if (q.old)
-      notes("記録について", [r.series === "SPECIAL" ? "大会時のOVAと本戦成績を収録。個別能力は未記録です。" : "旧記録から復元。能力値は当時の保存精度で集計。"]);
+      notes("記録について", [q.annual ? "本戦出場記録と同年度のシーズンOVAを使用。" : r.series === "SPECIAL" ? "大会時のOVAと本戦成績を収録。個別能力は未記録です。" : "旧記録から復元。能力値は当時の保存精度で集計。"]);
     page = Math.min(page, panels.length - 1);
     let [heading, content] = panels[page];
     return {
       card: `<div class="ed-card ed-back g${r.grade}" ${style(t)}>${tooling}<article class="ed-print">
- <div class="ed-backhead"><small>THE LEGACY / ${esc(r.series)} · ${+r.year}</small><strong style="font-size:${sizeOf(displayName(r.name), 7, 64)}cqw">${esc(displayName(r.name))}</strong><div>${esc(q.nat ? nationName(q.nat) : "国籍未記録")}　${+q.age}歳　${esc(r.pos)}　${esc(q.hand || "")}</div><b>OVA ${+r.ova}</b></div>
+ <div class="ed-backhead"><small>THE LEGACY / ${esc(r.series)} · ${+r.year}</small><strong style="font-size:${sizeOf(displayName(r.name), 7, 64)}cqw">${esc(displayName(r.name))}</strong><div>${esc(q.nat ? nationName(q.nat) : "国籍未記録")}　${Number.isFinite(q.age)?q.age+"歳":""}　${esc(r.pos)}　${esc(q.hand || "")}</div><b>OVA ${+r.ova}</b></div>
  <div class="ed-history">${r.series === "SPECIAL" ? `<div class="ed-back-emblem">${insignia(t)}</div>` : ""}${esc(t.team)}<br>${esc(t.league)}</div>
  <section><h4 style="font-size:${sizeOf(heading, 4, 78)}cqw">${esc(heading)}</h4>${content}</section>
  <div class="ed-backfoot"><div>${esc(specialCaption(r,c))}</div><small>${grades[r.grade]}　·　#${serial(r)}</small></div></article></div>`,
@@ -1829,13 +1867,29 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         pages = [];
         source = key;
       }
+      let importMessage="";
+      function wbcStatus() {
+        const c=current();
+        if (!c) return "Wade Justiceのレガシーが必要です。";
+        const years=c.wbc||[];
+        const missing=years.reduce((n,h)=>n+(h.omitted||0),0);
+        const annual=years.some(h=>h.annual);
+        const reason = w && String(w.legacyWorldId||w.seed)!==c.world ? "現在のセーブは別のワールドです。" :
+          !w && !manifest ? "書庫だけでは全選手の本戦記録を復元できません。" :
+          "出場記録とOVAがそろう本戦を確認できません。";
+        const summary=years.length ? "本戦出場選手 ・ "+years.map(h=>h.year).sort().join(" / ")+"年"+
+          (annual ? "（一部は同年度のシーズンOVA）" : "")+
+          (missing ? " ・ OVA未記録 "+missing+"人分を除外" : "") :
+          reason+"Wade Justice編の完全バックアップから大会記録だけを追加できます。セーブと所持カードは変わりません。";
+        return summary + (years.length ? "" : '<label class="ed-import">WBC記録を読み込む<input type="file" data-k="wbcFile" accept=".dlbackup" hidden></label>')+esc(importMessage);
+      }
       function switcher() {
         return (
           `<div class="ed-row ed-series">${["LIVE", "LEGACY", "SPECIAL"].map((a) => btn("series", a + " SERIES", a, false, series === a ? "on" : "")).join("")}</div>` +
           (series === "SPECIAL"
             ? `<div class="ed-world-title">${dlEventLogo("WBC","mark")}<div><small>WORLD BASEBALL CHAMPIONSHIP</small><b>Wade Justice EDITION</b></div></div>
             ${wades.length>1 ? select("wade",wades.map(c=>[c.key,caption(c)]),specialId) : ""}
-            <p>${rows.length ? "本戦出場選手 ・ "+current().wbc.map(h=>h.year).sort().join(" / ")+"年" : !current() ? "Wade Justiceのレガシーが必要です。" : "このセーブには出場選手とOVAを確認できるWBC本戦記録がありません。"}</p>`
+            <p>${wbcStatus()}</p>`
             : series === "LIVE"
             ? `<p>${live ? esc(displayName(state.name)) + " ｜ 現役選手の確定年度" : "進行中のキャリアがありません"}</p>`
             : careerList.length
@@ -1884,6 +1938,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           size = counts.reduce((n, count) => n + count, 0),
           team = packTeam,
           label = val || (kind ? "対象なし" : "WORLD");
+        if (series==="SPECIAL" && !rows.length) return switcher();
         return (
           switcher() +
           `<div class="ed-row">${select("kind", pair(pick.slice(0,series==="SPECIAL" ? 2 : pick.length).map((p, i) => p + " · " + prices[i] + " C")), kind)}</div>${controls}
@@ -2303,6 +2358,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           fmt(b) +
           "　" +
           (b ? ((a * 100) / b).toFixed(2) + "%" : "—");
+        if (series==="SPECIAL" && !rows.length) return switcher();
         return (
           switcher() +
           `<h3>${fraction(held, total)}</h3>${series === "LIVE" ? "<p>排出終了・別キャリアの所持カード " + ended + "種は集計外</p>" : ""}` +
@@ -2433,6 +2489,19 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         let k = e.target.dataset.k,
           v = e.target.value;
         if (!k) return;
+        if (k==="wbcFile") {
+          const file=e.target.files?.[0];
+          if (!file) return;
+          run(async()=>{
+            e.target.parentNode.textContent="大会記録を確認中…";
+            try {
+              await readWbcBackup(d,m,current(),file);
+              source=""; kind=0; importMessage="";
+              await load();
+            } catch(err) { importMessage=err.message; }
+          });
+          return;
+        }
         if (k === "destination" && batch) {
           run(async () => {
             batch.target = +v;
@@ -2442,7 +2511,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         }
         run(async () => {
           page = 0;
-          if (k === "wade") { specialId = v; kind = 0; await load(); }
+          if (k === "wade") { importMessage=""; specialId = v; kind = 0; await load(); }
           if (k === "book") {
             book = v;
             kind = 0;
