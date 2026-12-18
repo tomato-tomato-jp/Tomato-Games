@@ -55,7 +55,7 @@ const Originals=(()=>{
   102:{pg:58,w:5,l:2,hld:33,bs:3,outs:213,ph:39,phr:8,pbb:23,phbp:2,pk:119,pr:19,er:17,bf:272,np:1105},
   101:{pg:72,w:7,l:2,hld:44,bs:2,outs:246,ph:54,phr:2,pbb:13,phbp:2,pk:91,pr:12,er:9,bf:308,np:1158},
   112:{g:128,ab:465,h:141,d:25,t:6,hr:44,bb:89,hbp:3,sf:4,k:137,r:102,rbi:99,sb:21,cs:5,
-       pg:30,gs:21,w:12,l:5,sv:9,outs:420,ph:103,phr:12,pbb:40,phbp:6,pk:187,pr:44,er:40,bf:562,np:2280,qs:16}
+       pg:26,gs:26,w:16,l:5,outs:525,ph:129,phr:15,pbb:50,phbp:7,pk:234,pr:55,er:50,bf:703,np:2850,qs:20}
  };
  function create(){
   const index=[],details=[];

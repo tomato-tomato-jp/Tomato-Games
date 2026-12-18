@@ -932,7 +932,7 @@ const Editions = (() => {
   }
   const unpackFrom=async(d,ref)=>unpack(await dbRead(d,ref));
   // A single immutable season for both the gift and the shop.
-  const originalSeries=()=>({balanceVersion:2,id:Originals.id,key:Originals.key,world:Originals.id,name:"ORIGINAL",user:-1,
+  const originalSeries=()=>({balanceVersion:3,id:Originals.id,key:Originals.key,world:Originals.id,name:"ORIGINAL",user:-1,
     start:Originals.year,end:Originals.year,sheets:[{ref:"edition-6b87cad7-94dd-4da8-a22f-451496408921",year:Originals.year}]});
   const rosterRows=(c,data)=>pool(c,[[c.sheets[0],data]],"ORIGINAL",new Set()).filter(r=>r.grade!==4);
   function starterRows(c,data,team){
@@ -1775,7 +1775,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
    ? `<div class="ed-ova ed-two-way"><small>打 OVA</small>${LegacyBattle.cardOVA(r)}<small>投 OVA</small>${LegacyBattle.cardOVA(r,true)}</div>`
    : `<div class="ed-ova"><small>OVA</small>${LegacyBattle.cardOVA(r)}</div>`}
  <div class="ed-relief"></div><div class="ed-base"><div class="ed-club">${r.series === "ORIGINAL" ? Originals.badge(t.id) : r.series === "SPECIAL" ? insignia(t) : logos.has(t.logo) ? sprite("logos", logos.get(t.logo), t.logo, full) : emblem(t)}</div>
- <div class="ed-pos">${esc(r.pos)}　·　${r.series === "ORIGINAL" ? (r.dual?"先発・抑え":r.id%26>=13?(r.id%26===25?"抑え":r.id%26<18?"先発":"中継ぎ"):"ORIGINAL") : r.series === "SPECIAL" ? (r.amateur ? "アマチュア" : "代表") : r.h.winter ? "WINTER" : r.level == null && !s.pa && !s.pg ? "階級未記録" : tierName(r.lv)}</div>
+ <div class="ed-pos">${esc(r.pos)}　·　${r.series === "ORIGINAL" ? (r.dual?"先発":r.id%26>=13?(r.id%26===25?"抑え":r.id%26<18?"先発":"中継ぎ"):"ORIGINAL") : r.series === "SPECIAL" ? (r.amateur ? "アマチュア" : "代表") : r.h.winter ? "WINTER" : r.level == null && !s.pa && !s.pg ? "階級未記録" : tierName(r.lv)}</div>
  <strong style="font-size:${sizeOf(displayName(r.name), 8.6)}cqw">${esc(displayName(r.name))}</strong>
  <div class="ed-team">${esc(t.team)}<br>${esc(teamField(r,t,"league"))}</div>
  <div class="ed-stats">${(r.dual && r.series==="ORIGINAL"?[stats[0],stats[1],stats[4],stats[5]]:stats).map(([n, v]) => `<div><small>${n}</small>${esc(v)}</div>`).join("")}</div>
@@ -2066,7 +2066,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       const original=m.series[Originals.key]??originalSeries(),data=Originals.create();
       if(typeof LegacyBattle!=="undefined"){
         // Update the shared sheet and owned variants together, keeping keys, skills and training.
-        const updateOriginal=(original.balanceVersion??0)<2;
+        const updateOriginal=(original.balanceVersion??0)<3;
         const detailRef=original.sheets[0].ref+"-data";
         if(updateOriginal){
           for(const r of all){
@@ -2080,7 +2080,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
             r.duel.pit=q.pit.slice();
             if(r.dual||r.role==="P")delete r.duel.pitches;
           }
-          original.balanceVersion=2;
+          original.balanceVersion=3;
         }
         const migrate=saved?.live&&!m.battleStamp&&manifest?.format===3;
         if(migrate)await importAchievements(d,m,manifest);
@@ -2274,7 +2274,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           </section>`;
         }
         const heroes=Originals.stars.filter(r=>Math.floor(r.id/26)===preview);
-        const role=r=>r.id===112?"3番 DH・先発・抑え":r.id%26<9?(team.order.indexOf(r.id%26)+1)+"番 "+POS[r.id%26]:r.id%26<18?"先発":r.id%26===25?"抑え":"中継ぎ";
+        const role=r=>r.id===112?"3番 DH・先発":r.id%26<9?(team.order.indexOf(r.id%26)+1)+"番 "+POS[r.id%26]:r.id%26<18?"先発":r.id%26===25?"抑え":"中継ぎ";
         return `<section class="or-picker" ${style(team)}>
          <div class="or-bar">${btn("shopBack","‹ 戻る")}<b>STARTER BOX</b><strong>+500 C</strong></div>
          <div class="or-choices">${Originals.teams.map((t,i)=>btn("preview",Originals.badge(i)+'<span>'+t.team+'</span>',i,false,i===preview?"or-on":"")).join("")}</div>
