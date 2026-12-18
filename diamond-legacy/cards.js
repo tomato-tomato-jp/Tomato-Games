@@ -2156,16 +2156,12 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       function chooseBox(){
         const team=Originals.teams[preview];
         const heroes=Originals.stars.filter(r=>Math.floor(r.id/26)===preview);
-        const feature=r=>{
-          const q=data.details[r.id],values=q.role==="P"?q.pit:q.bat,labels=q.role==="P"?PITLAB:BATLAB;
-          return r.id===112?"パワー 100　球速 98":values.map((v,i)=>[labels[i],v]).sort((a,b)=>b[1]-a[1]).slice(0,2).map(a=>a.join(" ")).join("　");
-        };
         const role=r=>r.id===112?"3番 DH・先発・抑え":r.id%26<9?(team.order.indexOf(r.id%26)+1)+"番 "+POS[r.id%26]:r.id%26<18?"先発":r.id%26===25?"抑え":"中継ぎ";
         return `<section class="or-picker" ${style(team)}>
          <div class="or-bar">${btn("shopBack","‹ 戻る")}<b>STARTER BOX</b><strong>+500 C</strong></div>
          <div class="or-choices">${Originals.teams.map((t,i)=>btn("preview",Originals.badge(i)+'<span>'+t.team+'</span>',i,false,i===preview?"or-on":"")).join("")}</div>
-         <div class="or-hero">${Originals.face(heroes[0].photo)}<div><small>0${preview+1}　/　05</small><h2>${team.team}</h2><strong>${team.title}</strong><p>${team.tag}</p></div></div>
-         ${heroes.map(r=>`<div class="or-line">${Originals.face(r.photo)}<b>${grades[r.grade]}</b><div>${r.name}<small>${role(r)}　·　${feature(r)}</small></div><strong><small>OVA</small>${r.ova}</strong></div>`).join("")}
+         <button class="or-hero" data-act="sample" data-v="${heroes[0].id}">${Originals.face(heroes[0].photo)}<div><small>0${preview+1}　/　05</small><h2>${team.team}</h2><strong>${team.title}</strong><p>${team.tag}</p></div></button>
+         ${heroes.map(r=>btn("sample",Originals.face(r.photo)+`<span><span class="or-name"><b>${grades[r.grade]}</b> ${r.name} <small>${role(r)}</small></span><span class="or-intro">${r.intro}</span></span><span aria-hidden="true">›</span>`,r.id,false,"or-line")).join("")}
          <p>UR 1　${preview===4?"":"SR 2　"}R 5　N ${preview===4?20:18}　｜　計26枚</p>
          ${btn("claim",team.team+" を受け取る",preview,false,"on")}
         </section>`;
@@ -2631,13 +2627,15 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
 
       function view() {
         let r = detail,
-          c = m.series[r.career],
+          c = choosing ? original : m.series[r.career],
           a = file(),
           has = a?.keys.includes(r.key);
         const reverseSide = back ? reverse(r, info, c, sheetPage) : null;
-        return `<div class="ed-row">${btn("back", "‹ 戻る")}${btn("reverse", back ? "表面" : "裏面")}${btn("zoom", large ? "縮小" : "拡大")}${btn("battle","適性", "profile")}${btn("fav", r.fav ? "★" : "☆")}</div>
+        const viewer = `<div class="ed-row">${btn("back", "‹ 戻る")}${btn("reverse", back ? "表面" : "裏面")}${btn("zoom", large ? "縮小" : "拡大")}${choosing ? "" : btn("battle","適性", "profile")+btn("fav", r.fav ? "★" : "☆")}</div>
   <div class="ed-space"><div class="ed-view ${large ? "ed-large" : ""}">${reverseSide?.card ?? front(r, c, true)}</div></div>
-  ${reverseSide?.navigation ?? ""}
+  ${reverseSide?.navigation ?? ""}`;
+        if(choosing)return viewer;
+        return viewer+`
   <div class="ed-row">${btn("player", "この選手の年度別", "", !!m.pending && shown.size < m.pending.cards.length)}${btn("new", "＋ ファイル作成")}</div>
   ${
     a
@@ -2982,6 +2980,14 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
               break;
             case "clear":
               clear();
+              break;
+            case "sample":
+              if(!choosing||!Originals.star(+v)||Math.floor(+v/26)!==preview)return;
+              savedScroll=box.scrollTop;
+              detail=(await opponent(preview)).find(r=>r.id===+v);
+              info=data.details[detail.i];
+              sheetPage=box.scrollTop=0;
+              back=large=false;
               break;
             case "detail":
               readerAlbum = album;

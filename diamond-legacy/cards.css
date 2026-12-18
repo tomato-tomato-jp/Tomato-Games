@@ -2127,11 +2127,15 @@ body:has(#editions[open]) {
 #editions .or-hero strong{color:var(--trim);font-size:12px}
 #editions .or-picker p{font-size:12px;line-height:1.55;margin:9px 0}
 #editions .or-hero p{color:white}
-.or-line{display:grid;grid-template-columns:44px 28px 1fr 32px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #bde2ff29;font-size:13px;font-weight:bold}
-.or-line small{display:block;color:#a9bdd3;font-size:10px;margin-top:2px}
-.or-line b{color:#9bdeff}
+#editions .or-picker button:is(.or-hero,.or-line){width:100%;text-align:left;color:white;white-space:normal;letter-spacing:normal}
+#editions .or-picker button.or-hero{display:flex;padding:0;min-height:clamp(116px,18dvh,154px);background:linear-gradient(110deg,var(--ink),#050f1c);border:1px solid var(--trim)}
+#editions .or-picker button.or-line{display:grid;grid-template-columns:44px minmax(0,1fr) 10px;gap:8px;align-items:center;padding:6px 0;border:0;border-radius:0;border-bottom:1px solid #bde2ff29;background:transparent;font-size:13px;font-weight:bold;box-shadow:none}
+#editions .or-picker button.or-line:active{background:#ffffff12}
+.or-line small{color:#a9bdd3;font-size:10px;display:inline-block}
+.or-line b{color:#9bdeff;margin-right:3px}
 .or-hero+.or-line b{color:#ffda85}
-.or-line strong{font:italic bold 18px Georgia}
+.or-line .or-intro{display:block;font-size:clamp(11px,3.1vw,13px);line-height:1.4;color:#cbdcea;font-weight:400;margin-top:3px}
+.or-line>span:last-child{font-size:20px;color:var(--trim)}
 #editions .or-picker button[data-act=claim]{width:100%;min-height:44px}
 .ed-stage .or-box{aspect-ratio:.72;width:min(90%,66cqh);transform:perspective(800px) rotateY(-13deg) rotateZ(1deg)}
 .or-box:before{inset:2% -6% 1% 88%;border-radius:0;transform:skewY(-16deg);background:linear-gradient(90deg,var(--ink),#071221 90%,#fff7)}
