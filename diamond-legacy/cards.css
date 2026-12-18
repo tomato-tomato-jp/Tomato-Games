@@ -1480,7 +1480,7 @@ body:has(#editions[open]) {
 }
 .ed-backhead > strong {
   display: block;
-  margin: 2cqw 0;
+  margin: 1.3cqw 0;
   line-height: 1.15;
   white-space: nowrap;
   color: var(--glow);
@@ -2251,3 +2251,12 @@ body:has(#editions[open]) {
 #editions :is(summary,.ed-options select,select[data-k="sort"],#ed-search) {
   touch-action: manipulation;
 }
+.ed-fits h5 {
+  margin: 2cqw 0 1.2cqw;
+  font: 700 3.6cqw/1.25 system-ui;
+  color: #c6d5ea;
+}
+.ed-fits .ed-chart span { padding: 1.3cqw 2cqw; min-height: 7cqw; }
+.ed-fits .ed-chart b { font-size: 4cqw; }
+#editions .ed-options select[data-k="f-defense"] { grid-column: 1 / -1; }
+#editions .ed-type { color:#e8d6aa; font-size:11px; line-height:1.6; }

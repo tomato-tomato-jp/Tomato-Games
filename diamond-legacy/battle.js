@@ -173,7 +173,8 @@ function metric(s,p){
 function inferredField(r,hand){
  return initFieldPositions({id:typeof r.id==='number'?r.id:r.i,pos:POS[fieldRole(r)],role:r.role,dual:r.dual,hand},Number(r.world.split('-')[0])||0);
 }
-const defenseType=r=>fieldType(POS[fieldRole(r)],r.duel.field);
+const defenseType=r=>hitter(r)?fieldType(POS[fieldRole(r)],r.duel.field):'投手';
+const defenseOrder=r=>FIELD_TYPES.indexOf(defenseType(r));
 function stamp(r,q,peers){
  const s=q.scouting??r.s,lv=r.lv;
  const ratings=a=>Array.from({length:6},(_,i)=>Number.isFinite(a?.[i])?a[i]:r.ova),bat=ratings(q.bat),pit=ratings(q.pit);
@@ -278,7 +279,9 @@ function skillStars(k){
 function summary(r){
  const d=r.duel;
  return {skills:skills(r).map(([name,,k])=>name+(k?" "+starText(k.stars):"")).concat("覚醒Lv."+d.level+" ・ 特能Lv."+d.master),
- roles:[...(hitter(r)?[defenseType(r),...POS.map(p=>p+" "+tier(p==="DH"?100:d.field[p]||0))]:[]),...(thrower(r)?roles.map((p,i)=>p+" "+tier(d.usage.fit[i])):[])]};
+ type:hitter(r)?defenseType(r):'',
+ field:hitter(r)?POS.map((p,i)=>[p,tier(fitFor(r,i))]):[],
+ pitching:thrower(r)?roles.map((p,i)=>[p,tier(d.usage.fit[i])]):[]};
 }
 const tactics=[
  ["コンパクトスイング",1,"ミート+10・パワー−10"],
@@ -916,12 +919,12 @@ async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
   }
   const stock=x=>x.duel.level>=awaken.length-1?0:surplus.get(materialGroup(x))||0;
   const specialStock=x=>x.grade&&x.duel.master<master.length-1?x.count-1:0;
-  const options=[['fit',pos+'適性'],['ova','起用OVA'],['grade','レアリティ'],['count','所持枚数'],['stock','覚醒素材数（選手能力）'],['specialStock','覚醒素材数（特殊能力）'],['extra','D以上のサブポジ数'],['nat','国籍'],['pos','主守備'],['team','球団'],['skill','スキル名'],['stars','スキル★合計'],['year','年度'],...labels.map((n,j)=>['stat'+j,n])];
+  const options=[['fit',pos+'適性'],['ova','起用OVA'],['grade','レアリティ'],['count','所持枚数'],['stock','覚醒素材数（選手能力）'],['specialStock','覚醒素材数（特殊能力）'],...(pitching?[]:[['defense','守備タイプ']]),['extra','D以上のサブポジ数'],['nat','国籍'],['pos','主守備'],['team','球団'],['skill','スキル名'],['stars','スキル★合計'],['year','年度'],...labels.map((n,j)=>['stat'+j,n])];
   const value=x=>{
    if(sortKey.startsWith('stat'))return stat(x,statIndex(+sortKey.slice(4)));
    switch(sortKey){
     case 'count':return x.count;case 'stock':return stock(x);case 'specialStock':return specialStock(x);
-    case 'fit':return fit(x);case 'ova':return slotOVA(x,slot);case 'grade':return x.grade;case 'extra':return extras(x).length;
+    case 'fit':return fit(x);case 'ova':return slotOVA(x,slot);case 'grade':return x.grade;case 'defense':return defenseOrder(x);case 'extra':return extras(x).length;
     case 'nat':return nat(x);case 'pos':return x.pos;case 'team':return side(x).team;case 'skill':return skills(x).map(s=>s[0]).join(' ');
     case 'stars':return sum(x.duel.skills.map(s=>s.stars))+(x.duel.unique?.stars||0);case 'year':return x.year;
    }
@@ -1421,5 +1424,5 @@ function spent(r){
  !d.skills.every(valid)||(r.grade>=3?!valid(d.unique):!!d.unique)||!d.field||![d.bat,d.pit,d.usage?.counts,d.usage?.fit].every(a=>Array.isArray(a)&&Array.from(a).every(v=>v==null||Number.isFinite(v))))return NaN;
  return awaken[d.level]+master[d.master];
 }
-return {cardOVA,cardOVALabel,installStarter,spent,hydrate,summary,open,autoDeck,optimalOrder,eligible,links,unlock,start,step,play,starter,skills,available,usable};
+return {defenseType,defenseOrder,cardOVA,cardOVALabel,installStarter,spent,hydrate,summary,open,autoDeck,optimalOrder,eligible,links,unlock,start,step,play,starter,skills,available,usable};
 })();

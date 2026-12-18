@@ -918,7 +918,7 @@ const Editions = (() => {
     ? `WBC ・ ${+r.year}年 本戦` : t[k];
   const matches = (r, k, v) =>
     !v ||
-    (fields.includes(k) ? r.teams.some((t) => teamField(r,t,k) === v) : String(r[k]) === v);
+    (k==="defense" ? LegacyBattle.defenseType(r)===v : fields.includes(k) ? r.teams.some((t) => teamField(r,t,k) === v) : String(r[k]) === v);
   function binsFor(rows, k = "", v = "", eligible = null) {
     const bins = grades.map(() => []);
     // Rows are already scoped to one series and career. Only LR bypasses club filters.
@@ -1052,6 +1052,7 @@ const Editions = (() => {
       grade: "レアリティ",
       self: "本人",
       fav: "お気に入り",
+      defense: "守備タイプ",
       player: "選手",
     },
     sorters = [
@@ -1068,6 +1069,7 @@ const Editions = (() => {
       "奪三振",
       "枚数",
       "古い年度から",
+      "守備タイプ",
     ],
     scores = [
       (r) => r.last,
@@ -1083,6 +1085,7 @@ const Editions = (() => {
       (r) => r.s.pk,
       (r) => r.count,
       (r) => -r.year,
+      (r) => LegacyBattle.defenseOrder(r),
     ];
   function search(all, filters, query, sort) {
     let tests = Object.entries(filters).filter(([, v]) => v),
@@ -1884,7 +1887,10 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
     if(r.duel && window.LegacyBattle){
       const profile=LegacyBattle.summary(r);
       notes("対戦スキル",profile.skills);
-      notes("ポジション適性",profile.roles);
+      const section=(name,items)=>items.length?`<h5>${esc(name)}</h5>${grid(items)}`:"";
+      const title=profile.type?"守備タイプ　"+profile.type:"投手適性";
+      panels.push([title,'<div class="ed-fits">'+section("守備適性",profile.field)+
+        (profile.field.length?section("投手適性",profile.pitching):grid(profile.pitching))+'</div>']);
     }
     page = Math.min(page, panels.length - 1);
     let [heading, content] = panels[page];
@@ -1973,6 +1979,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
   }
 
   function values(all, k) {
+    if(k==="defense")return [...FIELD_TYPES].reverse().concat("投手");
     let set = new Set();
     for (let r of all)
       if (fields.includes(k)) {
@@ -2497,11 +2504,12 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
   <div class="ed-row">${select("sort", pair(sorters), sort)}${batch ? "" : btn("selectMany", "複数選択", "", !all.length)}</div>
   ${batch ? batchBar() : ""}
   ${paginate(result, 18, (r) => {
-    if (!batch) return tile(r, r.last > m.seq - 5 ? "直近" : "");
+    const type=sorters[sort]===labels.defense||filters.defense?`<div class="ed-type">${esc(LegacyBattle.defenseType(r))}</div>`:"";
+    if (!batch) return tile(r, type||(r.last > m.seq - 5 ? "直近" : ""));
     const stored = batch.stored.has(r.key);
     if (!stored) batch.visible.push(r.key);
     return `<div class="ed-tile"><button class="ed-plain ed-pick-card" data-act="pickCard" data-v="${esc(r.key)}" aria-label="${esc(r.name)} ${+r.year}年 ${grades[r.grade]}">
-      ${front(r, m.series[r.career])}</button><div>${stored ? "収納済み" : grades[r.grade] + " ・ ×" + r.count}</div></div>`;
+      ${front(r, m.series[r.career])}</button><div>${type}${stored ? "収納済み" : grades[r.grade] + " ・ ×" + r.count}</div></div>`;
   })}`;
       }
       const leather = ["#713043", "#205055", "#254773", "#795335", "#49416d", "#355636"];
