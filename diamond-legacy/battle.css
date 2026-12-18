@@ -308,3 +308,36 @@
 .bt-next small{flex:none}
 .bt-next strong{text-align:right}
 #editions .bt-slot :is([data-drag=rotation],[data-drag=bullpen]){padding:3px;min-width:33px;color:#b2deef}
+
+/* Final score and the play that put the winning side ahead for good. */
+.bt-victory{grid-area:1/1/-1/-1;min-height:0;display:grid;grid-template-rows:24fr 18fr 16fr 27fr 8fr 7fr;align-items:center;text-align:center;padding:1cqh 2%;background:radial-gradient(ellipse at 50% 8%,#f9cf7430,transparent 33%),linear-gradient(160deg,#102739,#061322 60%,#0a1a2a);border-top:1px solid #e8c17d88;color:#edf6ff}
+.bt-crown{color:#ffe1a0}
+.bt-crown>div{display:flex;align-items:center;justify-content:center;gap:4%}
+.bt-crown>div::before,.bt-crown>div::after{content:"";width:25%;height:1px;background:linear-gradient(90deg,transparent,#e7bf73)}
+.bt-crown>div::after{transform:rotate(180deg)}
+.bt-crown .bt-glyph{width:min(17vw,8cqh);height:min(17vw,8cqh);color:#ffdc91;stroke-width:2;filter:drop-shadow(0 0 10px #ffbf5088)}
+#editions .bt-crown h1{text-shadow:none;filter:drop-shadow(0 2px 3px #0007);font:700 min(11vw,6.9cqh,62px)/1.18 Georgia,serif;letter-spacing:.09em;text-indent:.09em;margin:.4cqh 0;background:linear-gradient(#fff7d5 25%,#f6cd80 67%,#bd8437);background-clip:text;-webkit-background-clip:text;color:transparent}
+.bt-crown span{font-size:min(4vw,2cqh);letter-spacing:.45em;padding-left:.45em}
+.bt-final-score{display:grid;grid-template-columns:1fr 19% 1fr;align-items:center;font-weight:bold}
+.bt-final-score>div{color:var(--side);font-size:min(4vw,2.1cqh);letter-spacing:.12em;background:radial-gradient(ellipse closest-side,var(--mist),transparent)}
+.bt-final-score b{display:block;font:750 min(17vw,9.2cqh)/1.1 system-ui;letter-spacing:0;color:#fff}
+.bt-final-score small{letter-spacing:.16em;font-size:min(3vw,1.6cqh);color:#e7c68c;border-block:1px solid #f6d28b66;padding:.7cqh 0}
+.bt-victory .bt-board{margin:0;padding:0;overflow:hidden;border-radius:5px}
+#editions .bt-victory .bt-board :is(td,th){font-size:min(3.2vw,1.85cqh,16px);padding:.85cqh 0;line-height:1.1}
+.bt-victory .bt-board tr:nth-child(2) td:first-child{color:#63e5fb}
+.bt-victory .bt-board tr:last-child td:first-child{color:#ffab83}
+.bt-victory .bt-board td:nth-last-child(2){background:#e7b15818}
+.bt-keyplay{display:flex;align-items:center;justify-content:center;gap:7%;text-align:left;background:linear-gradient(115deg,#e4bb681c,transparent 75%),repeating-linear-gradient(120deg,#ffffff03 0 1px,transparent 1px 9px);border-block:1px solid #ccab6d55;padding:1.2cqh 4%;font-size:min(3.7vw,2cqh)}
+.bt-keyplay .bt-pic{width:min(27vw,14.5cqh);transform:rotate(-5deg);filter:drop-shadow(0 5px 6px #0008)}
+.bt-keyplay>div:last-child{width:60%;line-height:1.4}
+.bt-keyplay small{letter-spacing:.1em;color:#f4d598;font-size:min(3.4vw,1.8cqh)}
+#editions .bt-keyplay h2{margin:.8cqh 0;font:700 min(5.3vw,2.8cqh)/1.15 system-ui;color:white;text-wrap:balance}
+.bt-keyplay strong{display:block;font-size:min(4.5vw,2.3cqh);margin-top:.7cqh}
+.bt-record{color:#b6ccdc;font-size:min(3.4vw,1.8cqh)}
+.bt-record b{color:#fff2ca;font-size:1.22em}
+#editions .bt-victory .ed-row{margin:0;height:100%;gap:8px}
+#editions .bt-victory .ed-row button{font-size:min(4vw,2.25cqh);height:100%}
+@media(prefers-reduced-motion:no-preference){
+ .bt-crown .bt-glyph,.bt-keyplay{animation:bt-win-in .45s ease-out}
+ @keyframes bt-win-in{from{opacity:0;transform:translateY(8px)}}
+}
