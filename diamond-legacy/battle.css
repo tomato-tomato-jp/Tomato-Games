@@ -387,7 +387,7 @@
  grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));
 }
 .bt-pitch{
- display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;
+ display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:6px;
  position:relative;border-radius:5px;padding:6px 8px 9px;
  background:#061423a8;color:#e2eef8;font-size:12px;line-height:1.35;overflow-wrap:anywhere
 }
@@ -414,3 +414,13 @@
  #editions .bt-breakdown td:last-child .bt-ability{font-size:13px}
  #editions .bt-breakdown .bt-gain{font-size:11px;min-width:0}
 }
+
+.bt-flight{display:block;width:100%;color:var(--tone);background:#ffffff0e;border-radius:50%}
+.ed-back .bt-repertoire{grid-template-columns:1fr;gap:1.1cqw}
+.ed-back .bt-pitch{
+ grid-template-columns:6.4cqw minmax(0,1fr) auto;gap:2cqw;
+ height:11.6cqw;padding:0 2cqw 1.3cqw;background:#020c1e9e;border-radius:1.4cqw;
+ font:650 4cqw/1.15 system-ui;text-align:left;white-space:nowrap
+}
+.ed-back .bt-pitch::after{left:10.4cqw;right:2cqw;bottom:1.3cqw;height:.8cqw}
+.ed-back .bt-pitch .bt-ability{font:800 4.7cqw/1 system-ui;font-variant-numeric:tabular-nums}

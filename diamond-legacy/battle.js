@@ -629,11 +629,36 @@ function matchup(g){
 function battlePitches(p,values){
  return pitchMix({id:Number(p.id)||1,pit:values.map(n=>Math.min(100,n)),hand:p.duel.hand,repertoire:p.duel.pitches},0,0);
 }
-function pitchPanel(x){
- const mix=battlePitches(x,x.duel.pit.map((_,k)=>stat(x,k+6)));
+function pitchArrow(hand,name){
+ const dir=dlPitchDirection({hand},name),angle=DL_PITCH_SLOTS[dir][0];
+ const label={up:'上',left:'左',leftDown:'左下',down:'下',rightDown:'右下',right:'右',special:'特殊'}[dir];
+ const path=dir==='special'?'M3 12Q6 3 10 12T21 12':'M4 12H20M13 5L20 12L13 19';
+ return '<svg class="bt-flight" viewBox="0 0 24 24" role="img" aria-label="'+label+'"><path transform="rotate('+angle+' 12 12)" d="'+path+'" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+function pitchRows(mix,hand){
  return '<span class="bt-repertoire" aria-label="持ち球">'+mix.map(q=>
   '<span class="bt-pitch" style="--quality:'+q.quality+'%;--tone:'+DL_RANK_COLORS[grade(q.quality)]+'">'+
-  '<span>'+esc(q.name)+'</span>'+ability(q.quality)+'</span>').join('')+'</span>';
+  pitchArrow(hand,q.name)+'<span>'+esc(q.name)+'</span>'+ability(q.quality)+'</span>').join('')+'</span>';
+}
+function pitchPanel(x){
+ return pitchRows(battlePitches(x,x.duel.pit.map((_,k)=>stat(x,k+6))),x.duel.hand);
+}
+function pitchSheets(r,q){
+ if(!thrower(r))return [];
+ let x=r;
+ if(!r.duel?.pitches){
+  if(!q.pit)return [];
+  const pit=q.pit.slice();
+  pit[3]=q.breaking??pit[3];
+  x={...r,duel:{pit,hand:q.hand}};
+  storePitches(x,q);
+ }
+ const mix=battlePitches(x,x.duel.pit),pages=[];
+ for(let i=0;i<mix.length;i+=6){
+  const part=mix.length>6?'　'+(1+i/6)+' / '+Math.ceil(mix.length/6):'';
+  pages.push(['持ち球（捕手視点）'+part,pitchRows(mix.slice(i,i+6),x.duel.hand)]);
+ }
+ return pages;
 }
 function advance(g,steal=false,bunt=false){
  const {a,d,b,p}=context(g);
@@ -810,7 +835,7 @@ function profile(r,all,front,active=r){
  const skillPanel=pad('<h3>スキル</h3>'+(skillRows||'Nカードにはスキルがありません。')+'<p>効果は倍率適用前の値です。</p>');
  const ratings=
  (hitter(r)?pad(chart('野手能力',BATLAB,d.bat)+'<p>守備タイプ　<strong>'+defenseType(r)+'</strong></p>'+roleTable(r,order9(),active)):'')+
- (thrower(r)?pad(chart('投手能力',PITLAB,d.pit)+roleTable(r,[9,10,11,12],active)):'');
+ (thrower(r)?pad(chart('投手能力',PITLAB,d.pit)+'<h3>持ち球（捕手視点）</h3>'+pitchPanel(active)+roleTable(r,[9,10,11,12],active)):'');
  return '<article class="bt-profile"><button type="button" class="bt-profile-card" data-bt="viewCard" aria-label="カードを拡大して見る">'+front(r)+'</button><div><small>'+r.year+' ・ '+rarity[r.grade]+' '+r.series+'</small><h2>'+name(r)+'</h2>'+esc(side(r).team)+ova+'所持 '+r.count+'枚</div></article>'+
  pad('<h3>覚醒</h3>'+[false,true].map(skill=>{
   const n=skill?d.master:d.level,a=skill?master:awaken,done=n===a.length-1;
@@ -1472,5 +1497,5 @@ function spent(r){
  !d.skills.every(valid)||(r.grade>=3?!valid(d.unique):!!d.unique)||!d.field||![d.bat,d.pit,d.usage?.counts,d.usage?.fit].every(a=>Array.isArray(a)&&Array.from(a).every(v=>v==null||Number.isFinite(v))))return NaN;
  return awaken[d.level]+master[d.master];
 }
-return {defenseType,defenseOrder,cardOVA,cardOVALabel,installStarter,spent,hydrate,summary,open,autoDeck,optimalOrder,eligible,links,unlock,start,step,play,starter,skills,available,usable};
+return {pitchSheets,defenseType,defenseOrder,cardOVA,cardOVALabel,installStarter,spent,hydrate,summary,open,autoDeck,optimalOrder,eligible,links,unlock,start,step,play,starter,skills,available,usable};
 })();

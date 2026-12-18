@@ -1858,7 +1858,9 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       panels.push([title, (!i ? recovery : "") + description + radar(labels, values)]);
     });
     if (!abilities.length) panels.push(["選手紹介", recovery + `<div class="ed-notes">${esc(bio || "能力記録なし")}</div>`]);
-    if (q.pitches?.length) notes("球種", q.pitches);
+    const repertoire=LegacyBattle.pitchSheets(r,q);
+    if(repertoire.length) panels.push(...repertoire);
+    else if(q.pitches?.length) notes("球種",q.pitches);
     function line(label, st) {
       for (let [show, n, fields] of [
         [r.role === "B" || r.dual || st.pa, "打撃", FIELDS_B],
