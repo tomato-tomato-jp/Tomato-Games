@@ -383,6 +383,26 @@ const Editions = (() => {
   }
   const isWade = (c) => !!c?.book && /^wade\s+justice$/i.test(displayName(c.name).trim());
   const archiveSheets = (c) => [...c.sheets, ...(c.wbc || [])];
+  // Frozen tournament rows only. The shared edition has no career save or legacy book.
+  const sharedId = "wbc-wade-2027-v1", sharedKey = "c" + sharedId;
+  async function sharedWade() {
+    const response = await fetch("./wade-wbc-v1.bin");
+    if (!response.ok) throw Error("WBCパックの配信データを取得できません。");
+    const seasons = await unpack({codec:"gzip", blob:await response.blob()});
+    const c = {id:sharedId,key:sharedKey,world:"4088788654-mxqgte5t",user:2520,
+      name:"Wade Justice",start:2027,end:2049,sheets:[],wbc:[]};
+    const parts = new Map();
+    if (seasons.length !== 6) throw Error("WBC大会数が一致しません");
+    for (const [i,{year,index,clubs,details}] of seasons.entries()) {
+      if (year !== 2027 + i*4 || !index.length || index.length !== details.length)
+        throw Error("WBC本戦データが不正です");
+      const ref = "edition-" + uuid();
+      c.wbc.push({year,ref,wbc:true,rebuilt:true});
+      parts.set(ref, await zip({index,clubs}));
+      parts.set(ref+"-data", await zip(details));
+    }
+    return {c,parts};
+  }
   const wbcTitle = "WBC · Wade Justice EDITION";
   const specialCaption = (r,c) => r.series === "SPECIAL" ? wbcTitle + " ・ " + r.year : caption(c);
 
@@ -740,7 +760,7 @@ const Editions = (() => {
         !Number.isFinite(r.ova) ||
         (r.grade === 4 ? r.id !== c.user : r.grade === 5 ? r.series !== "SPECIAL" : r.grade < rank(r.ova) || r.grade > 3) ||
         !["LIVE", "LEGACY", "SPECIAL"].includes(r.series) ||
-        (r.series === "SPECIAL" && (!isWade(c) || !r.h.wbc ||
+        (r.series === "SPECIAL" && ((!isWade(c) && c.key !== sharedKey) || !r.h.wbc ||
           !c.wbc?.some(h => h.year === r.year && h.ref === r.h.ref))) ||
         k !== variantKey(baseKey(c, r), rank(r.ova), r.grade) ||
         !a.parts.has(r.h.ref + "-data")
@@ -957,7 +977,7 @@ const Editions = (() => {
   const fmt = (n) =>
       Number(n).toLocaleString("ja-JP", { maximumFractionDigits: 6 }),
     caption = (c) =>
-      c.book
+      c.key === sharedKey ? wbcTitle : c.book
         ? `LEGACY SERIES | ${displayName(c.name)}編・${c.start}-${c.end}`
         : `${displayName(c.name)} ｜ 現役 · ${c.start}–`,
     packLabel = (series, c, target) =>
@@ -1954,8 +1974,11 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       }
       let catalogs = Object.values(m.series).filter((c) => c.book),
         wades = catalogs.filter(isWade).sort((a,b)=>(b.wbc?.length||0)-(a.wbc?.length||0)),
-        specialId = wades[0]?.key,
-        current = () => m.series[series === "LIVE" ? live : series === "SPECIAL" ? specialId : book],
+        shared = null,
+        specialId = m.series[sharedKey] ? sharedKey : wades[0]?.key || sharedKey,
+        current = () => series === "SPECIAL"
+          ? m.series[specialId] || shared?.c
+          : m.series[series === "LIVE" ? live : book],
         file = () => m.albums[album],
         tabs = ["ショップ", "所持カード", "ファイル", "収集率", "履歴", "対戦"],
         careerList = catalogs.map((c) => [c.key, caption(c)]);
@@ -1968,6 +1991,15 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         if(series==="SPECIAL" && isWade(c) && c.start===2027 && c.end===2049 && !c.partial && !c.wbc?.length){
           const b=books.find(x=>x.id===c.id);
           if(b?.nationality==="US" && b.role==="P" && [2035,2039,2043].every(y=>b.intl.some(x=>x.year===y && [WBC_NAME,WBC_OLD].includes(x.type) && x.stats.pg))) await rebuildWade(d,m,c,b,year=>{box.innerHTML='<p role="status">WBC代表を再選出中 ・ '+year+'年</p>';});
+        }
+        if (series === "SPECIAL" && !c?.wbc?.length) {
+          specialId = sharedKey;
+          if (!m.series[sharedKey] && !shared) {
+            box.innerHTML = '<p role="status">WBCパックを読み込んでいます…</p>';
+            shared = await sharedWade();
+          }
+          c = current();
+          key = series + specialId;
         }
         let sources = (series === "SPECIAL" ? c?.wbc : c?.sheets) || [];
         if (series === "LIVE" && c) {
@@ -1993,7 +2025,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
             ...(await Promise.all(
               selectedSheets
                 .slice(i, i + 3)
-                .map(async (h) => [h, await unpack(await dbRead(d, h.ref))]),
+                .map(async (h) => [h, await unpack(shared?.parts.get(h.ref) ?? await dbRead(d, h.ref))]),
             )),
           );
         }
@@ -2009,8 +2041,9 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       let importMessage="";
       function wbcStatus() {
         const c=current();
-        if (!c) return "Wade Justiceのレガシーが必要です。";
+        if (!c) return "WBCパックを読み込んでいます…";
         const years=c.wbc||[];
+        if (c.key === sharedKey) return "本戦 ・ "+years.map(h=>h.year).join(" / ")+"年<br>共通版 ・ Wadeの本戦実績を使用。他選手は再選出・再シミュレーション。";
         const missing=years.reduce((n,h)=>n+(h.omitted||0),0);
         const annual=years.some(h=>h.annual);
         const reason = w && String(w.legacyWorldId||w.seed)!==c.world ? "現在のセーブは別のワールドです。" :
@@ -2027,11 +2060,13 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         return books.find(b => b.id === c?.id)?.artIndex ?? 153;
       }
       function switcher() {
+        const editions = wades.map(c => [c.key,caption(c)]);
+        if (m.series[sharedKey] || shared) editions.push([sharedKey,"Wade Justice EDITION ・ 共通版"]);
         return (
           `<div class="ed-row ed-series">${["LIVE", "LEGACY", "SPECIAL"].map((a) => btn("series", a + " SERIES", a, false, series === a ? "on" : "")).join("")}</div>` +
           (series === "SPECIAL"
             ? `<div class="ed-world-title">${dlEventLogo("WBC","mark")}<div><small>WORLD BASEBALL CHAMPIONSHIP</small><b>Wade Justice EDITION</b></div></div>
-            ${wades.length>1 ? select("wade",wades.map(c=>[c.key,caption(c)]),specialId) : ""}
+            ${editions.length>1 ? select("wade",editions,specialId) : ""}
             <p>${wbcStatus()}</p>`
             : series === "LIVE"
             ? `<p>${live ? esc(displayName(state.name)) + " ｜ 現役選手の確定年度" : "進行中のキャリアがありません"}</p>`
@@ -2087,6 +2122,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           `<div class="ed-row">${select("kind", pair(pick.slice(0,series==="SPECIAL" ? 2 : pick.length).map((p, i) => p + " · " + prices[i] + " C")), kind)}</div>${controls}
   <section class="ed-store">${wrapper(series, label, team, kind, wadeFace(current()))}<div><small>5 CARDS / PACK</small><h2>${cost} C</h2>
   ${btn("buy", "1パック購入", 1, !size || m.balance < cost, "on")}${btn("buy", "10パック・" + fmt(cost * 10) + " C", 10, !size || m.balance < cost)}
+  ${series==="SPECIAL" && m.balance<cost ? `<p>あと${fmt(cost-m.balance)} C で購入できます</p>` : ""}
   <p>${size ? fmt(size) + "種類 ・ " + fmt(new Set(bins.flat().map((r) => r.id)).size) + "人" : "対象の確定年度なし"}</p></div></section>
   <div class="ed-odds" style="grid-template-columns:repeat(${series==="SPECIAL"?6:5},1fr)">${counts.slice(0,series==="SPECIAL"?6:5).map((count, i) => `<span>${grades[i]}<b>${+odds[i].toFixed(4)}%</b>${fmt(count)}種</span>`).join("")}</div>`
         );
@@ -2469,7 +2505,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           map.set(k, a);
         }
         for (const r of rows) {
-          const base = baseKey(m.series[r.career], r);
+          const base = baseKey(current(), r);
           const last = Math.max(r.grade,3);
           const count = last - r.grade + 1;
           let hits = 0;
@@ -2783,6 +2819,12 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
               )
                 return;
               const t = packTeam;
+              // Browsing a shared pack must not create a wallet or overwrite a career.
+              if (series === "SPECIAL" && shared && specialId === sharedKey) {
+                m.series[sharedKey] = shared.c;
+                await commit(d,m,null,shared.parts);
+                shared = null;
+              }
               await buy(
                 d,
                 m,
