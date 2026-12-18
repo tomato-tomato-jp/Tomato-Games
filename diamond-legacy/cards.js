@@ -935,7 +935,7 @@ const Editions = (() => {
       m.pending ||
       ![1, 10].includes(n) ||
       !prices.includes(cost) ||
-      (!gift && m.balance < n * cost)
+      (gift ? m.boxTeams?.length : m.balance < n * cost)
     )
       throw Error("購入できません");
     const readPart = k=>extra.find(([ref])=>k===ref)?.[1] ?? dbRead(d,k);
@@ -2149,15 +2149,12 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         return controls.length ? `<div class="ed-path">${controls.join("")}</div>` : "";
       }
       let choosing=false,preview=0;
-      const thresholds=[0,3,7,12,20];
-      const claimed=()=>m.boxTeams||[];
-      const unlocked=()=>claimed().length<5 && (m.battle?.wins||0)>=thresholds[claimed().length];
       function giftBanner(){
-        if(!unlocked())return claimed().length===5?"":'<div class="or-caption">次のボックスまで　あと'+(thresholds[claimed().length]-(m.battle?.wins||0))+'勝</div>';
-        return btn("boxes",'<span>✦　STARTER BOX</span><b>'+(claimed().length?'新しいチームを選ぶ':'500 C ＋ 選手26枚')+'　›</b>',"",false,"or-gift");
+        if(m.boxTeams?.length)return "";
+        return btn("boxes",'<span>✦　STARTER BOX</span><b>500 C ＋ 選手26枚　›</b>',"",false,"or-gift");
       }
       function chooseBox(){
-        const team=Originals.teams[preview],free=!claimed().includes(preview);
+        const team=Originals.teams[preview];
         const heroes=Originals.stars.filter(r=>Math.floor(r.id/26)===preview);
         const feature=r=>{
           const q=data.details[r.id],values=q.role==="P"?q.pit:q.bat,labels=q.role==="P"?PITLAB:BATLAB;
@@ -2165,13 +2162,12 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         };
         const role=r=>r.id===112?"3番 DH・先発・抑え":r.id%26<9?(team.order.indexOf(r.id%26)+1)+"番 "+POS[r.id%26]:r.id%26<18?"先発":r.id%26===25?"抑え":"中継ぎ";
         return `<section class="or-picker" ${style(team)}>
-         <div class="or-bar">${btn("shopBack","‹ 戻る")}<b>STARTER BOX</b><strong>${claimed().length?"26枚":"+500 C"}</strong></div>
+         <div class="or-bar">${btn("shopBack","‹ 戻る")}<b>STARTER BOX</b><strong>+500 C</strong></div>
          <div class="or-choices">${Originals.teams.map((t,i)=>btn("preview",Originals.badge(i)+'<span>'+t.team+'</span>',i,false,i===preview?"or-on":"")).join("")}</div>
          <div class="or-hero">${Originals.face(heroes[0].photo)}<div><small>0${preview+1}　/　05</small><h2>${team.team}</h2><strong>${team.title}</strong><p>${team.tag}</p></div></div>
          ${heroes.map(r=>`<div class="or-line">${Originals.face(r.photo)}<b>${grades[r.grade]}</b><div>${r.name}<small>${role(r)}　·　${feature(r)}</small></div><strong><small>OVA</small>${r.ova}</strong></div>`).join("")}
          <p>UR 1　${preview===4?"":"SR 2　"}R 5　N ${preview===4?20:18}　｜　計26枚</p>
-         ${btn("claim",free?team.team+" を受け取る":"受取済み",preview,!free,"on")}
-         <p>${claimed().length<4?"次のボックスは対戦で通算"+thresholds[claimed().length+1]+"勝すると獲得できます。":""}</p>
+         ${btn("claim",team.team+" を受け取る",preview,false,"on")}
         </section>`;
       }
       function shop() {
@@ -2816,16 +2812,16 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           let save = false,
             saveOwned = false;
           switch (act) {
-            case "boxes":preview=Originals.teams.findIndex(t=>!claimed().includes(t.id));choosing=true;box.scrollTop=0;break;
+            case "boxes":if(m.boxTeams?.length)return;preview=0;choosing=true;box.scrollTop=0;break;
             case "preview":preview=+v;break;
             case "shopBack":choosing=false;break;
             case "claim":{
-              if(!choosing||!unlocked()||preview!==+v||claimed().includes(preview)||!Originals.teams[preview])return;
-              const t=Originals.teams[preview],coins=claimed().length?0:500;
-              if(!confirm(t.team+" の26枚"+(coins?"と500 C":"")+"を受け取りますか？"))return;
+              if(!choosing||m.boxTeams?.length||preview!==+v||!Originals.teams[preview])return;
+              const t=Originals.teams[preview];
+              if(!confirm(t.team+" の26枚と500 Cを受け取りますか？選べるのは1チームだけです。"))return;
               const extra=await prepareOriginal();
               await buy(d,m,owned,[[],[],[],[],[],[]],1,100,"STARTER BOX ・ "+t.team,{pack:"STARTER",kind:0,team:t,boxTeam:preview},
-                {picks:starterRows(original,data,preview),team:preview,coins},extra);
+                {picks:starterRows(original,data,preview),team:preview,coins:500},extra);
               choosing=false;all=Object.values(owned);shown.clear();featured.clear();unsealed=false;reveal="";tab="開封";box.scrollTop=0;break;
             }
             case "battle":
