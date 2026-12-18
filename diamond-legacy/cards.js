@@ -932,7 +932,7 @@ const Editions = (() => {
   }
   const unpackFrom=async(d,ref)=>unpack(await dbRead(d,ref));
   // A single immutable season for both the gift and the shop.
-  const originalSeries=()=>({id:Originals.id,key:Originals.key,world:Originals.id,name:"ORIGINAL",user:-1,
+  const originalSeries=()=>({balanceVersion:1,id:Originals.id,key:Originals.key,world:Originals.id,name:"ORIGINAL",user:-1,
     start:Originals.year,end:Originals.year,sheets:[{ref:"edition-6b87cad7-94dd-4da8-a22f-451496408921",year:Originals.year}]});
   const rosterRows=(c,data)=>pool(c,[[c.sheets[0],data]],"ORIGINAL",new Set()).filter(r=>r.grade!==4);
   function starterRows(c,data,team){
@@ -2060,17 +2060,33 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         selection = "",
         info = null,
         savedScroll = 0;
+      const original=m.series[Originals.key]??originalSeries(),data=Originals.create();
       if(typeof LegacyBattle!=="undefined"){
+        // Update the shared sheet and owned variants together, keeping keys, skills and training.
+        const updateOriginal=!original.balanceVersion;
+        const detailRef=original.sheets[0].ref+"-data";
+        if(updateOriginal){
+          for(const r of all){
+            if(r.series!=="ORIGINAL"||!Originals.star(r.id))continue;
+            const q=data.details[r.i];
+            r.s=q.stats[r.lv];
+            if(!r.duel)continue;
+            r.duel.bat=q.bat.slice();
+            r.duel.pit=q.pit.slice();
+            if(r.dual||r.role==="P")delete r.duel.pitches;
+          }
+          original.balanceVersion=1;
+        }
         const migrate=saved?.live&&!m.battleStamp&&manifest?.format===3;
         if(migrate)await importAchievements(d,m,manifest);
-        const changed=await LegacyBattle.hydrate(all,ref=>unpackFrom(d,ref),(i,n)=>box.textContent="対戦データを準備中　"+i+" / "+n);
-        if(changed||migrate)await commit(d,m,owned);
+        const changed=await LegacyBattle.hydrate(all,ref=>ref===detailRef?data.details:unpackFrom(d,ref),(i,n)=>box.textContent="対戦データを準備中　"+i+" / "+n);
+        if(changed||migrate||updateOriginal)await commit(d,m,owned,updateOriginal?[[detailRef,{codec:"raw",text:encode(data.details)}]]:[]);
       }
       for (const b of books) {
         const c = m.series["c"+b.id];
         if (c) bookPortraits.set(c,{original:b.artIndex,photo:legacyPortrait(b)});
       }
-      const original=m.series[Originals.key]??originalSeries(),data=Originals.create();
+
       function prepareOriginal(target = m){
         if(target.series[Originals.key])return [];
         const ref=original.sheets[0].ref;
