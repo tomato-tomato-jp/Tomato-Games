@@ -778,6 +778,12 @@ const Editions = (() => {
     if(m.boxTeams && (!Array.isArray(m.boxTeams)||new Set(m.boxTeams).size!==m.boxTeams.length||
        m.boxTeams.some(i=>!Number.isInteger(i)||!Originals.teams[i]))) throw Error("スターターボックスの記録が不正です");
     const b=m.battle,ids=(a,n)=>Array.isArray(a)&&a.every(i=>Number.isInteger(i)&&i>=0&&i<n);
+    if(b?.lineups!=null&&(!Array.isArray(b.lineups)||b.lineups.some(p=>
+      !p||typeof p.title!=="string"||!p.title.trim()||p.title.length>32||
+      !Array.isArray(p.keys)||p.keys.length!==26||p.keys.some(k=>k!==null&&(typeof k!=="string"||!Object.hasOwn(a.owned,k)))||
+      !ids(p.order,9)||p.order.length!==9||new Set(p.order).size!==9||
+      !ids(p.chosen,30)||p.chosen.length>5||!ids(p.cards,40)||p.cards.length>20||
+      ![8,13,14,15,16,17].includes(p.arm))))throw Error("登録オーダーが不正です");
     if (spent!==(m.consumed??0) || !ids(m.battleUnlock||[],40) ||
         (b&&(!ids(b.cards,40)||!ids(b.unlocked,40)||!ids(b.chosen,30)||!ids(b.order,9)||new Set(b.order).size!==9||
           b.order.length!==9||!Array.isArray(b.keys)||b.keys.length!==26||b.keys.some(k=>k!=null&&!Object.hasOwn(a.owned,k))||
@@ -2717,15 +2723,57 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         );
       }
 
+      function cardViewer(r,c,info,back,large,sheetPage,preview) {
+        const reverseSide = back ? reverse(r, info, c, sheetPage) : null;
+        return `<div class="ed-row">${btn("back", "‹ 戻る")}${btn("reverse", back ? "表面" : "裏面")}${btn("zoom", large ? "縮小" : "拡大")}${preview ? "" : btn("battle","適性", "profile")+btn("fav", r.fav ? "★" : "☆")}</div>
+  <div class="ed-space"><div class="ed-view ${large ? "ed-large" : ""}">${reverseSide?.card ?? front(r, c, true)}</div></div>
+  ${reverseSide?.navigation ?? ""}`;
+      }
+
+      async function battleViewer(r,root) {
+        const c=m.series[r.career]||original;
+        const data=(await unpackFrom(d,r.h.ref+"-data"))[r.i];
+        const scroll=box.scrollTop,cancel=box.oncancel,pane=document.createElement("div");
+        pane.className="ed-shell ed-detail";
+        let flipped=false,zoomed=false,page=0;
+        function paint(){
+          pane.innerHTML=cardViewer(r,c,data,flipped,zoomed,page,true);
+          box.scrollTop=0;
+        }
+        paint();
+        root.replaceWith(pane);
+        box.removeAttribute("aria-busy");
+        try {
+          await new Promise(resolve=>{
+            box.oncancel=e=>{e.preventDefault();resolve()};
+            pane.onclick=e=>{
+              e.stopPropagation();
+              const b=e.target.closest("[data-act]");
+              if(!b)return;
+              switch(b.dataset.act){
+                case "back":resolve();return;
+                case "reverse":flipped=!flipped;break;
+                case "zoom":zoomed=!zoomed;break;
+                case "sheet":page=+b.dataset.v;break;
+                default:return;
+              }
+              paint();
+            };
+          });
+        } finally {
+          pane.replaceWith(root);
+          box.setAttribute("aria-busy","true");
+          box.oncancel=cancel;
+          box.scrollTop=scroll;
+        }
+      }
+
       function view() {
         let r = detail,
           c = choosing ? original : m.series[r.career],
           a = file(),
           has = a?.keys.includes(r.key);
-        const reverseSide = back ? reverse(r, info, c, sheetPage) : null;
-        const viewer = `<div class="ed-row">${btn("back", "‹ 戻る")}${btn("reverse", back ? "表面" : "裏面")}${btn("zoom", large ? "縮小" : "拡大")}${choosing ? "" : btn("battle","適性", "profile")+btn("fav", r.fav ? "★" : "☆")}</div>
-  <div class="ed-space"><div class="ed-view ${large ? "ed-large" : ""}">${reverseSide?.card ?? front(r, c, true)}</div></div>
-  ${reverseSide?.navigation ?? ""}`;
+        const viewer = cardViewer(r,c,info,back,large,sheetPage,choosing);
         if(choosing)return viewer;
         return viewer+`
   <div class="ed-row">${btn("player", "この選手の年度別", "", !!m.pending && shown.size < m.pending.cards.length)}${btn("new", "＋ ファイル作成")}</div>
@@ -2928,7 +2976,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
             }
             case "battle":
               if(!window.LegacyBattle)throw Error("対戦データを再読み込みしてください");
-              await LegacyBattle.open({m,owned,books,world:w,opponent,front:r=>front(r,m.series[r.career]||original),initial:detail,save:()=>commit(d,m,owned)});
+              await LegacyBattle.open({m,owned,books,world:w,opponent,viewer:battleViewer,front:r=>front(r,m.series[r.career]||original),initial:detail,save:()=>commit(d,m,owned)});
               break;
             case "close":
               box.close();
