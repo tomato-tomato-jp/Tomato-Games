@@ -1128,6 +1128,11 @@ async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
   }
   return (won?victory():live)+'<div class="bt-curtain"><div class="bt-popup"><div class="bt-flex"><b>'+title+'</b>'+button('dismiss','閉じる')+'</div>'+popup+'</div></div>';
  }
+ const logo=document.querySelector('#titleMenu .titleWordmark')?.cloneNode(true);
+ if(logo){
+  logo.removeAttribute('class');
+  logo.style.cssText='display:block;width:clamp(100px,30vw,122px);height:auto;letter-spacing:normal';
+ }
  const root=document.createElement("section");root.className="bt-shell";box.replaceChildren(root);box.scrollTop=0;
  let running=false,timer,pace=1,panel='',reason='',phase=false,drag=null,blockClick=false;
  const motion=()=>!matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -1261,7 +1266,7 @@ async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
   const body=page==="profile"?profile(r,all,front):page==="pick"?picker():page==="deck"?deckView():page==="links"?linkView():page==="tactics"?tacticsView():matchView();
   root.classList.toggle("bt-live",!!g);
   if(g){root.innerHTML=body;box.scrollTop=0;return}
-  root.innerHTML='<header><b>THE LEGACY　/　BATTLE</b>'+button(page==='profile'&&previous?'return':'exit','‹ 戻る')+'</header>'+
+  root.innerHTML='<header>'+(logo?.outerHTML||'<b>THE LEGACY</b>')+button(page==='profile'&&previous?'return':'exit','‹ 戻る')+'</header>'+
     (page==='profile'||page==='pick'||g?'':row(...nav.map((n,i)=>button("page",n,pages[i],false,pages[i]===page))))+
     (message?'<p role="status" class="bt-msg">'+esc(message)+'</p>':'')+body;
   if(reset)box.scrollTop=0;
