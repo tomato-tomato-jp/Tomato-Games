@@ -2111,6 +2111,14 @@ body:has(#editions[open]) {
 .ed-photo .or-face{position:absolute;inset:-1%;width:102%}
 .or-mark{width:73%;height:auto;display:block;margin:auto;color:var(--trim)}
 .ed-club:has(.or-mark){display:grid;place-items:center;border-radius:50%;border:1cqw double var(--trim);background:linear-gradient(135deg,var(--ink),#050c1a)}
+.ed-wrap.or-pack {
+  --paper: #8e3009;
+  --shadow: #1d100c;
+  --gold: #ffe6ac;
+  --foil: linear-gradient(112deg,#a5501c,#ffcf88 12%,#fff4d1 23%,#d37a33 34%,#ffda96 48%,#fff7d7 58%,#c6722c 79%,#ffeac2 93%,#cc6a25);
+}
+.or-pack .ed-stripe {background:linear-gradient(110deg,#0b0909,#493831 34%,#14100e 60%,#302621);opacity:.96}
+.or-pack .ed-disc {background:radial-gradient(circle at 30% 18%,#56321d,#100d0b 74%)}
 .or-pack .ed-stamp strong{font-size:12cqw;letter-spacing:.01em}
 .or-pack .ed-stamp{transform:none}
 .or-pack .ed-disc{color:var(--trim)}

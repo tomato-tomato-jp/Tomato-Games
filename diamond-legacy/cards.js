@@ -1860,7 +1860,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       icon = "◆",
       colors = legacy ? ["#562138", "#f3c47b"] : ["#08435b", "#6ef3df"];
     if(series==="ORIGINAL"){
-      colors=t?.colors||["#162c52","#f0ce88"];
+      colors=t?.colors||["#dc590f","#ffe9ae"];
       icon=ball;
     } else if (series === "SPECIAL") {
       colors = ["#073766","#f2ba50"];
