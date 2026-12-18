@@ -2217,10 +2217,12 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       const seriesNames=["LIVE","LEGACY","SPECIAL","ORIGINAL","ACCESSORY"];
       function shopNavigation(){
         const extra=tabs.slice(2,5);
-        const more=btn("toggleMenu",'<span aria-hidden="true">•••</span> '+(extra.includes(tab)?tab:"その他"),"more",false,menu==="more"||extra.includes(tab)?"on":"");
+        const expanded=menu==="more";
+        const more=`<button type="button" class="ed-more${extra.includes(tab)?" on":""}" data-act="toggleMenu" data-v="more" aria-expanded="${expanded}"${expanded?' aria-controls="ed-more-options"':""}>
+          ${extra.includes(tab)?tab:"その他"}<svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
         return '<nav class="ed-main-nav">'+[tabs[0],tabs[1],tabs[5]].map(t=>
           btn(t===tabs[5]?"battle":"tab",t,t,false,tab===t||(tab==="ACCESSORY"&&t===tabs[1])?"on":"")).join("")+more+'</nav>'+
-          (menu==="more"?'<div class="ed-sub-nav">'+extra.map(t=>btn("tab",t,t,false,tab===t?"on":"")).join("")+'</div>':"");
+          (expanded?'<div id="ed-more-options" class="ed-sub-nav">'+extra.map(t=>btn("tab",t,t,false,tab===t?"on":"")).join("")+'</div>':"");
       }
       function seriesBar(a,option=false){
         const pack=a==="ACCESSORY"?"STADIUM":a;
@@ -2882,10 +2884,12 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
                         "ed-list",
                       ));
         const reader = !detail && tab === tabs[2] && reading;
+        const refocusMore=!!document.activeElement?.matches?.("#editions .ed-more");
         box.innerHTML = `<div class="ed-shell ${reader ? "ed-reading" : detail ? "ed-detail" : tab === "開封" && !unsealed ? "ed-sealed" : ""}"><header><div class="ed-logo"></div><span>◉ ${fmt(m.balance)} C</span>${btn("close", "タイトルに戻る")}</header>
   ${reader || detail || zoomAccessory || tab === "開封" || choosing ? "" : shopNavigation()}
   ${!detail && !batch && tab===tabs[1] ? btn("acc","ACCESSORY SERIES　›","own",false,"ac-crumb") : ""}
   ${body}${receipt ? `<div class="ed-receipt" role="status">${esc(receipt)}</div>` : ""}</div>`;
+        if(refocusMore)box.querySelector(".ed-more")?.focus({preventScroll:true});
         if (receipt) {
           receipt = "";
           const note = box.querySelector(".ed-receipt");

@@ -2286,3 +2286,21 @@ body:has(#editions[open]) {
 #editions .ed-pack-choice:is(:active,.is-current){border-color:#fce2a7;box-shadow:inset 3px 0 #fce2a7}
 #editions .ed-sample .ed-wrap{width:38px;margin:0 auto;transform:rotate(-10deg) translateY(3px);filter:drop-shadow(2px 2px 3px #0009)}
 #editions button.ed-dismiss-series{width:100%;min-height:44px;margin-top:5px}
+#editions .ed-main-nav button.ed-more{
+ display:flex;align-items:center;justify-content:center;gap:4px;
+ background:#0a1b2b;border-color:#53728b;color:#dbeefa
+}
+#editions .ed-more svg{flex:none;color:#92dcff;pointer-events:none}
+#editions .ed-main-nav button.ed-more.on{color:#ffe4a9;border-color:#cca968}
+#editions .ed-main-nav button.ed-more[aria-expanded=true]{
+ position:relative;background:#18384c;border-color:#79cce6;color:white;
+ border-bottom-color:transparent;border-radius:8px 8px 0 0
+}
+#editions .ed-more[aria-expanded=true] svg{transform:rotate(180deg)}
+#editions .ed-more[aria-expanded=true]::after{
+ content:"";position:absolute;inset:100% -1px auto;height:9px;
+ background:#18384c;border-inline:1px solid #79cce6;pointer-events:none
+}
+#editions .ed-sub-nav{
+ padding:6px;border:1px solid #79cce6;border-radius:8px 0 8px 8px;background:#18384c
+}
