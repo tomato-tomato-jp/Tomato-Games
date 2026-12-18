@@ -65,7 +65,7 @@ const Editions = (() => {
       signal?.addEventListener("abort", () => {
         try { tx.abort(); } catch { /* Already settled. */ }
       }, { once:true });
-      tx.oncomplete = resolve;
+      tx.oncomplete = () => { resolve(); if(typeof autoProtectStorage==="function")autoProtectStorage(); };
       tx.onabort = () =>
         reject(
           tx.error || Error("他の画面で更新されました。開き直してください"),
