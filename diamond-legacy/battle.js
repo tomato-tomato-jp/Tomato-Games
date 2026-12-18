@@ -623,18 +623,28 @@ function subPositions(x,showCount=false){
 }
 function profile(r,all,front){
  const d=r.duel,{fit,counts,estimated}=d.usage;
- const chart=(names,vals)=>'<div class="bt-grid">'+names.map((n,i)=>'<div>'+n+' '+ability(vals[i]+d.level)+'</div>').join('')+'</div>';
+ const chart=(title,names,vals)=>{
+  if(!d.level)return '<h3>'+title+'</h3><div class="bt-grid">'+names.map((n,i)=>'<div>'+n+' '+ability(vals[i])+'</div>').join('')+'</div>';
+  return '<table class="bt-growth"><thead><tr><th scope="col">'+title+'</th><th scope="col">初期</th><th scope="col">現在</th><th scope="col">上昇</th></tr></thead><tbody>'+
+   names.map((n,i)=>{
+    const base=vals[i],now=base+d.level;
+    return '<tr><th scope="row">'+n+'</th><td>'+ability(base)+'</td><td>'+ability(now)+'</td><td><span class="bt-gain">+'+(now-base)+'</span></td></tr>';
+   }).join('')+'</tbody></table>';
+ };
+ const ova=d.level?'<div class="bt-ova-change"><small>OVA</small><span>'+r.ova+'</span><i></i><strong>'+power(r)+'</strong><span class="bt-gain">+'+d.level+'</span></div>':'<h3>OVA '+r.ova+'</h3>';
  const skillRows=skills(r).map(([n,s,k],i)=>'<div class="bt-item"><strong>'+n+' '+skillStars(k)+'</strong><small>'+(i<d.skills.length?'個人':i===2?'固有':r.grade===4?'チーム':'国際大会')+'　'+(k?'×'+num(pow(r,k),2):'')+'</small><div>'+s+'</div></div>').join('');
  const grid=(names,vals,values)=>'<div class="bt-grid">'+names.map((n,i)=>'<div>'+n+' <b>'+letter(tier(vals[i]))+' '+num(vals[i])+'</b>'+(values?'<small>'+values[i]+'登板</small>':'')+'</div>').join("")+'</div>';
- return '<article class="bt-profile"><button type="button" class="bt-mini" data-bt="viewCard" aria-label="カードを拡大して見る">'+front(r)+'</button><div><small>'+r.year+' ・ '+rarity[r.grade]+' '+r.series+'</small><h2>'+name(r)+'</h2>'+esc(side(r).team)+'<h3>OVA '+r.ova+' → '+power(r)+'</h3>所持 '+r.count+'枚</div></article>'+
+ const skillPanel=pad('<h3>スキル</h3>'+(skillRows||'Nカードにはスキルがありません。')+'<p>表示は基本効果。★と特能覚醒で効果が上昇します。</p>');
+ const ratings=
+ (hitter(r)?pad(chart('野手能力',BATLAB,d.bat)+'<h3>守備適性</h3>'+grid(POS,POS.map(p=>p==='DH'?100:d.field[p]||0))):'')+
+ (thrower(r)?pad(chart('投手能力',PITLAB,d.pit)+'<h3>起用適性</h3>'+grid(roles,fit,estimated?null:counts)):'');
+ return '<article class="bt-profile"><button type="button" class="bt-mini" data-bt="viewCard" aria-label="カードを拡大して見る">'+front(r)+'</button><div><small>'+r.year+' ・ '+rarity[r.grade]+' '+r.series+'</small><h2>'+name(r)+'</h2>'+esc(side(r).team)+ova+'所持 '+r.count+'枚</div></article>'+
  pad('<h3>覚醒</h3>'+[false,true].map(skill=>{
   const n=skill?d.master:d.level,a=skill?master:awaken,done=n===a.length-1;
   const count=sum(materials(all,r,skill).map(o=>o.count-1));
-  return '<div class="bt-item"><b>'+(skill?'特殊能力':'選手能力')+'　'+n+' / '+(a.length-1)+'</b><progress value="'+n+'" max="'+(a.length-1)+'"></progress>'+button('train',done?'MAX':skill&&!r.grade?'スキルなし':'覚醒する　素材 '+count+' / '+(a[n+1]-a[n]),Number(skill),!train(all,r,skill),true)+'</div>';
+  return '<div class="bt-item bt-training"><b>'+(skill?'特殊能力':'選手能力')+'　'+n+' / '+(a.length-1)+'</b><progress aria-label="'+(skill?'特殊能力':'選手能力')+'覚醒" value="'+n+'" max="'+(a.length-1)+'"></progress>'+button('train',done?'MAX':skill&&!r.grade?'スキルなし':'覚醒する　素材 '+count+' / '+(a[n+1]-a[n]),Number(skill),!train(all,r,skill),true)+'</div>';
  }).join('')+'<small>能力は同じ選手・年度・シリーズの別レアも使用。特能は完全一致のみ。各カードの最後の1枚は残ります。</small>')+
- pad('<h3>スキル</h3>'+(skillRows||'Nカードにはスキルがありません。')+'<p>表示は基本効果。★と特能覚醒で効果が上昇します。</p>')+
- (hitter(r)?pad('<h3>野手能力</h3>'+chart(BATLAB,d.bat)+'<h3>守備適性</h3>'+grid(POS,POS.map(p=>p==='DH'?100:d.field[p]||0))):'')+
- (thrower(r)?pad('<h3>投手能力</h3>'+chart(PITLAB,d.pit)+'<h3>起用適性</h3>'+grid(roles,fit,estimated?null:counts)):'')+
+ (d.level?ratings+skillPanel:skillPanel+ratings)+
  '<p>'+esc(d.titles.join(' ／ '))+'</p>';
 }
 // Small illustrated badges are shared by the playbook and live action bar.

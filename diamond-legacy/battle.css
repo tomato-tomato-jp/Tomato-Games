@@ -269,3 +269,28 @@
 
 #editions .bt-profile button.bt-mini{pointer-events:auto;cursor:zoom-in;padding:0;flex:none;background:none;border:0;line-height:1}
 #editions .bt-stars{display:inline-block;white-space:nowrap;color:#ffda83;letter-spacing:.04em;margin-inline-start:.35em;line-height:1.3;font-family:system-ui,sans-serif}
+
+/* Player growth — keep original ratings and permanent gains separate. */
+.bt-ova-change{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0;color:#aec6d8;font:italic bold 17px Georgia,serif}
+.bt-ova-change small{font:italic bold 12px Georgia,serif}
+.bt-ova-change strong{font-size:25px}
+.bt-ova-change i{width:6px;height:6px;border:solid #d4b576;border-width:1px 1px 0 0;transform:rotate(45deg)}
+#editions .bt-growth{table-layout:fixed;width:100%;border-collapse:collapse;background:none;line-height:1.4;font-variant-numeric:tabular-nums}
+#editions .bt-growth :is(th,td){border:0;padding:8px 0;background:none;text-align:center;white-space:nowrap}
+#editions .bt-growth th:first-child{text-align:left;width:31%}
+#editions .bt-growth thead th{font-size:11px;letter-spacing:.08em;color:#b7cddf;border-bottom:1px solid #e9c28282}
+#editions .bt-growth thead th:first-child{color:#ffe2a5;font-size:15px}
+#editions .bt-growth tbody th{font-size:13px;color:#e8f0f9;font-weight:500}
+#editions .bt-growth tbody tr{border-bottom:1px solid #91b2ce26;background:linear-gradient(90deg,transparent 38%,#deb2760d 65%,transparent)}
+#editions .bt-growth .bt-ability{display:inline-flex;gap:5px;align-items:baseline;color:#aec5d6;font-size:13px}
+#editions .bt-growth td:nth-child(3) .bt-ability{color:#fff2cf;font-size:16px}
+#editions .bt-growth td:nth-child(3){position:relative}
+#editions .bt-growth td:nth-child(3)::before{content:"";position:absolute;left:-3px;top:45%;width:5px;height:5px;transform:rotate(45deg);border:solid #cfb57c;border-width:1px 1px 0 0}
+.bt-gain{display:inline-block;min-width:2.6em;text-align:center;padding:2px 4px;font:700 12px/1.35 system-ui;color:#ffe5ad;border:1px solid #d6ad6866;border-radius:4px;background:linear-gradient(125deg,#dcb36124,#93641d0a);box-shadow:inset 0 1px #ffe09c1a}
+.bt-training{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:14px}
+.bt-training button{grid-column:1/-1}
+#editions .bt-training progress{appearance:none;-webkit-appearance:none;width:100%;min-width:0;height:6px;border:0;background:#071321;--segment:10%;mask:repeating-linear-gradient(90deg,#000 0 calc(var(--segment) - 2px),transparent 0 var(--segment));--metal:linear-gradient(110deg,#c9954f,#ffe9af 74%,#fffbda)}
+#editions .bt-training progress[max="5"]{--segment:20%}
+.bt-training progress::-webkit-progress-bar{background:#405264}
+.bt-training progress::-webkit-progress-value{background:var(--metal)}
+.bt-training progress::-moz-progress-bar{background:var(--metal)}
