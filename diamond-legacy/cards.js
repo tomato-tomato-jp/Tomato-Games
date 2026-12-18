@@ -1819,7 +1819,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
     return Math.min(max, w / Math.max(1, units)).toFixed(2);
   }
 
-  function wrapper(series, name, t, k) {
+  function wrapper(series, name, t, k, face) {
     let legacy = series === "LEGACY",
       icon = "◆",
       colors = legacy ? ["#562138", "#f3c47b"] : ["#08435b", "#6ef3df"];
@@ -1844,6 +1844,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
     <div class="ed-pile" aria-hidden="true">${Array.from({ length: 5 }, (_, i) => `<i style="--i:${i - 2}">${ball}</i>`).join("")}</div>
     <div class="ed-pouch">
     <div class="ed-stripe"></div>
+    ${series === "SPECIAL" ? `<div class="ed-wade-portrait" aria-hidden="true">${sprite("faces",face,dlArtPath(face),false)}</div>` : ""}
     <div class="ed-word">THE<br><b>LEGACY</b></div>
     <div class="ed-orbit"><div class="ed-disc">${icon === "◆" ? ball : icon}</div></div>
     <div class="ed-stamp"><strong>${series === "SPECIAL" ? "WBC" : series}</strong><span>${series === "SPECIAL" ? "WADE JUSTICE" : "BASEBALL　 SERIES"}</span></div>
@@ -2021,6 +2022,10 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           reason+"Wade Justice編の完全バックアップから大会記録だけを追加できます。セーブと所持カードは変わりません。";
         return summary + (years.some(h=>h.rebuilt) ? "<br>再構築版 ・ Wadeは本戦実績と再計算したOVAを使用。他選手は再選出・再シミュレーション。" : "") + (years.length ? "" : '<label class="ed-import">WBC記録を読み込む<input type="file" data-k="wbcFile" accept=".dlbackup" hidden></label>')+esc(importMessage);
       }
+      // Wade Justice 2027–2049 uses portrait 153. Keep it available before a book is loaded.
+      function wadeFace(c) {
+        return books.find(b => b.id === c?.id)?.artIndex ?? 153;
+      }
       function switcher() {
         return (
           `<div class="ed-row ed-series">${["LIVE", "LEGACY", "SPECIAL"].map((a) => btn("series", a + " SERIES", a, false, series === a ? "on" : "")).join("")}</div>` +
@@ -2080,7 +2085,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         return (
           switcher() +
           `<div class="ed-row">${select("kind", pair(pick.slice(0,series==="SPECIAL" ? 2 : pick.length).map((p, i) => p + " · " + prices[i] + " C")), kind)}</div>${controls}
-  <section class="ed-store">${wrapper(series, label, team, kind)}<div><small>5 CARDS / PACK</small><h2>${cost} C</h2>
+  <section class="ed-store">${wrapper(series, label, team, kind, wadeFace(current()))}<div><small>5 CARDS / PACK</small><h2>${cost} C</h2>
   ${btn("buy", "1パック購入", 1, !size || m.balance < cost, "on")}${btn("buy", "10パック・" + fmt(cost * 10) + " C", 10, !size || m.balance < cost)}
   <p>${size ? fmt(size) + "種類 ・ " + fmt(new Set(bins.flat().map((r) => r.id)).size) + "人" : "対象の確定年度なし"}</p></div></section>
   <div class="ed-odds" style="grid-template-columns:repeat(${series==="SPECIAL"?6:5},1fr)">${counts.slice(0,series==="SPECIAL"?6:5).map((count, i) => `<span>${grades[i]}<b>${+odds[i].toFixed(4)}%</b>${fmt(count)}種</span>`).join("")}</div>`
@@ -2176,7 +2181,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
             bar +
             `<div class="ed-stage">
         <div class="ed-prompt">上端を左右にスワイプして開封</div>
-        <div class="ed-space">${wrapper(owned[a[0].k].series, m.pending.pack || "WORLD", m.pending.team, m.pending.kind)}</div>
+        <div class="ed-space">${wrapper(owned[a[0].k].series, m.pending.pack || "WORLD", m.pending.team, m.pending.kind, wadeFace(m.series[owned[a[0].k].career]))}</div>
         ${btn("tear", "パックを開く", "", false, "on")}</div>`
           );
         let r = owned[reveal];
