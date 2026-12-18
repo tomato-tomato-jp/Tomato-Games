@@ -1634,16 +1634,17 @@ ${Array.from({ length: 9 }, (_, i) => `<path d="M${6 + i * 2} ${95 + i * 11}Q${5
         e.target.closest("[data-act]")
       )
         return;
-      let tear = e.target.closest(".ed-stage .ed-wrap"),
+      let deck = e.target.closest(".ed-stage .or-deck"),
+        tear = e.target.closest(".ed-stage .ed-wrap"),
         card = e.target.closest(
           ".ed-view:not(.ed-large) .ed-card,.ed-spot .ed-card",
         ),
-        el = tear || card;
+        el = deck || tear || card;
       if (!el) return;
       const r = el.getBoundingClientRect();
       grip = {
         el,
-        tear,
+        tear, deck,
         id: e.pointerId,
         w: r.width,
         h: r.height,
@@ -1660,7 +1661,10 @@ ${Array.from({ length: 9 }, (_, i) => `<path d="M${6 + i * 2} ${95 + i * 11}Q${5
         let g = grip,
           dx = e.clientX - g.x,
           dy = e.clientY - g.y;
-        if (g.tear) {
+        if (g.deck) {
+          g.p = Math.min(1, Math.max(0, -dy / (g.h * .32)));
+          g.el.style.setProperty("--lid", (g.p * 48) + "deg");
+        } else if (g.tear) {
           let p = Math.min(1, Math.max(0, (g.side * dx) / (g.w * 0.69)));
           if (p > 0.08 && !g.started) {
             rustle(0.45);
@@ -1686,7 +1690,10 @@ ${Array.from({ length: 9 }, (_, i) => `<path d="M${6 + i * 2} ${95 + i * 11}Q${5
       if (grip?.id !== e.pointerId) return;
       let g = grip;
       grip = null;
-      if (g.tear) {
+      if (g.deck) {
+        if (g.p > .42 && e.type === "pointerup") box.querySelector("[data-act=tear]")?.click();
+        else g.el.style.removeProperty("--lid");
+      } else if (g.tear) {
         if (g.p > 0.58 && e.type === "pointerup")
           box.querySelector("[data-act=tear]")?.click();
         else {
@@ -1855,6 +1862,28 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
     return Math.min(max, w / Math.max(1, units)).toFixed(2);
   }
 
+  function starterBox(t) {
+    const hero = Originals.stars.find(r => Math.floor(r.id / 26) === t.id);
+    const mark = Originals.badge(t.id);
+    return `<div class="or-deck" ${style(t)} aria-hidden="true">
+      <div class="or-case">
+        <div class="or-shell">
+          <div class="or-rear"></div>
+          <div class="or-side">${mark}<span>${t.team}</span><b>26</b></div>
+          <div class="or-front">${Originals.face(hero.photo)}
+            <div class="or-box-title">${mark}<strong>${t.team}</strong>${t.title}<b>STARTER BOX　 ·　26</b></div>
+          </div>
+          <div class="or-hinge">
+            <div class="or-top">${mark}</div>
+            <div class="or-lip">THE LEGACY</div><div class="or-corner"></div>
+          </div>
+        </div>
+        <div class="or-stack">
+          <div class="or-edges"></div><div class="or-pages"></div>
+          ${[-2,2,-1,1,0].map((n,i)=>`<div class="or-sleeve" style="--fan:${n};--z:${10+i}cqw"><b>THE<br>LEGACY</b>${mark}<span>${t.team}</span></div>`).join("")}
+        </div>
+      </div></div>`;
+  }
   function wrapper(series, name, t, k, face) {
     let legacy = series === "LEGACY",
       icon = "◆",
@@ -1878,14 +1907,6 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       }
     }
     film();
-    if (series==="ORIGINAL" && t) {
-      const hero=Originals.stars.find(x=>Math.floor(x.id/26)===t.id);
-      return `<div class="ed-wrap or-box" ${style(t)}>
-        <div class="ed-pile">${Array.from({length:5},(_,i)=>`<i style="--i:${i-2}">${ball}</i>`).join("")}</div>
-        <div class="ed-pouch">${Originals.face(hero.photo)}<div class="or-box-title">${Originals.badge(t.id)}
-        <strong>${t.team}</strong><small>${t.title}</small><b>STARTER BOX　 ·　26</b></div></div>
-        <div class="ed-cap">THE LEGACY</div><div class="ed-cut"></div><div class="ed-flare"></div></div>`;
-    }
     let seal = `<div class="ed-seal"></div>`;
     return `<div class="ed-wrap ${series === "ORIGINAL" ? "or-pack" : series === "SPECIAL" ? "ed-special" : legacy ? "ed-legacy" : ""}" ${style({ colors })}>
     <div class="ed-pile" aria-hidden="true">${Array.from({ length: 5 }, (_, i) => `<i style="--i:${i - 2}">${ball}</i>`).join("")}</div>
@@ -2267,6 +2288,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
               : "");
         let bar = `<div class="ed-sticky"><div class="ed-row">${controls}</div></div>`;
         const first = owned[a[0].k];
+        const starter = Originals.teams[m.pending.boxTeam];
         const label = first.series === "LEGACY"
           ? packLabel(first.series, m.series[first.career], m.pending.pack)
           : m.pending.label;
@@ -2276,9 +2298,9 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
             id +
             bar +
             `<div class="ed-stage">
-        <div class="ed-prompt">上端を左右にスワイプして開封</div>
-        <div class="ed-space">${wrapper(owned[a[0].k].series, m.pending.pack || "WORLD", m.pending.team, m.pending.kind, wadeFace(m.series[owned[a[0].k].career]))}</div>
-        ${btn("tear", m.pending.boxTeam!=null?"ボックスを開く":"パックを開く", "", false, "on")}</div>`
+        <div class="ed-prompt">${starter ? "上にスワイプしてふたを開く" : "上端を左右にスワイプして開封"}</div>
+        <div class="ed-space">${starter ? starterBox(starter) : wrapper(owned[a[0].k].series, m.pending.pack || "WORLD", m.pending.team, m.pending.kind, wadeFace(m.series[owned[a[0].k].career]))}</div>
+        ${btn("tear", starter?"ボックスを開く":"パックを開く", "", false, "on")}</div>`
           );
         let r = owned[reveal];
         let spot = r
@@ -2921,21 +2943,25 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
             case "tear": {
               const stage = box.querySelector(".ed-stage");
               if (!stage) return;
-              stage.classList.add("ed-tear");
-              rustle();
+              const deck = stage.querySelector(".or-deck");
+              stage.classList.add(deck ? "or-opening" : "ed-tear");
+              if (deck) chime(0);
+              else rustle();
               let skip;
               const fast = new Promise((resolve) => {
-                skip = () => resolve(true);
+                skip = (event) => { event.stopPropagation(); resolve(true); };
               });
               const stop = box.querySelector("[data-act=all]");
               stop.addEventListener("click", skip, { once: true });
-              const sound = setTimeout(() => chime(2), 470);
+              const slide = deck && setTimeout(() => rustle(.35), 560);
+              const sound = setTimeout(() => chime(2), deck ? 1220 : 470);
               const skipped = await Promise.race([
                 fast,
                 new Promise((resolve) =>
-                  setTimeout(resolve, reduceMotion() ? 40 : 1370),
+                  setTimeout(resolve, reduceMotion() ? 40 : deck ? 1850 : 1370),
                 ),
               ]);
+              clearTimeout(slide);
               clearTimeout(sound);
               stop.removeEventListener("click", skip);
               unsealed = true;
