@@ -20,7 +20,7 @@ const words=s=>s.split(" "), rarity=words("N R SR UR LR WBC"),
  side=r=>r.teams.at(-1), special=r=>r?.series==="SPECIAL",
  thrower=r=>r.role==="P"||r.dual, hitter=r=>r.role==="B"||r.dual,
  pow=(r,k)=>multiplier(r,k===r.duel.unique?r.duel.skills.length:r.duel.skills.indexOf(k)),
- power=r=>r.ova+Math.floor(r.duel.level/5),
+
  teamKey=r=>JSON.stringify([r.world,r.year,side(r).id,r.h.winter||false,special(r)]),
  titleTest=[/速球王/,/最優秀防御率/,/最優秀防御率/,/変化球王/,/最多奪三振/,/最多併殺/,/最多勝/,/最優秀中継ぎ/,/最多登板/,/最多セーブ/,/首位打者|最多安打/,/本塁打王|最多本塁打/,/最高出塁率/,/最少三振/,/最多得点/,/打点王|最多打点/,/最高長打率/,/左腕キラー/,/右腕キラー/,/代打王/,/ゴールデングラブ/,/強肩賞/,/守備率/,/併殺王/,/ベストナイン・捕手/,/三塁打王/,/盗塁王|最多盗塁/,/走塁賞/,/内野安打王/,/最高盗塁成功/];
 // The immutable scouting ratings determine every step, including existing saves.
@@ -69,7 +69,74 @@ function nextGain(r,skill){
  const i=growthPlan(r)[d.level];
  if(i==null)return '';
  const v=stat(r,i);
- return (i<6?BATLAB[i]:PITLAB[i-6])+'　'+v+' → '+(v+1)+((d.level+1)%5===0?'　OVA +1':'');
+ return (i<6?BATLAB[i]:PITLAB[i-6])+'　'+v+' → '+(v+1);
+}
+// Role indices 0–8 follow POS, then starter, long relief, relief and closer.
+const roleWeights=[
+ [15,15,5,30,25,10],[25,35,5,12,5,18],[23,12,18,25,8,14],
+ [22,25,7,18,14,14],[20,12,18,28,12,10],[25,29,10,12,7,17],
+ [20,14,23,20,13,10],[23,25,10,13,14,15],[35,40,5,0,0,20],
+ [12,17,20,23,20,8],[14,19,21,22,14,10],[18,24,18,22,6,12],[22,28,15,22,3,10]
+];
+const pitchWeights=[[30,40,30],[35,40,25],[45,35,20],[60,30,10]];
+const penalties={S:0,A:1,B:3,C:6,D:10,E:15,F:22,G:30};
+const fieldRole=r=>{const i=POS.indexOf(r.pos?.split(' ＋ ').at(-1));return i<0?8:i};
+const slotRole=(r,i)=>i<9?i:i<13?fieldRole(r):i<18?9:i===25?12:11;
+const roleName=i=>i<9?POS[i]:roles[i-9];
+const fitFor=(r,i)=>i<8?r.duel.field[POS[i]]||0:i===8?100:r.duel.usage.fit[i-9];
+const moundRole=t=>t.armRole===1?10:starting(t)?9:t.arm===25||t.armRole===3?12:11;
+function storePitches(r,q){
+ const d=r.duel,list=new Map();
+ for(const text of q.pitches||[]){
+  const [,name,value]=String(text).match(/^(.+?)\s+(\d+)$/)||[null,text,d.pit[3]];
+  if(name!==FASTBALL[0]&&PITCH_BY_NAME.has(name))list.set(name,cap(+value,5,100));
+ }
+ if(!list.size){
+  const p={id:Number(r.id)||1,pit:d.pit};
+  for(const q of initRepertoire(p))list.set(q.name,pitchQuality(p,q));
+ }
+ d.pitches=[...list].map(([name,value])=>({name,offset:value-d.pit[3],learned:true}));
+}
+// Use the same quality thresholds and family diversity as the career evaluation.
+function breakingFor(r,role,boost){
+ const d=r.duel,qs=[],families=new Map();
+ let count=0;
+ for(const q of d.pitches||[]){
+  const family=PITCH_BY_NAME.get(q.name)?.[1];
+  if(!family)continue;
+  const v=cap(d.pit[3]+q.offset+boost,5,100),use=cap((v-35)/40,0,1);
+  qs.push(v);count+=use;families.set(family,Math.max(use,families.get(family)||0));
+ }
+ if(!qs.length)return d.pit[3]+boost;
+ qs.sort((a,b)=>b-a);
+ const diversity=15*Math.min(4,count)+10*Math.min(4,sum([...families.values()]));
+ const [best,avg,variety]=pitchWeights[role-9];
+ return (best*qs[0]+avg*mean(qs.slice(0,5))+variety*diversity)/100;
+}
+const roleCache=new WeakMap();
+function evaluation(r,role,initial=false){
+ const d=r.duel,level=initial?0:d.level;
+ let cache=roleCache.get(d);
+ if(!cache||cache.level!==d.level){cache={level:d.level,rows:[]};roleCache.set(d,cache)}
+ const key=role+(level?13:0);
+ if(cache.rows[key])return cache.rows[key];
+ const fit=fitFor(r,role),rank=tier(fit),loss=penalties[rank],pitch=role>=9;
+ let weighted=0;
+ roleWeights[role].forEach((w,i)=>{
+  const delta=level?gain(r,i+(pitch?6:0)):0;
+  const value=pitch&&i===3?breakingFor(r,role,delta):(pitch?d.pit:d.bat)[i]+delta;
+  weighted+=w*value;
+ });
+ const base=Math.round(weighted/100);
+ return cache.rows[key]={base,rank,loss,value:Math.max(0,base-loss)};
+}
+const slotOVA=(r,i)=>evaluation(r,slotRole(r,i)).value;
+function roleTable(r,ids){
+ return '<h3>起用OVA</h3><table class="bt-growth bt-roles"><thead><tr><th>起用</th><th>基礎</th><th>適性</th><th>補正</th><th>OVA</th></tr></thead><tbody>'+
+ ids.map(i=>{
+  const {base,rank,loss,value}=evaluation(r,i),delta=value-evaluation(r,i,true).value;
+  return '<tr><th>'+roleName(i)+(i>=9&&!r.duel.usage.estimated?'<small>'+r.duel.usage.counts[i-9]+'登板</small>':'')+'</th><td>'+base+'</td><td>'+letter(rank)+' '+num(fitFor(r,i))+'</td><td>'+(loss?'−'+loss:'—')+'</td><td><strong>'+value+'</strong>'+(delta>0?'<em class="bt-delta">+'+delta+'</em>':'')+'</td></tr>';
+ }).join('')+'</tbody></table>';
 }
 function pitchRoles(s,records){
  const n=s.pg||0,gs=s.gs||0,rel=Math.max(0,n-gs);
@@ -144,14 +211,15 @@ function stamp(r,q,peers){
 // Compute distributions once per league, level and role, discarding each season after use.
 async function hydrate(cards,read,progress){
  const groups=new Map();
- for(const r of cards)if(!r.duel){
+ for(const r of cards)if(!r.duel||(thrower(r)&&!r.duel.pitches)){
   if(!groups.has(r.h.ref))groups.set(r.h.ref,new Set());
   groups.get(r.h.ref).add(r);
  }
  let step=0;
  for(const [ref,rows] of groups){
   progress?.(++step,groups.size);
-  const [{index,clubs},data]=await Promise.all([read(ref),read(ref+"-data")]);
+  const data=await read(ref+"-data");
+  const {index,clubs}=[...rows].some(r=>!r.duel)?await read(ref):{};
   const cache=new Map();
   for(const r of rows){
    const cohort=p=>{
@@ -167,7 +235,8 @@ async function hydrate(cards,read,progress){
     }
     return cache.get(key);
    };
-   stamp(r,data[r.i],cohort);
+   if(!r.duel)stamp(r,data[r.i],cohort);
+   if(thrower(r))storePitches(r,data[r.i]);
   }
  }
  return groups.size;
@@ -364,8 +433,7 @@ function autoDeck(pool){
   let best=-Infinity;
   for(const r of pool){
    if(!(i>=13?thrower(r):hitter(r)))continue;
-   const fit=i>=13?r.duel.usage.fit[i<18?0:i===25?3:2]:i>=8?100:r.duel.field[POS[i]]||0;
-   const value=power(r)+Math.min(r.grade,4)*2-(100-fit)*(i===0?.7:.36);
+   const value=slotOVA(r,i)+Math.min(r.grade,4)*2;
    if(value>best&&!d.some((o,j)=>o&&j!==i&&same(o,r))){best=value;d[i]=r;}
   }
  }
@@ -482,10 +550,10 @@ function use(g,t,index,r,aim,reduction){
  }
  return played;
 }
-const starting=t=>t.armRole!==3&&t.arm<18;
+const starting=t=>t.armRole==null&&t.arm<18;
 function changeArm(t,k){
  if(t.used.has(k)||(k<13&&!(k===8&&spareDH(t.players)))||k>25)return;
- t.armRole=k===8?3:0;
+ t.armRole=k===8?3:2;
  t.used.add(k);t.arm=k;t.np=0;t.fat=0;t.pa=0;
  t.effects=t.effects.filter(e=>!(e.u<10||e.i===22));
 }
@@ -508,7 +576,7 @@ function matchup(g){
   return [...x.bat,...x.pit].map((n,i)=>cap(Math.min(120,n+gain(r,i)+k[i])+buff,1,135));
  }
  const ax=attrs(a,b),x=ax.slice(0,6),y=attrs(d,p).slice(6);
- const fit=p.duel.usage.fit[d.armRole===1?1:starting(d)?0:d.arm===25||d.armRole===3?3:2],
+ const fit=fitFor(p,moundRole(d)),
  tired=Math.max(0,d.fat-(starting(d)?y[4]*.8:y[4]*.2))*.34;
  const defense=d.players.slice(0,8).map((r,i)=>{
   const arr=attrs(d,r),f=reflect(r.duel.field[POS[i]]||0);
@@ -527,7 +595,7 @@ function matchup(g){
  x[5]+=batPlus+25*(u(12)+atk(13));
  const speed=r=>cap(attrs(a,r)[2]+3*passive(r,25)+20*fx(a,25,r)+10*atk(3)+20*atk(28)+12*atk(29),1,135);
  x[2]=speed(b);
- const mix=pitchMix({id:Number(p.id)||1,pit:y.map(n=>Math.min(100,n)),hand:p.duel.hand},0,0);
+ const mix=pitchMix({id:Number(p.id)||1,pit:y.map(n=>Math.min(100,n)),hand:p.duel.hand,repertoire:p.duel.pitches},0,0);
  return {x,y,mix,passive,fx,atk,def,u,v,h,z,defense,fld,arm,glove,speed,fit,tired};
 }
 function advance(g,steal=false,bunt=false){
@@ -636,7 +704,7 @@ function step(g,choice={}){
  if(!g.done&&g.half===0&&(cpu.fat>stat(cpu.players[cpu.arm],10)*(cpu.arm<18?1.2:.62)||g.inning===9&&cpu.score>me.score&&cpu.arm!==25)){
   const options=[18,19,20,21,22,23,24,25];
   if(g.inning===9)options.reverse();
-  else if(g.inning>=7)options.sort((a,b)=>power(cpu.players[b])-power(cpu.players[a])+(a===25?100:0)-(b===25?100:0));
+  else if(g.inning>=7)options.sort((a,b)=>slotOVA(cpu.players[b],b)-slotOVA(cpu.players[a],a)+(a===25?100:0)-(b===25?100:0));
   const k=options.find(i=>!cpu.used.has(i));if(k!=null)changeArm(cpu,k);
  }
  return msg;
@@ -685,7 +753,7 @@ function scoutAwakening(x){
  return '<span class="bt-mastery">'+meter('選手能力',level,awaken.length-1)+(x.grade?meter('特殊能力',skill,master.length-1):'')+'</span>';
 }
 function profile(r,all,front){
- const d=r.duel,{fit,counts,estimated}=d.usage;
+ const d=r.duel;
  const chart=(title,names,vals)=>{
   if(!d.level)return '<h3>'+title+'</h3><div class="bt-grid">'+names.map((n,i)=>'<div>'+n+' '+ability(vals[i])+'</div>').join('')+'</div>';
   return '<table class="bt-growth"><thead><tr><th scope="col">'+title+'</th><th scope="col">初期</th><th scope="col">現在</th><th scope="col">上昇</th></tr></thead><tbody>'+
@@ -694,24 +762,23 @@ function profile(r,all,front){
     return '<tr><th scope="row">'+n+'</th><td>'+ability(base)+'</td><td>'+ability(now)+'</td><td>'+(now>base?'<span class="bt-gain">+'+(now-base)+'</span>':'—')+'</td></tr>';
    }).join('')+'</tbody></table>';
  };
- const ova=power(r)>r.ova?'<div class="bt-ova-change"><small>OVA</small><span>'+r.ova+'</span><i></i><strong>'+power(r)+'</strong><span class="bt-gain">+'+(power(r)-r.ova)+'</span></div>':'<h3>OVA '+r.ova+'</h3>';
+ const ova='<h3>カードOVA '+r.ova+'</h3>';
  const skillRows=skills(r).map(([n,s,k],i)=>{
   const base=multiplier(r,i,0),now=multiplier(r,i);
   const type=i<d.skills.length?'個人':k?'固有':r.grade===4?'チーム':'国際大会';
   const rate=now===base?'×'+num(now,2):'初期 ×'+num(base,2)+'　›　<strong>現在 ×'+num(now,2)+'</strong> <span class="bt-gain">+'+num(now-base,2)+'</span>';
   return '<div class="bt-item"><strong>'+n+' '+skillStars(k)+'</strong><small>'+type+'　'+rate+'</small><div>'+s+'</div></div>';
  }).join('');
- const grid=(names,vals,values)=>'<div class="bt-grid">'+names.map((n,i)=>'<div>'+n+' <b>'+letter(tier(vals[i]))+' '+num(vals[i])+'</b>'+(values?'<small>'+values[i]+'登板</small>':'')+'</div>').join("")+'</div>';
  const skillPanel=pad('<h3>スキル</h3>'+(skillRows||'Nカードにはスキルがありません。')+'<p>効果は倍率適用前の値です。</p>');
  const ratings=
- (hitter(r)?pad(chart('野手能力',BATLAB,d.bat)+'<h3>守備適性</h3>'+grid(POS,POS.map(p=>p==='DH'?100:d.field[p]||0))):'')+
- (thrower(r)?pad(chart('投手能力',PITLAB,d.pit)+'<h3>起用適性</h3>'+grid(roles,fit,estimated?null:counts)):'');
+ (hitter(r)?pad(chart('野手能力',BATLAB,d.bat)+roleTable(r,order9())):'')+
+ (thrower(r)?pad(chart('投手能力',PITLAB,d.pit)+roleTable(r,[9,10,11,12])):'');
  return '<article class="bt-profile"><button type="button" class="bt-mini" data-bt="viewCard" aria-label="カードを拡大して見る">'+front(r)+'</button><div><small>'+r.year+' ・ '+rarity[r.grade]+' '+r.series+'</small><h2>'+name(r)+'</h2>'+esc(side(r).team)+ova+'所持 '+r.count+'枚</div></article>'+
  pad('<h3>覚醒</h3>'+[false,true].map(skill=>{
   const n=skill?d.master:d.level,a=skill?master:awaken,done=n===a.length-1;
   const count=sum(materials(all,r,skill).map(o=>o.count-1));
   return '<div class="bt-item bt-training"><b>'+(skill?'特殊能力':'選手能力')+'　'+n+' / '+(a.length-1)+'</b><progress aria-label="'+(skill?'特殊能力':'選手能力')+'覚醒" value="'+n+'" max="'+(a.length-1)+'"></progress>'+(done||skill&&!r.grade?'':'<div class="bt-next"><small>次の覚醒</small><strong>'+nextGain(r,skill)+'</strong></div>')+button('train',done?'MAX':skill&&!r.grade?'スキルなし':'覚醒する　素材 '+count+' / '+(a[n+1]-a[n]),Number(skill),!train(all,r,skill),true)+'</div>';
- }).join('')+'<small>選手能力は5段階ごとにOVA＋1。能力は同じ選手・年度・シリーズの別レアも使用。特能は完全一致のみ。各カードの最後の1枚は残ります。</small>')+
+ }).join('')+'<small>能力は同じ選手・年度・シリーズの別レアも使用。特能は完全一致のみ。各カードの最後の1枚は残ります。</small>')+
  (d.level?ratings+skillPanel:skillPanel+ratings)+
  '<p>'+esc(d.titles.join(' ／ '))+'</p>';
 }
@@ -749,10 +816,10 @@ const shortName=x=>{
  const parts=displayName(x.name).trim().split(/\s+/);
  return esc(/[一-龯ぁ-ん]/.test(parts[0])?parts[0]:parts.at(-1));
 };
-const rating=(x,i)=>i<8?x.duel.field[POS[i]]||0:i<13?100:x.duel.usage.fit[i<18?0:i===25?3:2];
+const rating=(x,i)=>fitFor(x,slotRole(x,i));
 const energy=t=>Math.max(0,Math.round(100-100*t.fat/Math.max(24,stat(t.players[t.arm],10)*(starting(t)?1.45:t.armRole===1?.96:.73))));
 async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
- const box=document.querySelector('#editions'),all=Object.values(owned).sort((a,b)=>power(b)-power(a)||b.grade-a.grade);
+ const box=document.querySelector('#editions'),all=Object.values(owned).sort((a,b)=>b.ova-a.ova||b.grade-a.grade);
  const state=m.battle??={keys:Array(26).fill(null),order:order9(),chosen:[],cards:starter(),unlocked:[],wins:0,losses:0,ties:0};
  state.unlocked=[...new Set([...state.unlocked,...unlock(books,world,all),...(m.battleUnlock||[])])].sort((a,b)=>a-b);
  const deck=()=>state.keys.map(k=>owned[k]||null);
@@ -764,7 +831,7 @@ async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
  const nav=words("編成 連携 戦術 CPU対戦"),pages=words("deck links tactics match");
  const saved=(state.lineups??=[]);
  let preset='',editing='',draft='';
- const totalOf=a=>sum([...new Set(a.filter(Boolean))].map(power));
+ const totalOf=(a,ids=a.keys())=>sum(Array.from(ids,i=>a[i]?slotOVA(a[i],i):0));
  function snapshot(title){
   return {title,keys:state.keys.slice(),order:state.order.slice(),chosen:state.chosen.slice(),cards:state.cards.slice(),arm};
  }
@@ -781,10 +848,10 @@ async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
  function playerInfo(x,i,boost){
   const d=x.duel,stats=i<13?[['ミート',0],['パワー',1],['走力',2]]:[['球威',1],['制球',2],['スタミナ',4]];
   return '<span class="bt-playername">'+name(x)+'</span>'+
-   '<span class="bt-cardmeta"><b>'+rarity[x.grade]+'</b> '+x.year+'年 <strong>OVA '+power(x)+'</strong></span>'+
+   '<span class="bt-cardmeta"><b>'+rarity[x.grade]+'</b> '+x.year+'年 <strong>起用OVA '+slotOVA(x,i)+'</strong></span>'+
    '<span class="bt-attributes">'+stats.map(([n,k])=>'<span>'+n+ability(stat(x,k+(i<13?0:6)))+'</span>').join('')+'</span>'+
    (boost?'<span class="bt-boost">能力補正 平均 +'+boost+'</span>':'')+
-   (i<13?((i>=9||POS[i]!==x.pos)?'<span class="bt-positions">主ポジ'+fitTag(x.pos,x.pos==='DH'?100:d.field[x.pos]||0)+'</span>':'')+subPositions(x):'');
+   (i<13?((i>=9||POS[i]!==x.pos)?'<span class="bt-positions">主ポジ'+fitTag(POS[fieldRole(x)],fitFor(x,fieldRole(x)))+'</span>':'')+subPositions(x):'');
  }
  function deckView(){
   const a=deck();
@@ -792,8 +859,8 @@ async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
   const t={players:a,arm,links:links(a,state.order),chosen:state.chosen};
   const groups=[['スタメン',state.order],['控え',[9,10,11,12]],['先発',[13,14,15,16,17]],['救援',[18,19,20,21,22,23,24,25]]];
   let html=pad('<div class="bt-total">チームOVA <strong>'+totalOf(a).toLocaleString('ja-JP')+'</strong><small>'+a.filter(Boolean).length+' / 26枠</small></div>'+
-   '<div class="bt-sums">'+groups.map(([n,ids])=>'<span>'+n+'<b>'+totalOf(ids.map(i=>i>=13&&a[i]===a[8]?null:a[i])).toLocaleString('ja-JP')+'</b></span>').join('')+'</div>'+
-   (a[8]&&a.includes(a[8],13)?'<small>DH兼投手のOVAはスタメンにのみ加算</small>':'')+'<small>覚醒込み・能力補正前　｜　連携 '+state.chosen.length+'/5　戦術 '+state.cards.length+'/20</small>'+
+   '<div class="bt-sums">'+groups.map(([n,ids])=>'<span>'+n+'<b>'+totalOf(a,ids).toLocaleString('ja-JP')+'</b></span>').join('')+'</div>'+
+   (a[8]&&a.includes(a[8],13)?'<small>DH兼投手は投打それぞれの起用OVAを加算</small>':'')+'<small>控えは主ポジ評価・連携前　｜　連携 '+state.chosen.length+'/5　戦術 '+state.cards.length+'/20</small>'+
    lineupMenu()+row(button('auto','おすすめ編成','',false,true),button('clear','編成を解除')))+
    '<small>打順・先発・救援はそれぞれ番号をドラッグして交換。選手名をタップすると詳細・覚醒を確認できます。</small>';
   for(const [n,ids] of groups){
@@ -826,29 +893,29 @@ async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
   }
   const stock=x=>x.duel.level>=awaken.length-1?0:surplus.get(materialGroup(x))||0;
   const specialStock=x=>x.grade&&x.duel.master<master.length-1?x.count-1:0;
-  const options=[['fit',pos+'適性'],['ova','OVA'],['grade','レアリティ'],['count','所持枚数'],['stock','覚醒素材数（選手能力）'],['specialStock','覚醒素材数（特殊能力）'],['extra','D以上のサブポジ数'],['nat','国籍'],['pos','主守備'],['team','球団'],['skill','スキル名'],['stars','スキル★合計'],['year','年度'],...labels.map((n,j)=>['stat'+j,n])];
+  const options=[['fit',pos+'適性'],['ova','起用OVA'],['grade','レアリティ'],['count','所持枚数'],['stock','覚醒素材数（選手能力）'],['specialStock','覚醒素材数（特殊能力）'],['extra','D以上のサブポジ数'],['nat','国籍'],['pos','主守備'],['team','球団'],['skill','スキル名'],['stars','スキル★合計'],['year','年度'],...labels.map((n,j)=>['stat'+j,n])];
   const value=x=>{
    if(sortKey.startsWith('stat'))return stat(x,statIndex(+sortKey.slice(4)));
    switch(sortKey){
     case 'count':return x.count;case 'stock':return stock(x);case 'specialStock':return specialStock(x);
-    case 'fit':return fit(x);case 'ova':return power(x);case 'grade':return x.grade;case 'extra':return extras(x).length;
+    case 'fit':return fit(x);case 'ova':return slotOVA(x,slot);case 'grade':return x.grade;case 'extra':return extras(x).length;
     case 'nat':return nat(x);case 'pos':return x.pos;case 'team':return side(x).team;case 'skill':return skills(x).map(s=>s[0]).join(' ');
     case 'stars':return sum(x.duel.skills.map(s=>s.stars))+(x.duel.unique?.stars||0);case 'year':return x.year;
    }
   };
   const terms=search.toLowerCase().split(/\s+/).filter(Boolean);
   results=all.filter(x=>(pitching?thrower(x):hitter(x))&&(quality<0||x.grade===quality)&&isMatch(x)&&(!terms.length||terms.every(w=>[x.name,side(x).team,side(x).league,x.year,x.pos,rarity[x.grade],x.duel.nat,nat(x),...extras(x),...skills(x).map(a=>a[0])].join(' ').toLowerCase().includes(w))))
-   .map(x=>({x,v:value(x)})).sort((a,b)=>direction*(typeof a.v==='number'?a.v-b.v:String(a.v).localeCompare(String(b.v),'ja'))||power(b.x)-power(a.x)).map(a=>a.x);
+   .map(x=>({x,v:value(x)})).sort((a,b)=>direction*(typeof a.v==='number'?a.v-b.v:String(a.v).localeCompare(String(b.v),'ja'))||slotOVA(b.x,slot)-slotOVA(a.x,slot)).map(a=>a.x);
   return '<div class="bt-flex"><h3>'+pos+'　'+results.length+'件</h3>'+button('remove','枠を空ける',slot)+button('cancel','戻る')+'</div>'+
    row('<input id="bt-search" placeholder="選手・国・球団・スキル" value="'+esc(search)+'">',button('find','検索'))+
    row(select('grade',[[-1,'全レア'],...rarity.map((s,i)=>[i,s])],quality),select('filterPos',[['','全適性'],...(pitching?roles:POS.slice(0,8)).map(p=>[p,p+' D以上'])],filterPos))+
    '<div class="bt-flex">'+select('sort',options,sortKey)+button('direction',direction===1?'昇順 ↑':'降順 ↓')+'</div>'+
    results.slice(offset,offset+20).map((x,j)=>{
-    const used=conflict(team,slot,x),dual=x.dual&&(slot===8?team.includes(x,13):pitching&&team[8]===x),d=x.duel;
+    const ev=evaluation(x,slotRole(x,slot)),used=conflict(team,slot,x),dual=x.dual&&(slot===8?team.includes(x,13):pitching&&team[8]===x),d=x.duel;
     const fits=pitching?'<div class="bt-positions">'+roles.map((p,i)=>fitTag(p,d.usage.fit[i])).join('')+'</div>':
-     '<div class="bt-positions">主ポジ'+fitTag(x.pos,x.pos==='DH'?100:d.field[x.pos]||0)+'</div>'+subPositions(x,true);
+     '<div class="bt-positions">主ポジ'+fitTag(POS[fieldRole(x)],fitFor(x,fieldRole(x)))+'</div>'+subPositions(x,true);
     return '<div class="bt-scout"><button data-bt="profile" data-val="'+all.indexOf(x)+'">'+pic(x)+'詳細・覚醒'+scoutAwakening(x)+'</button><div><b>'+name(x)+'</b> ・ '+rarity[x.grade]+
-     (power(x)>x.ova?'<div class="bt-scout-ova">OVA '+x.ova+' <i>›</i> <strong>'+power(x)+'</strong><span class="bt-gain">+'+(power(x)-x.ova)+'</span></div>':' OVA '+power(x))+'<small>'+x.year+'　'+esc(nat(x))+' ・ '+esc(side(x).team)+'</small>'+
+     '<div class="bt-scout-ova">起用OVA <strong>'+ev.value+'</strong><small>基礎 '+ev.base+(ev.loss?'　適性 −'+ev.loss:'')+'</small></div>' +'<small>'+x.year+'　'+esc(nat(x))+' ・ '+esc(side(x).team)+'</small>'+
      '<div class="bt-stock"><b>所持 '+x.count+'枚</b><span>覚醒素材　能力 '+(d.level>=awaken.length-1?'MAX':stock(x)+'枚')+' ／ 特殊 '+(!x.grade?'—':d.master>=master.length-1?'MAX':specialStock(x)+'枚')+'</span></div>'+
      '<div class="bt-six">'+labels.map((s,i)=>{
       const index=statIndex(i),delta=gain(x,index);
@@ -925,8 +992,8 @@ async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
    const team=deck(),count=team.filter(Boolean).length;
    const dh=spareDH(team);
    if(!dh&&arm===8)arm=13;
-   const starters=team.slice(13,18).map((x,i)=>[13+i,x?(x===team[8]?'DH兼先発 ・ ':'')+label(x):'未登録']);
-   if(dh)starters.unshift([8,'DH兼先発 ・ '+label(team[8])]);
+   const starters=team.slice(13,18).map((x,i)=>[13+i,x?(x===team[8]?'DH兼先発 ・ ':'')+label(x)+'　OVA '+evaluation(x,9).value:'未登録']);
+   if(dh)starters.unshift([8,'DH兼先発 ・ '+label(team[8])+'　OVA '+evaluation(team[8],9).value]);
    return pad('<small>EXHIBITION　／　9 INNINGS</small><h2>CPU対戦</h2><h3>'+state.wins+'勝　'+state.losses+'敗　'+state.ties+'分</h3><p>あなたは先攻。9回同点で引き分けです。</p>'+ '対戦相手'+select('opponent',[[-1,'おまかせ'],...Originals.teams.map(t=>[t.id,t.team+' ・ '+t.title])],opponentId))+
     pad('先発投手'+select('starter',starters,arm)+(dh?'<p>DH兼先発を選ぶか、別の投手で開始して継投からDHを抑えに起用できます。</p>':'')+button('start','プレイボール','',!ready(),true)+
     (ready()?'':'<p>登録 '+count+'/26枠 ・ 戦術 '+state.cards.length+'/20枚を揃えてください。</p>'))+
@@ -1003,7 +1070,13 @@ async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
    popup=pad('<b>'+sides[g.half]+'の打者　'+name(b)+'</b><br>'+esc(b.duel.hand)+'<p><b>'+sides[1-g.half]+'の投手　'+name(p)+'</b><br>'+esc(p.duel.hand)+'</p>'+eye+contact+powerPair+duel('打者の走力',bat[2],'チーム守備',fld)+runningPair+'<p>'+pitchInfo+'</p>投手の起用適性 '+Math.round(projected.fit)+' ・ 疲労による低下 −'+num(projected.tired,1)+'<small>覚醒・連携・適性・疲労・発動中の能力補正を反映。今回選択する戦術や固有スキル、抽選前の球種、確率への直接補正は含みません。</small>');
   }else if(panel==='inspect'){
    const r=focusCard;
-   title=name(r)+' ・ '+rarity[r.grade]+'　OVA '+power(r);
+   const values=[];
+   for(const side of g.teams){
+    if(side.players[side.arm]===r)values.push(moundRole(side));
+    side.players.forEach((x,i)=>{if(x===r&&(i!==side.arm||i===8))values.push(slotRole(r,i))});
+   }
+   title=name(r)+' ・ '+rarity[r.grade];
+   title+='　'+[...new Set(values)].map(i=>roleName(i)+' OVA '+evaluation(r,i).value).join(' ／ ');
    popup='<div class="bt-zoom">'+pic(r)+'</div><div class="bt-zoom-info">'+esc(side(r).team)+'　'+esc(r.pos)+'<br>'+((hitter(r)?[BATLAB.map((n,i)=>n+' '+stat(r,i)).join(' ・ ')]:[]).concat(thrower(r)?[PITLAB.map((n,i)=>n+' '+stat(r,i+6)).join(' ・ ')]:[])).join('<br>')+'<br>'+skills(r).map(([n,e],i)=>'<b>'+n+' ×'+num(multiplier(r,i),2)+'</b>　'+e).join('<br>')+'</div>';
   }else if(panel==='tactic'){
    const i=t.hand[focusCard],useNow=usable(g,t,i);
@@ -1023,7 +1096,8 @@ async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
    popup=(subs?'現在　'+name(attacking?b:p)+(attacking?'':' ・ '+t.np+'球 ・ 体力 '+energy(t)+'%'):'')+
     (ids.length?ids.map((k,j)=>{
      const r=x.players[k],h=subs?attacking:j>0,role=k===8&&!h?'DH兼抑え':positions()[k],st=Array.from({length:6},(_,i)=>stat(r,i+(h?0:6)));
-     return '<div class="bt-reserve"><button data-bt="inspect" data-val="'+inspectable.indexOf(r)+'">'+pic(r)+'</button>'+'<div><b>'+(subs?role:j?j+'番 '+POS[k]:'投手')+'　'+name(r)+'</b><small>'+rarity[r.grade]+' ・ OVA '+power(r)+'　'+(h?'ミート '+st[0]+' 力 '+st[1]+' 走 '+st[2]:'球威 '+st[1]+' 制球 '+st[2]+' 体力 '+st[4])+'</small><small>'+(h?'守備 '+tier(r.duel.field[POS[subs?slot:k]]||0):roles.map((s,i)=>s+tier(r.duel.usage.fit[i])).join(' '))+'</small>'+skills(r).map(v=>v[0]).join(' ')+(subs?row(button(h?'sub':'switch',h?'代打':role,k,false,true),h||k===8?'':button('long','ロング',k)):'')+'</div></div>';
+     const position=h?(subs?slot:k):subs?(k===25||k===8?12:11):moundRole(x);
+     return '<div class="bt-reserve"><button data-bt="inspect" data-val="'+inspectable.indexOf(r)+'">'+pic(r)+'</button>'+'<div><b>'+(subs?role:j?j+'番 '+POS[k]:'投手')+'　'+name(r)+'</b><small>'+rarity[r.grade]+' ・ 起用OVA '+evaluation(r,position).value+'　'+(h?'ミート '+st[0]+' 力 '+st[1]+' 走 '+st[2]:'球威 '+st[1]+' 制球 '+st[2]+' 体力 '+st[4])+'</small><small>'+(h?'守備 '+tier(r.duel.field[POS[subs?slot:k]]||0):roles.map((s,i)=>s+tier(r.duel.usage.fit[i])).join(' '))+'</small>'+skills(r).map(v=>v[0]).join(' ')+(subs?row(button(h?'sub':'switch',h?'代打':role,k,false,true),h||k===8?'':button('long','ロング '+evaluation(r,10).value,k)):'')+'</div></div>';
     }).join(''):'<p>交代できる選手がいません。</p>');
   }
   return (won?victory():live)+'<div class="bt-curtain"><div class="bt-popup"><div class="bt-flex"><b>'+title+'</b>'+button('dismiss','閉じる')+'</div>'+popup+'</div></div>';
@@ -1317,6 +1391,7 @@ async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
 function spent(r){
  const d=r.duel;
  if(!d)return 0;
+ if(d.pitches!=null&&(!Array.isArray(d.pitches)||!d.pitches.every(q=>PITCH_BY_NAME.has(q?.name)&&Number.isFinite(q.offset))))return NaN;
  if((r.grade===4&&(!Number.isInteger(d.team)||d.team<0||d.team>3))||!Array.isArray(d.titles)||typeof d.hand!=="string"||!Array.isArray(d.usage?.counts)||!d.usage.counts.every(Number.isSafeInteger))return NaN;
  const valid=k=>Number.isInteger(k?.i)&&k.i>=0&&k.i<30&&Number.isInteger(k.stars)&&k.stars>=1&&k.stars<=5;
  if(!Number.isInteger(d.level)||!Number.isInteger(d.master)||!Array.isArray(d.skills)||d.skills.length!==Math.min(r.grade,2)||

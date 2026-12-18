@@ -341,3 +341,11 @@
  .bt-crown .bt-glyph,.bt-keyplay{animation:bt-win-in .45s ease-out}
  @keyframes bt-win-in{from{opacity:0;transform:translateY(8px)}}
 }
+#editions .bt-roles{margin-top:14px}
+#editions .bt-roles tbody td{font-size:12px;color:#bfd4e6}
+#editions .bt-roles :is(th,td):last-child{width:21%;text-align:right}
+#editions .bt-roles td strong{font-size:15px}
+#editions .bt-roles td:nth-child(3)::before{display:none}
+#editions .bt-roles th small{display:block;font-size:10px;color:#acc1d4}
+#editions .bt-roles th:first-child{width:23%}
+#editions .bt-roles th:nth-child(3){width:23%}
