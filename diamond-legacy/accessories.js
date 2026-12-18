@@ -4,23 +4,26 @@ window.LegacyAccessories=(()=>{
  const ranks=['N','R','SR','UR','LR'], types=['スタジアム','バット','スパイク','グラブ'];
  const factors=['hrL','hrR','hit','doubles','triples'];
  const brands=[
- // Name, ink, emblem, bat / field spikes / pitching spikes / pitching glove priorities, field glove.
- ['HINO','#ff996d','M1 3H7V10H15V3H21V21H15V14H7V21H1Z',0,0,1,1,2],
- ['BAWLINGS','#fc7d92','M4 2H15Q25 3 18 11Q26 20 14 22H4L8 15H14L9 12L15 7H4Z',1,1,1,2,3],
- ['XETT','#e6cd84','M0 2H8L12 8L16 2H24L16 12L24 22H16L12 16L8 22H0L8 12Z',2,1,0,0,2],
- ['MIKE','#98d9ff','M0 20L5 3L12 12L20 3L24 20H18L16 14L12 19L8 14L6 20Z',1,0,0,2,1],
- ['VILSON','#a7f5ce','M0 3H7L12 14L17 3H24L12 23Z',0,1,2,0,3],
- ['DAIAS','#c0a7ff','M12 0L24 12L12 24L0 12ZM12 7L7 12L12 17L17 12Z',2,0,2,1,2],
- ['ASIX','#bcdf6d','M1 22L12 1L23 22H16L12 13L8 22Z',0,0,0,2,1],
- ['SKK','#ffcd68','M4 1H23L18 7H9L20 16L16 23H0L5 17H12L1 8Z',1,1,2,1,2]
+ // Name, ink, bat / field spikes / pitching spikes / pitching glove priorities, field glove.
+ ['HINO','#ff996d',0,0,1,1,2],
+ ['BAWLINGS','#fc7d92',1,1,1,2,3],
+ ['XETT','#e6cd84',2,1,0,0,2],
+ ['MIKE','#98d9ff',1,0,0,2,1],
+ ['VILSON','#a7f5ce',0,1,2,0,3],
+ ['DAIAS','#c0a7ff',2,0,2,1,2],
+ ['ASIX','#bcdf6d',0,0,0,2,1],
+ ['SKK','#ffcd68',1,1,2,1,2]
  ];
  let venues;
  function parks(){
   if(venues)return venues;
   const out={};
   function add(t,id,club,park,img){
-   const p=dlPark(t);
-   out[id]={club,park:park||p.name,img:img||dlParkPhotoPath(p,t),p};
+   const p=dlPark(t),winter=id[0]==='w',brandInfo=winter?null:dlClubPalette(franchiseIdentity(t)),
+    file=brandInfo&&DL_BRAND_FILES.get(brandInfo.city+'|'+brandInfo.english),
+    logo=winter?dlwAsset({id:+id.slice(1),div:Math.floor(+id.slice(1)/6)}):file?'./art-v2/brands/'+file+'.webp':'';
+   const [ink,trim]=winter?dlwColors[+id.slice(1)].split(' ').map(c=>'#'+c):[brandInfo.c,brandInfo.a];
+   out[id]={brandInfo,logo,ink,trim,club,park:park||p.name,img:img||dlParkPhotoPath(p,t),p};
   }
   let id=0;
   for(let l=0;l<WORLD_LEAGUES.length;l++){
@@ -53,9 +56,9 @@ window.LegacyAccessories=(()=>{
   if(!/^g[1-3][0-7]$/.test(id))return null;
   const type=+id[1],brand=brands[+id[2]],boost=Array(12).fill(0);
   const add=(ids,main)=>ids.forEach((k,i)=>boost[k]=i===main?2*(grade+1):grade+1);
-  if(type===1)add([0,1,5],brand[3]);
-  if(type===2){add([2,4],brand[4]);add([6,7,10],brand[5])}
-  if(type===3){boost[3]=brand[7]+2*grade;add([9,8,11],brand[6])}
+  if(type===1)add([0,1,5],brand[2]);
+  if(type===2){add([2,4],brand[3]);add([6,7,10],brand[4])}
+  if(type===3){boost[3]=brand[6]+2*grade;add([9,8,11],brand[5])}
   return {...common,type,brand,title:brand[0]+' '+types[type],boost};
  }
  function combine(a,b){
@@ -82,7 +85,7 @@ window.LegacyAccessories=(()=>{
   }
   const amount=-cost*n;
   m.balance=Math.round((m.balance+amount)*1e6)/1e6;
-  m.ledger.push({id,date:Date.now(),label:(park?'スタジアム':'ギア')+'パック スタンダードエディション × '+n,amount,accessory:park?'park':'gear'});
+  m.ledger.push({id,date:Date.now(),label:(park?'STADIUM':'GEAR')+' PACK ・ STANDARD EDITION × '+n,amount,accessory:park?'park':'gear'});
   return cards;
  }
  function used(b,key){return Object.values(b.gear||{}).filter(list=>list.includes(key)).length}
@@ -106,6 +109,11 @@ window.LegacyAccessories=(()=>{
    counts[e.accessory]+=5*e.amount/cost;
   }
   if(counts.park||counts.gear)bad();
+  if(m.pending?.accessory){
+   const e=editions.find(x=>x.id===m.pending.accessory),last=m.ledger.find(v=>v.id===m.pending.purchaseId),a=m.pending.cards;
+   if(!e||!last||last.id!==m.pending.purchaseId||last.accessory!==(e.park?'park':'gear')||
+    !Array.isArray(a)||a.length!==-last.amount*5/cost||a.some(x=>!stock[x.k]||parkKey(x.k)!==e.park))bad();
+  }
   if(!m.battle)return;
   if(m.battle.cpuPark!=null&&item(m.battle.cpuPark)?.type!==0)bad();
   for(const b of [m.battle,...(m.battle.lineups||[])]){
@@ -148,63 +156,102 @@ window.LegacyAccessories=(()=>{
  function preview({a,b,pf}){
   return '<section class="ac-preview"><b>試合のパークファクター</b><small>自分　'+(a?a.rank+' '+esc(a.park):'指定なし')+'<br>相手　'+(b?b.rank+' '+esc(b.park):'指定なし')+'</small>'+indexes(pf)+'</section>';
  }
+ const models=['ASH','MAPLE','EBONY MAPLE','BIRCH','WALNUT FINISH','BLUE MAPLE','HONEY MAPLE','GREEN ASH'];
+ // Original sporting-goods marks. The wordmark and crest share the brand ink.
+ const marks=[
+  '<path d="M1 7 Q13 12 25 5 L18 11 Q26 11 34 6 L22 17 L12 21 L15 15 Q6 14 1 7Z"/><path d="M1 3 L19 6 L10 7Z"/>',
+  '<ellipse cx="17" cy="12" rx="16" ry="10" fill="#a7172e" stroke="white"/><text x="17" y="18" text-anchor="middle" font-family="Georgia" font-style="italic" font-size="18" fill="white">B</text>',
+  '<path d="M0 3H13L17 9L24 3H34L21 13L27 21H16L13 16L7 21H0L10 12Z"/><path fill="#101820" d="M5 5H12L15 10Z"/>',
+  '<path d="M6 4Q1 16 15 12L34 5L10 20Q-5 23 6 4ZM13 9L30 3L19 9Z"/>',
+  '<path d="M1 2H33L28 16L17 23L6 16Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 6H14L17 14L21 6H27L17 19Z"/>',
+  '<path d="M0 19L5 10L10 19ZM10 19L16 5L22 19ZM21 19L27 1L34 19Z"/>',
+  '<path d="M3 18C-2 7 27 -2 30 9S8 28 5 17S28 13 22 16" fill="none" stroke="currentColor" stroke-width="3.4"/><path d="M0 2Q17 3 23 16L18 14Z"/>',
+  '<path d="M1 4H21L14 10H3ZM3 12H17L10 18H5ZM23 4H34L15 21H9Z"/>'
+ ];
+ function logo(i){
+  const [brand,ink]=brands[i];
+  return '<div class="ac-mark am'+i+'" style="color:'+ink+'"><svg viewBox="0 0 35 25" fill="currentColor">'+marks[i]+'</svg><span>'+brand+'</span></div>';
+ }
+ function photo(type,i){
+  return '<div class="ac-product prod'+type+'" style="background-position:'+(i%4)*100/3+'% '+Math.floor(i/4)*100+'%"></div>';
+ }
+ function stats(boost){
+  return [[0,1,5],[2,4,3],[6,7,10],[9,8,11]].map((ids,j)=>{
+   const set=ids.filter(i=>boost?.[i]);
+   return set.length?'<div class="ac-stats"><em>'+['打者','野手','投手','投手'][j]+'</em>'+set.map(i=>'<span><small>'+labels[i]+'</small><b>+'+boost[i]+'</b><i style="--pct:'+Math.min(100,10*boost[i])+'%"></i></span>').join('')+'</div>':'';
+  }).join('');
+ }
  function face(x,n){
-  const [brand,ink,path]=x.brand||[],gear=x.type>0;
-  return '<article class="ac-card ac-r'+x.grade+'"><div class="ac-kicker"><b>'+x.rank+'</b>'+types[x.type]+(n?'　×'+n:'')+'</div>'+
-   (gear?'<div class="ac-mark" style="color:'+ink+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="'+path+'"/></svg>'+brand+'</div><div class="ac-photo" role="img" aria-label="'+x.title+'" style="background-position:'+(x.type-1)*50+'% center"></div>'+
-   '<div class="ac-effect">'+(x.type===1?effect(x.boost):'野手　'+effect(x.boost,0,6)+'<br>投手　'+effect(x.boost,6))+'</div>':
-   '<img src="'+x.img+'" loading="lazy" alt="'+esc(x.park)+'"><strong>'+esc(x.park)+'</strong><small>本拠地　'+esc(x.club)+'</small><small>パークファクター ・ 重み '+x.weight+'</small>'+indexes(x.pf))+
-   '<footer>THE LEGACY　 /　 STANDARD</footer></article>';
+  const i=+x.key[2],gear=!!x.type,meta=gear?types[x.type]:x.club;
+  const ink=gear?['#693428','#73142b','#392d23','#782121','#453023','#193a6b','#335134','#135349'][i]:x.ink;
+  const badge=gear?logo(i):'<div class="ac-emblem">'+(x.logo?'<img src="'+x.logo+'" alt="'+esc(x.club)+'">':dlBrandMark(x.brandInfo,true))+'</div>';
+  const visual=gear?photo(x.type,i):'<img class="ac-stadium" src="'+x.img+'" alt="'+esc(x.park)+'">';
+  const sub=gear?(x.type===1?'木製バット · '+models[i]:x.type===2?'PRO CLEATS　/　スパイク':'PRO LEATHER　/　グラブ'):esc(meta);
+  const serial=gear?x.key.slice(1,3):String(Object.keys(parks()).indexOf(x.key.split(':')[0])+1).padStart(3,'0');
+  return '<div class="ed-card ac-card g'+x.grade+'" style="--ink:'+ink+';--trim:'+(gear?brands[i][1]:x.trim)+'">'+
+   (x.grade>=2?Editions.tooling:'')+'<div class="ed-print">'+visual+'<div class="ed-relief"></div>'+
+   '<div class="ed-top"><b>THE LEGACY <i>◆</i> '+(gear?'GEAR':'STADIUM')+'</b><strong>'+x.rank+'</strong></div>'+
+   '<div class="ac-info '+(gear?'':'ac-home')+'">'+badge+(gear?'':'<div class="ac-name" style="font-size:'+Math.min(6.6,140/[...x.park].length)+'cqw">'+esc(x.park)+'</div>')+
+   '<div class="ac-model">'+sub+'</div></div>'+
+   '<div class="ac-values">'+(gear?stats(x.boost):'<div class="ac-caption">PARK FACTOR</div>'+indexes(x.pf))+'</div>'+
+   '<div class="ac-id">STANDARD EDITION　 /　 '+(gear?'G':'S')+serial+'-'+x.rank+(n?'　×'+n:'')+'</div></div><div class="ed-coat"></div></div>';
  }
  const list=(m,type)=>Object.keys(m.accessories||{}).map(item).filter(x=>type<0||x.type===type).sort((a,b)=>b.grade-a.grade||a.title.localeCompare(b.title,'ja'));
- function store(m,btn,uuid){
-  let page='shop',type=-1,pulls=[],seen=new Set(),offset=0,last=-1;
+ const editions=[
+  {id:'stadium-standard',pack:'STADIUM',title:'STANDARD EDITION',park:true},
+  {id:'gear-standard',pack:'GEAR',title:'STANDARD EDITION',park:false}
+ ];
+ function art(park){
+  return park?'<img src="./art-v2/stadiums/stadium-pro-6.webp" alt="">':photo(3,0)+photo(2,2);
+ }
+ function store(m,btn,uuid,wrapper){
+  let edition=editions.find(e=>e.id===m.pending?.accessory),type=-1,offset=0,large='',scroll=0;
   const act=(a,title,v='',off=false,on=false)=>btn('acc',title,a+'|'+v,off,on?'on':'');
-  function pack(park){
-   const name=park?'スタジアム':'ギア',kind=park?'p':'g',sample=item((park?Object.keys(parks())[0]:'g21')+':2');
-   return '<div class="ac-pack"><div class="ac-wrap '+kind+'"><small>THE LEGACY</small>'+
-   (park?'<img alt="" src="'+sample.img+'">':'<div class="ac-photo" style="background-position:50% center"></div>')+
-   '<b>'+name+'パック</b><small>スタンダードエディション</small></div>'+
-   '<p>'+(park?Object.keys(parks()).length+'球場':'8ブランド × 3種')+'</p>'+
-   act('buy','1パック · 100 C',kind+'1',m.balance<100,true)+act('buy','10パック · 1,000 C',kind+'10',m.balance<1000)+'</div>';
+  const count=e=>e.park?Object.keys(parks()).length:gearIds.length;
+  const pack=e=>wrapper(e.pack,e.title,null,0,null);
+  function shop(){
+   if(!edition)return editions.map(e=>btn('acc','<span class="ac-mini">'+art(e.park)+'</span><span><small>'+e.pack+' PACK</small><b>'+e.title+'</b></span><i>›</i>','edition|'+e.id,false,'ed-world-title ac-bar '+e.pack)).join('');
+   const total=count(edition);
+   return '<div class="ed-row">'+act('editions','‹ EDITIONS')+'<span>'+edition.pack+' PACK</span></div>'+
+    '<section class="ed-store">'+pack(edition)+'<div><small>5 CARDS / PACK</small><h2>'+cost+' C</h2>'+
+    act('buy','1パック購入',1,m.balance<cost,true)+act('buy','10パック・1,000 C',10,m.balance<cost*10)+
+    '<p>'+total*5+'種類 ・ '+(edition.park?total+'球場':'8ブランド')+'</p></div></section>'+
+    '<div class="ed-odds" style="grid-template-columns:repeat(5,1fr)">'+ranks.map((r,i)=>'<span>'+r+'<b>'+[65,25,8,1.9,.1][i]+'%</b>'+total+'種</span>').join('')+'</div>';
   }
-  function view(){
-   const bar='<div class="ed-row">'+act('shop','パック購入','',false,page==='shop')+act('own','所持アクセサリ','',false,page==='own')+'</div>';
-   let body;
-   if(page==='shop')body='<div class="ac-grid">'+pack(true)+pack(false)+'</div><p>各5枚入り ・ 1枚ごとの排出率<br>N 65%　R 25%　SR 8%　UR 1.9%　LR 0.1%</p><small>各パック内では球場・ギアの各種が均等に出現します。重複は所持枚数に加算されます。対戦の「編成」から装着できます。</small>';
-   if(page==='own'){
-    const all=list(m,type);
-    body='<div class="ac-controls">'+['すべて',...types].map((t,i)=>act('filter',t,i-1,false,type===i-1)).join('')+'</div>'+
-     '<p>'+all.length+'種 ・ '+all.reduce((s,x)=>s+m.accessories[x.key],0)+'枚　／　対戦の「編成」で装着</p>'+
-     '<div class="ac-grid">'+all.slice(offset,offset+20).map(x=>face(x,m.accessories[x.key])).join('')+'</div>'+
-     (all.length>20?'<div class="ed-row">'+act('more','前へ',-20,!offset)+act('more','次へ',20,offset+20>=all.length)+'</div>':'');
-   }
-   if(page==='open'){
-    body='<div class="ed-row">'+act('reveal','すべて開く',-1,seen.size===pulls.length,true)+act('own','所持カードへ')+'</div>'+
-     '<p>開封 '+seen.size+' / '+pulls.length+'　・　タップで表に返す</p><div class="ac-grid">'+pulls.map(({key,fresh},i)=>seen.has(i)?
-     '<div class="ac-reveal'+(last===i||last===-1?' ac-flip':'')+'">'+(fresh?'<em>NEW</em>':'')+face(item(key))+'</div>':act('reveal','THE LEGACY<br>◆<br>'+String(i+1).padStart(2,'0'),i)).join('')+'</div>';
-   }
-   return '<section class="ac"><h3>アクセサリシリーズ</h3>'+bar+body+'</section>';
+  const tile=(x,tag='')=>'<div class="ed-tile">'+btn('acc',face(x),'detail|'+x.key,false,'ed-plain')+'<div>'+tag+'　×'+m.accessories[x.key]+'</div></div>';
+  function own(){
+   const all=list(m,type);
+   return '<section class="ac"><div class="ed-row">'+act('players','‹ 選手カード')+'<span>ACCESSORY SERIES</span></div><div class="ac-controls">'+['すべて',...types].map((t,i)=>act('filter',t,i-1,false,type===i-1)).join('')+'</div>'+
+    '<p>'+all.length+'種 ・ '+all.reduce((s,x)=>s+m.accessories[x.key],0)+'枚　／　対戦の「編成」で装着</p>'+
+    '<div class="ed-grid">'+all.slice(offset,offset+20).map(x=>tile(x,x.rank)).join('')+'</div>'+
+    (all.length>20?'<div class="ed-row">'+act('more','前へ',-20,!offset)+act('more','次へ',20,offset+20>=all.length)+'</div>':'')+'</section>';
   }
   function handle(v,box){
    const [op,value]=v.split('|');
-   if(op==='reveal'){
-    last=+value;
-    if(value==='-1')pulls.forEach((_,i)=>seen.add(i));else seen.add(+value);
-    return false;
-   }
+   if(op==='detail'){scroll=box.scrollTop;large=value;box.scrollTop=0;return}
+   if(op==='back'){large='';requestAnimationFrame(()=>box.scrollTop=scroll);return}
    if(op==='buy'){
-    const park=value[0]==='p',n=+value.slice(1);
-    if(!confirm((park?'スタジアム':'ギア')+'パックを'+n+'パック、'+n*cost+' Cで購入しますか？'))return false;
-    pulls=buy(m,park,n,uuid());seen.clear();page='open';box.scrollTop=0;return true;
+    const n=+value,label=edition.pack+' PACK ・ '+edition.title;
+    if(!confirm(label+' を'+n+'パック、'+n*cost+' Cで購入しますか？'))return;
+    const id=uuid(),cards=buy(m,edition.park,n,id).map(({key:k,fresh})=>({k,fresh}));
+    m.pending={accessory:edition.id,cards,label,purchaseId:id};type=-1;offset=0;return true;
    }
    box.scrollTop=0;
    if(op==='more')offset+=+value;
    else if(op==='filter'){type=+value;offset=0}
-   else {page=op;offset=0;type=-1}
-   return false;
+   else if(op==='editions'||op==='edition')edition=editions.find(e=>e.id===value);
+   else {offset=0;type=-1}
   }
-  return {handle,view};
+  function detail(){
+   if(!large)return '';
+   const x=item(large);
+   return '<div class="ed-row">'+act('back','‹ 戻る')+'<span>'+esc(x.title)+'</span></div><div class="ed-spot g'+x.grade+'">'+face(x)+'</div>';
+  }
+  function progress(){
+   const held=list(m,-1);
+   return editions.map(e=>'<p>'+e.pack+' ・ '+e.title+'</p><h3>'+held.filter(x=>(x.type===0)===e.park).length+' / '+count(e)*5+'</h3>').join('');
+  }
+  return {handle,shop,own,detail,tile,progress,opening:()=>pack(edition)};
  }
  function locker(m,b,button,select,name){
   let type=0,slot=0,offset=0;
@@ -213,18 +260,18 @@ window.LegacyAccessories=(()=>{
    const r=deck[slot],key=r?.key,active=type?b.gear?.[key]?.[type-1]:b.stadium;
    const all=list(m,type),ids=deck.map((x,i)=>[i,x]).filter(([i,x])=>x&&deck.indexOf(x)===i);
    return '<section class="ac"><div class="ed-row">'+button('acBack','‹ 編成に戻る')+button('acSet','外す','',!active)+'</div>'+
-    (slot<0?'<h3>スタジアム ・ デッキに1枚</h3><p>100が標準。両球場の各数値を重み付き平均し、両軍に適用します。NからLRの順に重み1〜5。未指定時は相手球場の値がそのまま適用されます。</p>':
+    (slot<0?'<h3>スタジアム ・ デッキに1枚</h3><p>100が標準。両球場の特性を組み合わせ、両軍に適用します。高レアほど球場の特性が強く反映されます。未指定時は相手球場の値がそのまま適用されます。</p>':
     '<h3>ギア装着</h3>'+select('acPlayer',ids.map(([i,x])=>[i,(i<13?'野手':'投手')+' ・ '+displayName(x.name)+' '+x.year+'年']),slot)+
     '<div class="ed-row">'+types.map((t,i)=>i&&!(i===1&&slot>=13)?button('acType',t,i,false,type===i):'').join('')+'</div>'+
-    '<p>'+name(r)+'　'+(effect(apply(deck,b)[slot].gearBoost||[])||'未装着')+'</p>')+
+    '<div class="ac-summary">'+(stats(apply(deck,b)[slot].gearBoost)||'未装着')+'</div>')+
     '<small>選択中　'+(active?item(active).rank+' '+esc(item(active).title):'なし')+'</small>'+
     (all.length?'<div class="ac-grid">'+all.slice(offset,offset+16).map(x=>{
      const free=m.accessories[x.key]-used(b,x.key),on=active===x.key;
      return '<div>'+face(x,m.accessories[x.key])+button('acSet',on?'選択中':!free?'装着済み':type?'装着 ・ 残り'+free+'枚':'この球場を指定',x.key,on||!free,!on&&free>0)+'</div>';
-    }).join('')+'</div>':'<p>未所持です。ショップの「アクセサリシリーズ」から入手できます。</p>')+
+    }).join('')+'</div>':'<p>未所持です。ショップの「ACCESSORY SERIES」から入手できます。</p>')+
     (all.length>16?'<div class="ed-row">'+button('acMore','前へ',-16,!offset)+button('acMore','次へ',16,offset+16>=all.length)+'</div>':'')+'</section>';
   }
   return {view,open,change:i=>{type=i;offset=0},more:i=>offset+=i,set:id=>equip(m,b,b.keys[slot],type,id)};
  }
- return {item,parks,matchup,draw,validate,apply,trim,store,locker,preview,effect,equip,buy};
+ return {face,art,item,parks,matchup,draw,validate,apply,trim,store,locker,preview,effect,equip,buy};
 })();

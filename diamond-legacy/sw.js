@@ -1,5 +1,5 @@
 "use strict";
-const VERSION = "100500";
+const VERSION = "100501";
 const CACHE = "diamond-legacy-shell-" + VERSION + "-editions";
 const ART = "diamond-legacy-art-v2";
 const ROOT = new URL("./", self.location.href);
@@ -11,7 +11,9 @@ const ASSETS = [
   "wade-wbc-v1.bin",
   "accessories.js",
   "accessories.css",
-  "gear-v1.webp",
+  "gear-1.webp",
+  "gear-2.webp",
+  "gear-3.webp",
   "battle.js",
   "battle.css",
   "cards.css",

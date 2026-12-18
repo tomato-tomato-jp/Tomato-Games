@@ -506,7 +506,7 @@ const Editions = (() => {
     if (!base) throw Error("このファイルにワールドの記録がありません。");
     const w = await readPart(base);
     if (String(w.legacyWorldId || w.seed)!==c.world)
-      throw Error("別のワールドです。Wade Justice編と同じワールドのファイルを選んでください。");
+      throw Error("別のワールドです。Wade Justice EDITIONと同じワールドのファイルを選んでください。");
     const candidate = {...c,wbc:[...(c.wbc||[])]};
     const copy = {...m,series:{...m.series,[c.key]:candidate}};
     const extra=[];
@@ -789,7 +789,7 @@ const Editions = (() => {
           b.order.length!==9||!Array.isArray(b.keys)||b.keys.length!==26||b.keys.some(k=>k!=null&&!Object.hasOwn(a.owned,k))||
           ![b.wins,b.losses,b.ties].every(x=>Number.isSafeInteger(x)&&x>=0))) ||
       !Number.isSafeInteger(m.consumed??0) || (m.consumed??0)<0 || total + (m.consumed??0) !== m.seq ||
-      m.pending?.cards.some((x) => !Object.hasOwn(a.owned, x.k)) ||
+      !m.pending?.accessory && m.pending?.cards.some((x) => !Object.hasOwn(a.owned, x.k)) ||
       m.albums.some((x) => x.keys.some((k) => !Object.hasOwn(a.owned, k)))
     )
       throw Error("所持枚数・ファイルが不正です");
@@ -1005,7 +1005,7 @@ const Editions = (() => {
       Number(n).toLocaleString("ja-JP", { maximumFractionDigits: 6 }),
     caption = (c) =>
       c.key === Originals.key ? "ORIGINAL SERIES" : c.key === sharedKey ? wbcTitle : c.book
-        ? `LEGACY SERIES | ${displayName(c.name)}編・${c.start}-${c.end}`
+        ? `LEGACY SERIES | ${displayName(c.name)} EDITION ・${c.start}-${c.end}`
         : `${displayName(c.name)} ｜ 現役 · ${c.start}–`,
     packLabel = (series, c, target) =>
       (series === "ORIGINAL" ? "ORIGINAL SERIES" : series === "SPECIAL" ? wbcTitle : series === "LEGACY" ? caption(c) : "LIVE ・ " + displayName(c.name)) +
@@ -1940,11 +1940,14 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         </div>
       </div></div>`;
   }
-  function wrapper(series, name, t, k, face) {
+  function wrapper(series, name, t, k, face, editionName="") {
+    const accessory=series==="STADIUM"||series==="GEAR";
     let legacy = series === "LEGACY",
       icon = "◆",
       colors = legacy ? ["#562138", "#f3c47b"] : ["#08435b", "#6ef3df"];
-    if(series==="ORIGINAL"){
+    if(accessory){
+      colors=series==="STADIUM"?["#07554e","#99f6cf"]:["#692511","#ffbd74"];
+    } else if(series==="ORIGINAL"){
       colors=t?.colors||["#dc590f","#ffe9ae"];
       icon=ball;
     } else if (series === "SPECIAL") {
@@ -1964,16 +1967,17 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
     }
     film();
     let seal = `<div class="ed-seal"></div>`;
-    return `<div class="ed-wrap ${series === "ORIGINAL" ? "or-pack" : series === "SPECIAL" ? "ed-special" : legacy ? "ed-legacy" : ""}" ${style({ colors })}>
+    return `<div class="ed-wrap ${accessory?"ac-foil "+series:legacy&&face?"ac-portrait":""} ${series === "ORIGINAL" ? "or-pack" : series === "SPECIAL" ? "ed-special" : legacy ? "ed-legacy" : ""}" ${style({ colors })}>
     <div class="ed-pile" aria-hidden="true">${Array.from({ length: 5 }, (_, i) => `<i style="--i:${i - 2}">${ball}</i>`).join("")}</div>
     <div class="ed-pouch">
     <div class="ed-stripe"></div>
+    ${accessory?'<div class="ac-pack-art">'+LegacyAccessories.art(series==="STADIUM")+'</div>':legacy&&face?'<div class="ed-wade-portrait">'+face+'</div>':''}
     ${series === "SPECIAL" ? `<div class="ed-wade-portrait" aria-hidden="true">${sprite("faces",face,dlArtPath(face),false)}</div>` : ""}
     <div class="ed-word">THE<br><b>LEGACY</b></div>
     <div class="ed-orbit"><div class="ed-disc">${icon === "◆" ? ball : icon}</div></div>
-    <div class="ed-stamp"><strong>${series === "SPECIAL" ? "WBC" : series}</strong><span>${series==="ORIGINAL" && t ? t.team.toUpperCase() : series === "SPECIAL" ? "WADE JUSTICE" : "BASEBALL　 SERIES"}</span></div>
+    <div class="ed-stamp"><strong>${series === "SPECIAL" ? "WBC" : series}</strong><span>${accessory?"ACCESSORY SERIES":series==="ORIGINAL" && t ? t.team.toUpperCase() : series === "SPECIAL" ? "WADE JUSTICE" : "BASEBALL　 SERIES"}</span></div>
     <b class="ed-pick" style="font-size:${sizeOf(name, 5, 79)}cqw">${esc(name)}</b>
-    <div class="ed-first">${series==="ORIGINAL" && t ? "26 CARDS　✧　STARTER BOX" : "5 CARDS　✧　FIRST EDITION"}</div>
+    <div class="ed-first">${accessory?"5 CARDS　✧　THE LEGACY":legacy&&editionName?esc(displayName(editionName))+" EDITION":series==="ORIGINAL" && t ? "26 CARDS　✧　STARTER BOX" : "5 CARDS　✧　FIRST EDITION"}</div>
     ${seal}</div>
     <div class="ed-cap">${seal}</div><div class="ed-cut"></div><div class="ed-flare"></div>
     </div>`;
@@ -2034,7 +2038,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       }
       let owned = await holdings(d),
         all = Object.values(owned),
-        series = live ? "LIVE" : "ORIGINAL",
+        series = m.pending?.accessory ? "ACCESSORY" : live ? "LIVE" : "ORIGINAL",
         book = "",
         kind = 0,
         val = "",
@@ -2125,7 +2129,9 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         tabs = ["ショップ", "所持カード", "ファイル", "収集率", "履歴", "対戦"],
         careerList = catalogs.map((c) => [c.key, caption(c)]);
       book = careerList[0]?.[0] || "";
+      let legacyList=true;
       async function load() {
+        if(series==="ACCESSORY"||series==="LEGACY"&&legacyList)return;
         let c = current(),
           key = series + (c?.key || "");
         if (source === key) return;
@@ -2192,24 +2198,33 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         if (years.length) return "本戦 ・ "+years.join(" / ")+"年";
         return '<label class="ed-import">WBC記録を読み込む<input type="file" data-k="wbcFile" accept=".dlbackup" hidden></label>'+esc(importMessage);
       }
-      // Wade Justice 2027–2049 uses portrait 153. Keep it available before a book is loaded.
-      function wadeFace(c) {
+      function portrait(c){
+        if(!c)return "";
+        const face=bookPortraits.get(c)?.photo??all.find(r=>r.career===c.key&&r.id===c.user)?.face;
+        return cardPhoto({id:c.user,face},c,false);
+      }
+      function legacyBars(){
+        if(!catalogs.length)return "<p>本の完成後に解放されます。</p>";
+        return catalogs.map(c=>btn("edition",
+          '<span class="ac-avatar">'+(portrait(c)||ball)+'</span><span><small>LEGACY SERIES　 /　 '+c.start+' – '+c.end+'</small><b>'+esc(displayName(c.name))+' EDITION</b></span><i>›</i>',c.key,false,'ed-world-title ac-bar LEGACY')).join("");
+      }
+      function packFace(c) {
+        if(series==="LEGACY")return portrait(c);
+        // Shared Wade Justice edition uses portrait 153 before a book is loaded.
         return books.find(b => b.id === c?.id)?.artIndex ?? 153;
       }
       function switcher() {
         const editions = wades.map(c => [c.key,caption(c)]);
         if (m.series[sharedKey] || shared) editions.push([sharedKey,"Wade Justice EDITION"]);
         return (
-          `<div class="ed-row ed-series">${["LIVE", "LEGACY", "SPECIAL","ORIGINAL"].map((a) => btn("series", a + " SERIES", a, false, series === a ? "on" : "")).join("")}</div>` +
-          (series==="ORIGINAL" ? '<div class="or-caption">ORIGINAL SERIES　 ·　 5 TEAMS　 /　 130 PLAYERS</div>' : series === "SPECIAL"
+          `<div class="ed-row ed-series">${["LIVE", "LEGACY", "SPECIAL","ORIGINAL","ACCESSORY"].map((a) => btn("series", a + " SERIES", a, false, series === a ? "on" : "")).join("")}</div>` +
+          (series==="ACCESSORY" ? "" : series==="ORIGINAL" ? '<div class="or-caption">ORIGINAL SERIES　 ·　 5 TEAMS　 /　 130 PLAYERS</div>' : series === "SPECIAL"
             ? `<div class="ed-world-title">${dlEventLogo("WBC","mark")}<div><small>WORLD BASEBALL CHAMPIONSHIP</small><b>Wade Justice EDITION</b></div></div>
             ${editions.length>1 ? select("wade",editions,specialId) : ""}
             <p>${wbcStatus()}</p>`
             : series === "LIVE"
             ? `<p>${live ? esc(displayName(state.name)) + " ｜ 現役選手の確定年度" : "進行中のキャリアがありません"}</p>`
-            : careerList.length
-              ? select("book", careerList, book)
-              : "<p>本の完成後に解放されます。</p>")
+            : legacyList ? legacyBars() : btn("series","‹　"+esc(displayName(current().name))+" EDITION","LEGACY",false,"ac-crumb"))
         );
       }
       function packOptions() {
@@ -2263,7 +2278,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           ]);
         } finally { clearTimeout(timer); }
         m=next;owned=cards;all=Object.values(owned);
-        accessoryStore=LegacyAccessories.store(m,btn,uuid);
+        accessoryStore=LegacyAccessories.store(m,btn,uuid,wrapper);
       }
       function giftBanner(){
         if(m.boxTeams?.length)return "";
@@ -2293,9 +2308,11 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
          ${btn("claim",team.team+" を受け取る",preview,false,"on")}
         </section>`;
       }
-      let accessoryStore=LegacyAccessories.store(m,btn,uuid);
+      let accessoryStore=LegacyAccessories.store(m,btn,uuid,wrapper);
       function shop() {
         if(choosing)return chooseBox();
+        if(series==="ACCESSORY")return giftBanner()+switcher()+accessoryStore.shop();
+        if(series==="LEGACY"&&legacyList)return giftBanner()+switcher();
         const controls = packOptions(),
           odds = probabilities(bins),
           cost = packPrice(series, kind),
@@ -2308,7 +2325,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           giftBanner()+switcher() +
           (series === "SPECIAL" || series==="ORIGINAL" ? "" : `<div class="ed-row">${select("kind", pair(pick.map((p, i) => p + " · " + fmt(packPrice(series, i)) + " C")), kind)}</div>${controls}`) +
           `
-  <section class="ed-store">${wrapper(series, label, team, kind, wadeFace(current()))}<div><small>5 CARDS / PACK</small><h2>${fmt(cost)} C</h2>
+  <section class="ed-store">${wrapper(series, label, team, kind, packFace(current()),current()?.name)}<div><small>5 CARDS / PACK</small><h2>${fmt(cost)} C</h2>
   ${btn("buy", "1パック購入", 1, !size || m.balance < cost, "on")}${btn("buy", "10パック・" + fmt(cost * 10) + " C", 10, !size || m.balance < cost)}
   ${size && m.balance<cost ? `<p>あと${fmt(cost-m.balance)} C で購入できます</p>` : ""}
   <p>${size ? fmt(size) + "種類 ・ " + fmt(new Set(bins.flat().map((r) => r.id)).size) + "人" : "対象の確定年度なし"}</p></div></section>
@@ -2350,11 +2367,12 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           }));
         } catch { /* The in-memory set still deduplicates this opening. */ }
       }
+      const pendingCard=k=>m.pending?.accessory?LegacyAccessories.item(k):owned[k];
       function skipCommon() {
         unsealed = true;
         const queued = new Set(featured);
         highlights = m.pending.cards.filter(({ k }, i) => {
-          if (shown.has(i) || owned[k].grade < 2 || queued.has(k)) return false;
+          if (shown.has(i) || pendingCard(k).grade < 2 || queued.has(k)) return false;
           queued.add(k);
           return true;
         });
@@ -2369,7 +2387,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           return;
         }
         rememberHighlight(reveal);
-        const grade = owned[reveal].grade;
+        const grade = pendingCard(reveal).grade;
         chime(grade);
         highlightTimer = setTimeout(() => {
           if (box.open) box.querySelector("[data-act=highlight]")?.click();
@@ -2394,7 +2412,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
                 )
               : "");
         let bar = `<div class="ed-sticky"><div class="ed-row">${controls}</div></div>`;
-        const first = owned[a[0].k];
+        const acc=m.pending.accessory,first = pendingCard(a[0].k);
         const starter = Originals.teams[m.pending.boxTeam];
         const label = first.series === "LEGACY"
           ? packLabel(first.series, m.series[first.career], m.pending.pack)
@@ -2406,19 +2424,19 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
             bar +
             `<div class="ed-stage">
         <div class="ed-prompt">${starter ? "上にスワイプしてふたを開く" : "上端を左右にスワイプして開封"}</div>
-        <div class="ed-space">${starter ? starterBox(starter) : wrapper(owned[a[0].k].series, m.pending.pack || "WORLD", m.pending.team, m.pending.kind, wadeFace(m.series[owned[a[0].k].career]))}</div>
+        <div class="ed-space">${starter ? starterBox(starter) : acc ? accessoryStore.opening() : wrapper(first.series,m.pending.pack||"WORLD",m.pending.team,m.pending.kind,first.series==="LEGACY"?portrait(m.series[first.career]):packFace(m.series[first.career]),m.series[first.career]?.name)}</div>
         ${btn("tear", starter?"ボックスを開く":"パックを開く", "", false, "on")}</div>`
           );
-        let r = owned[reveal];
+        let r = reveal && pendingCard(reveal);
         let spot = r
-          ? `<div class="ed-spot g${r.grade}">${front(r, m.series[r.career], true)}<div class="ed-crown">${["NORMAL", "RARE", "SUPER RARE", "ULTRA RARE", "LEGEND RARE", "WBC RARE"][r.grade]}</div></div>`
+          ? `<div class="ed-spot g${r.grade}">${acc?LegacyAccessories.face(r):front(r, m.series[r.career], true)}<div class="ed-crown">${["NORMAL", "RARE", "SUPER RARE", "ULTRA RARE", "LEGEND RARE", "WBC RARE"][r.grade]}</div></div>`
           : "";
         if (highlights.length) return id + bar + spot;
         return (
           id +
           bar +
           spot +
-          `<div class="ed-grid ${done ? "" : "ed-deal"} ${!shown.size ? (a.length === 5 ? "ed-arrive ed-five" : "ed-arrive") : ""}">${a.map(({ k, fresh }, i) => (shown.has(i) ? tile(owned[k], fresh ? "NEW" : "重複") : btn("flip", `<span style="--delay:${(i % 5) * 75}ms"><b>THE<br>LEGACY</b>${ball}<small>◆</small></span>`, i, false, "ed-down"))).join("")}</div>`
+          `<div class="ed-grid ${done ? "" : "ed-deal"} ${!shown.size ? (a.length === 5 ? "ed-arrive ed-five" : "ed-arrive") : ""}">${a.map(({ k, fresh }, i) => (shown.has(i) ? (acc?accessoryStore.tile(pendingCard(k),fresh?"NEW":"重複"):tile(owned[k], fresh ? "NEW" : "重複")) : btn("flip", `<span style="--delay:${(i % 5) * 75}ms"><b>THE<br>LEGACY</b>${ball}<small>◆</small></span>`, i, false, "ed-down"))).join("")}</div>`
         );
       }
 
@@ -2682,6 +2700,8 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         };
       }
       function progress() {
+        if(series==="ACCESSORY")return switcher()+accessoryStore.progress();
+        if(series==="LEGACY"&&legacyList)return switcher();
         let map = new Map(),
           ended = 0,
           held = 0,
@@ -2824,9 +2844,10 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
   <p>${esc(specialCaption(r,c))} ｜ 所持 ${r.count}枚</p>`;
       }
       function render() {
-        let body = detail
+        const zoomAccessory=accessoryStore.detail();
+        let body = zoomAccessory || (detail
           ? view()
-          : tab === "アクセサリ" ? accessoryStore.view()
+          : tab === "ACCESSORY" ? accessoryStore.own()
           : tab === "開封"
             ? opening()
             : tab === tabs[0]
@@ -2843,11 +2864,11 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
                         (e) =>
                           `<p>${new Date(e.date).toLocaleDateString("ja-JP")}　${esc(e.label)}　<b>${e.amount > 0 ? "+" : ""}${fmt(e.amount)} C</b></p>`,
                         "ed-list",
-                      );
+                      ));
         const reader = !detail && tab === tabs[2] && reading;
         box.innerHTML = `<div class="ed-shell ${reader ? "ed-reading" : detail ? "ed-detail" : tab === "開封" && !unsealed ? "ed-sealed" : ""}"><header><div class="ed-logo"></div><span>◉ ${fmt(m.balance)} C</span>${btn("close", "タイトルに戻る")}</header>
-  ${reader || detail || tab === "開封" || choosing ? "" : `<div class="ed-row ed-tabs">${tabs.map((t) => btn(t==="対戦"?"battle":"tab", t, t, false, tab === t ? "on" : "")).join("")}</div>`}
-  ${!detail && !choosing && !batch && (tab===tabs[0]||tab===tabs[1]) ? btn("acc",tab===tabs[0]?"アクセサリシリーズ　／　スタジアム・ギア ›":"所持アクセサリ　›",tab===tabs[0]?"shop":"own",false,"ac-link") : ""}
+  ${reader || detail || zoomAccessory || tab === "開封" || choosing ? "" : `<div class="ed-row ed-tabs">${tabs.map((t) => btn(t==="対戦"?"battle":"tab", t, t, false, tab === t || (tab==="ACCESSORY"&&t===tabs[1]) ? "on" : "")).join("")}</div>`}
+  ${!detail && !batch && tab===tabs[1] ? btn("acc","ACCESSORY SERIES　›","own",false,"ac-crumb") : ""}
   ${body}${receipt ? `<div class="ed-receipt" role="status">${esc(receipt)}</div>` : ""}</div>`;
         if (receipt) {
           receipt = "";
@@ -3008,10 +3029,18 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
               confirmTeam=null;
               choosing=false;shown.clear();featured.clear();unsealed=false;reveal="";tab="開封";box.scrollTop=0;break;
             }
+            case "edition":
+              if(!catalogs.some(c=>c.key===v))return;
+              book=v;legacyList=false;kind=page=box.scrollTop=0;await load();break;
             case "acc":
-              if(m.pending)return;
-              tab="アクセサリ";
+              if(m.pending&&(!m.pending.accessory||(!v.startsWith("detail|")&&!v.startsWith("back|"))))return;
+              if(v==="own")tab="ACCESSORY";
+              if(v==="players|")tab=tabs[1];
               save=accessoryStore.handle(v,box);
+              if(save){
+                shown.clear();featured.clear();highlights=[];unsealed=false;reveal="";
+                tab="開封";box.scrollTop=0;
+              }
               break;
             case "battle":
               if(!window.LegacyBattle)throw Error("対戦データを再読み込みしてください");
@@ -3065,7 +3094,9 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
               if (tab === tabs[3] || tab === tabs[0]) await load();
               break;
             case "series":
-              series = v;
+              series = v;box.scrollTop=0;
+              if(v==="LEGACY")legacyList=true;
+              if(v==="ACCESSORY")accessoryStore.handle("editions|",box);
               kind = page = 0;
               await load();
               break;
@@ -3142,7 +3173,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
               if (!shown.has(+v)) {
                 shown.add(+v);
                 const key = m.pending.cards[v].k;
-                const grade = owned[key].grade;
+                const grade = pendingCard(key).grade;
                 reveal = featured.has(key) ? "" : key;
                 if (grade >= 2 && reveal) rememberHighlight(key);
                 if (reveal) {
@@ -3159,9 +3190,9 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
               nextHighlight();
               break;
             case "finish":
+              tab = v ? tabs[0] : m.pending.accessory?"ACCESSORY":tabs[1];
               delete m.pending;
               save = true;
-              tab = v ? tabs[0] : tabs[1];
               clear();
               box.scrollTop = 0;
               if (v) await load();
@@ -3284,6 +3315,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
   );
   return {
     badge,
+    tooling,
     faceThumb,
     preserveSalary,
     sync,
