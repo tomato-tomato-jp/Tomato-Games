@@ -75,8 +75,11 @@ window.LegacyAccessories=(()=>{
   const roll=rand()*100,grade=[65,90,98,99.9,100].findIndex(v=>roll<v);
   return pool[Math.floor(rand()*pool.length)]+':'+grade;
  }
- const cost=100;
+ const packPrice=park=>park?700:300;
+ // Purchases before 10.05.05 were 100 C for either pack and had no unit price.
+ const paidPrice=e=>e.unitPrice===undefined?100:e.unitPrice;
  function buy(m,park,n,id){
+  const cost=packPrice(park);
   if(![1,10].includes(n)||m.pending||m.balance<cost*n)throw Error('購入条件を確認してください');
   const stock=m.accessories??={},cards=[];
   for(let i=0;i<5*n;i++){
@@ -85,7 +88,7 @@ window.LegacyAccessories=(()=>{
   }
   const amount=-cost*n;
   m.balance=Math.round((m.balance+amount)*1e6)/1e6;
-  m.ledger.push({id,date:Date.now(),label:(park?'STADIUM':'GEAR')+' PACK ・ STANDARD EDITION × '+n,amount,accessory:park?'park':'gear'});
+  m.ledger.push({id,date:Date.now(),label:(park?'STADIUM':'GEAR')+' PACK ・ STANDARD EDITION × '+n,amount,unitPrice:cost,accessory:park?'park':'gear'});
   return cards;
  }
  function used(b,key){return Object.values(b.gear||{}).filter(list=>list.includes(key)).length}
@@ -105,14 +108,15 @@ window.LegacyAccessories=(()=>{
    counts[parkKey(key)?'park':'gear']+=count;
   }
   for(const e of m.ledger)if(e.accessory){
-   if(!['gear','park'].includes(e.accessory)||![-cost,-cost*10].includes(e.amount))bad();
+   const cost=paidPrice(e);
+   if(!['gear','park'].includes(e.accessory)||(e.unitPrice!==undefined&&cost!==packPrice(e.accessory==='park'))||![-cost,-cost*10].includes(e.amount))bad();
    counts[e.accessory]+=5*e.amount/cost;
   }
   if(counts.park||counts.gear)bad();
   if(m.pending?.accessory){
    const e=editions.find(x=>x.id===m.pending.accessory),last=m.ledger.find(v=>v.id===m.pending.purchaseId),a=m.pending.cards;
    if(!e||!last||last.id!==m.pending.purchaseId||last.accessory!==(e.park?'park':'gear')||
-    !Array.isArray(a)||a.length!==-last.amount*5/cost||a.some(x=>!stock[x.k]||parkKey(x.k)!==e.park))bad();
+    !Array.isArray(a)||a.length!==-last.amount*5/paidPrice(last)||a.some(x=>!stock[x.k]||parkKey(x.k)!==e.park))bad();
   }
   if(!m.battle)return;
   if(m.battle.cpuPark!=null&&item(m.battle.cpuPark)?.type!==0)bad();
@@ -204,8 +208,10 @@ window.LegacyAccessories=(()=>{
  function art(park){
   return park?'<img src="'+dlParkPhotoPath({kind:"waterfront"})+'" alt="球場">':photo(3,0)+photo(2,2);
  }
- function editionNav(btn,action,value,title){
-  return '<div class="ed-edition-nav">'+btn(action,'‹ EDITIONS',value)+'<span>'+esc(title)+'</span></div>';
+ function editionNav(btn,action,value,kind,title,subtitle,visual){
+  const back='<span class="ac-return"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5L8 12l7 7"/></svg>一覧に戻る</span>';
+  const copy='<span class="ac-selected"><small>'+esc(subtitle)+'</small><strong>'+esc(title)+'</strong></span>';
+  return btn(action,back+copy+'<span class="ac-scene" aria-hidden="true">'+visual+'</span>',value,false,'ed-edition-nav '+kind);
  }
  function store(m,btn,uuid,wrapper){
   let edition=editions.find(e=>e.id===m.pending?.accessory),type=-1,offset=0,large='',scroll=0;
@@ -214,10 +220,10 @@ window.LegacyAccessories=(()=>{
   const pack=e=>wrapper(e.pack,e.title,null,0,null);
   function shop(){
    if(!edition)return editions.map(e=>btn('acc','<span class="ac-mini">'+art(e.park)+'</span><span><small>'+e.pack+' PACK</small><b>'+e.title+'</b></span><i>›</i>','edition|'+e.id,false,'ed-world-title ac-bar '+e.pack)).join('');
-   const total=count(edition);
-   return editionNav(btn,'acc','editions|',edition.pack+' PACK')+
+   const total=count(edition),cost=packPrice(edition.park);
+   return editionNav(btn,'acc','editions|',edition.pack,edition.pack+' PACK',edition.title,art(edition.park))+
     '<section class="ed-store">'+pack(edition)+'<div><small>5 CARDS / PACK</small><h2>'+cost+' C</h2>'+
-    act('buy','1パック購入',1,m.balance<cost,true)+act('buy','10パック・1,000 C',10,m.balance<cost*10)+
+    act('buy','1パック購入',1,m.balance<cost,true)+act('buy','10パック・'+(cost*10).toLocaleString('ja-JP')+' C',10,m.balance<cost*10)+
     '<p>'+total*5+'種類 ・ '+(edition.park?total+'球場':'8ブランド')+'</p></div></section>'+
     '<div class="ed-odds" style="grid-template-columns:repeat(5,1fr)">'+ranks.map((r,i)=>'<span>'+r+'<b>'+[65,25,8,1.9,.1][i]+'%</b>'+total+'種</span>').join('')+'</div>';
   }
@@ -235,7 +241,7 @@ window.LegacyAccessories=(()=>{
    if(op==='back'){large='';requestAnimationFrame(()=>box.scrollTop=scroll);return}
    if(op==='buy'){
     const n=+value,label=edition.pack+' PACK ・ '+edition.title;
-    if(!confirm(label+' を'+n+'パック、'+n*cost+' Cで購入しますか？'))return;
+    if(!confirm(label+' を'+n+'パック、'+(n*packPrice(edition.park)).toLocaleString('ja-JP')+' Cで購入しますか？'))return;
     const id=uuid(),cards=buy(m,edition.park,n,id).map(({key:k,fresh})=>({k,fresh}));
     m.pending={accessory:edition.id,cards,label,purchaseId:id};type=-1;offset=0;return true;
    }
