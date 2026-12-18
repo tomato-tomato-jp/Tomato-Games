@@ -621,6 +621,12 @@ function subPositions(x,showCount=false){
  const label=showCount?'サブポジ（D以上 '+sub.length+'）':'サブポジ';
  return '<span class="bt-positions">'+label+(sub.length?sub.map(p=>fitTag(p,x.duel.field[p])).join(''):showCount?'':' D以上なし')+'</span>';
 }
+function scoutAwakening(x){
+ const {level,master:skill}=x.duel;
+ if(!level&&!skill)return '<small class="bt-dormant">未覚醒</small>';
+ const meter=(title,n,max)=>'<span>'+title+'<b>'+n+' / '+max+'</b></span><progress aria-label="'+title+'覚醒" value="'+n+'" max="'+max+'"></progress>';
+ return '<span class="bt-mastery">'+meter('選手能力',level,awaken.length-1)+(x.grade?meter('特殊能力',skill,master.length-1):'')+'</span>';
+}
 function profile(r,all,front){
  const d=r.duel,{fit,counts,estimated}=d.usage;
  const chart=(title,names,vals)=>{
@@ -777,9 +783,10 @@ async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
     const used=team.findIndex((q,k)=>q&&k!==slot&&same(q,x)),d=x.duel;
     const fits=pitching?'<div class="bt-positions">'+roles.map((p,i)=>fitTag(p,d.usage.fit[i])).join('')+'</div>':
      '<div class="bt-positions">主ポジ'+fitTag(x.pos,x.pos==='DH'?100:d.field[x.pos]||0)+'</div>'+subPositions(x,true);
-    return '<div class="bt-scout"><button data-bt="profile" data-val="'+all.indexOf(x)+'">'+pic(x)+'詳細・覚醒</button><div><b>'+name(x)+'</b> ・ '+rarity[x.grade]+' OVA '+power(x)+'<small>'+x.year+'　'+esc(nat(x))+' ・ '+esc(side(x).team)+'</small>'+
+    return '<div class="bt-scout"><button data-bt="profile" data-val="'+all.indexOf(x)+'">'+pic(x)+'詳細・覚醒'+scoutAwakening(x)+'</button><div><b>'+name(x)+'</b> ・ '+rarity[x.grade]+
+     (d.level?'<div class="bt-scout-ova">OVA '+x.ova+' <i>›</i> <strong>'+power(x)+'</strong><span class="bt-gain">+'+d.level+'</span></div>':' OVA '+power(x))+'<small>'+x.year+'　'+esc(nat(x))+' ・ '+esc(side(x).team)+'</small>'+
      '<div class="bt-stock"><b>所持 '+x.count+'枚</b><span>覚醒素材　能力 '+(d.level>=awaken.length-1?'MAX':stock(x)+'枚')+' ／ 特殊 '+(!x.grade?'—':d.master>=master.length-1?'MAX':specialStock(x)+'枚')+'</span></div>'+
-     '<div class="bt-six">'+labels.map((s,i)=>'<span>'+s+ability(stats(x)[i]+d.level)+'</span>').join('')+'</div>'+
+     '<div class="bt-six">'+labels.map((s,i)=>'<span>'+s+(d.level?'<em class="bt-delta">+'+d.level+'</em>':'')+ability(stats(x)[i]+d.level)+'</span>').join('')+'</div>'+
      fits+'<small>'+skills(x).map(([n,,k])=>n+skillStars(k)).join(' ・ ')+'</small>'+
      button('add',used<0?pos+' '+tier(fit(x))+' で登録':'編成済',offset+j,used>=0,true)+'</div></div>';
    }).join('')+row(button('prev','前へ','',!offset),button('next','次へ','',offset+20>=results.length));

@@ -289,8 +289,18 @@
 .bt-gain{display:inline-block;min-width:2.6em;text-align:center;padding:2px 4px;font:700 12px/1.35 system-ui;color:#ffe5ad;border:1px solid #d6ad6866;border-radius:4px;background:linear-gradient(125deg,#dcb36124,#93641d0a);box-shadow:inset 0 1px #ffe09c1a}
 .bt-training{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:14px}
 .bt-training button{grid-column:1/-1}
-#editions .bt-training progress{appearance:none;-webkit-appearance:none;width:100%;min-width:0;height:6px;border:0;background:#071321;--segment:10%;mask:repeating-linear-gradient(90deg,#000 0 calc(var(--segment) - 2px),transparent 0 var(--segment));--metal:linear-gradient(110deg,#c9954f,#ffe9af 74%,#fffbda)}
-#editions .bt-training progress[max="5"]{--segment:20%}
-.bt-training progress::-webkit-progress-bar{background:#405264}
-.bt-training progress::-webkit-progress-value{background:var(--metal)}
-.bt-training progress::-moz-progress-bar{background:var(--metal)}
+#editions :is(.bt-training,.bt-mastery) progress{appearance:none;-webkit-appearance:none;width:100%;min-width:0;height:6px;border:0;background:#071321;--segment:10%;mask:repeating-linear-gradient(90deg,#000 0 calc(var(--segment) - 2px),transparent 0 var(--segment));--metal:linear-gradient(110deg,#c9954f,#ffe9af 74%,#fffbda)}
+#editions :is(.bt-training,.bt-mastery) progress[max="5"]{--segment:20%}
+:is(.bt-training,.bt-mastery) progress::-webkit-progress-bar{background:#405264}
+:is(.bt-training,.bt-mastery) progress::-webkit-progress-value{background:var(--metal)}
+:is(.bt-training,.bt-mastery) progress::-moz-progress-bar{background:var(--metal)}
+.bt-mastery{display:grid;gap:4px;padding:7px 4px;margin-top:5px;border-block:1px solid #d6ad6845;background:linear-gradient(105deg,#dcb3610c,transparent)}
+.bt-mastery span{display:flex;justify-content:space-between;color:#d3dfeb;font-size:10px;font-weight:500}
+.bt-mastery progress+span{margin-top:3px}
+.bt-scout-ova{display:flex;align-items:center;gap:6px;color:#b9d0e2;font-weight:600;margin:2px 0}
+.bt-scout-ova i{color:#dcb87c;font:18px Georgia,serif}
+.bt-scout-ova strong{font:italic 700 19px Georgia,serif}
+.bt-scout-ova .bt-gain{font-size:11px}
+.bt-delta{margin-left:3px;font:600 10px system-ui;color:#ffda90}
+.bt-scout .bt-six>span{padding-inline:1px}
+@media(max-width:359px){.bt-scout .bt-six>span{font-size:10px}.bt-delta{font-size:9px;margin-left:2px}.bt-mastery{padding-inline:1px}}
