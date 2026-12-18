@@ -202,7 +202,7 @@ window.LegacyAccessories=(()=>{
   {id:'gear-standard',pack:'GEAR',title:'STANDARD EDITION',park:false}
  ];
  function art(park){
-  return park?'<img src="./art-v2/stadiums/stadium-pro-6.webp" alt="">':photo(3,0)+photo(2,2);
+  return park?'<img src="'+dlParkPhotoPath({kind:"waterfront"})+'" alt="球場">':photo(3,0)+photo(2,2);
  }
  function store(m,btn,uuid,wrapper){
   let edition=editions.find(e=>e.id===m.pending?.accessory),type=-1,offset=0,large='',scroll=0;

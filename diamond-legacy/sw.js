@@ -1,5 +1,5 @@
 "use strict";
-const VERSION = "100501";
+const VERSION = "100502";
 const CACHE = "diamond-legacy-shell-" + VERSION + "-editions";
 const ART = "diamond-legacy-art-v2";
 const ROOT = new URL("./", self.location.href);
@@ -11,6 +11,7 @@ const ASSETS = [
   "wade-wbc-v1.bin",
   "accessories.js",
   "accessories.css",
+  "art-v2/stadiums/stadium-pro-06.webp",
   "gear-1.webp",
   "gear-2.webp",
   "gear-3.webp",
@@ -100,7 +101,7 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
-  if (u.pathname.startsWith(ART_ROOT) && /\.webp$/i.test(u.pathname)) {
+  if (!SHELL_PATHS.has(u.pathname) && u.pathname.startsWith(ART_ROOT) && /\.webp$/i.test(u.pathname)) {
     let save;
     const response = (async () => {
       const c = await caches.open(ART),
