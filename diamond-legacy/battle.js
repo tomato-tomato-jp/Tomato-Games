@@ -598,9 +598,8 @@ function profile(r,all,front){
   return '<div class="bt-item"><b>'+(skill?'特殊能力':'選手能力')+'　'+n+' / '+(a.length-1)+'</b><progress value="'+n+'" max="'+(a.length-1)+'"></progress>'+button('train',done?'MAX':skill&&!r.grade?'スキルなし':'覚醒する　素材 '+count+' / '+(a[n+1]-a[n]),Number(skill),!train(all,r,skill),true)+'</div>';
  }).join('')+'<small>能力は同じ選手・年度・シリーズの別レアも使用。特能は完全一致のみ。各カードの最後の1枚は残ります。</small>')+
  pad('<h3>スキル</h3>'+(skillRows||'Nカードにはスキルがありません。')+'<p>表示は基本効果。★と特能覚醒で効果が上昇します。</p>')+
- (hitter(r)?pad('<h3>野手能力</h3>'+chart(BATLAB,d.bat)+'<h3>守備適性 '+(d.guess?'・ 推定':'')+'</h3>'+grid(POS,POS.map(p=>p==='DH'?100:d.field[p]||0))):'')+
- (thrower(r)?pad('<h3>投手能力</h3>'+chart(PITLAB,d.pit)+'<h3>起用適性 '+(estimated?'・ 推定':'')+'</h3>'+grid(roles,fit,counts)):'')+
- (d.approx?'<p>一部の能力は旧記録のOVAで補完しています。</p>':'')+
+ (hitter(r)?pad('<h3>野手能力</h3>'+chart(BATLAB,d.bat)+'<h3>守備適性</h3>'+grid(POS,POS.map(p=>p==='DH'?100:d.field[p]||0))):'')+
+ (thrower(r)?pad('<h3>投手能力</h3>'+chart(PITLAB,d.pit)+'<h3>起用適性</h3>'+grid(roles,fit,estimated?null:counts)):'')+
  '<p>'+esc(d.titles.join(' ／ '))+'</p>';
 }
 // Small illustrated badges are shared by the playbook and live action bar.

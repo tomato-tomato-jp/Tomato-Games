@@ -584,9 +584,8 @@ const Editions = (() => {
       }
       e.champion=null;
       const sheet=wbcSheet(w,e);
-      if(!sheet || sheet.omitted || (actual.length && !sheet.index.some(a=>a[0]===c.user))) throw Error(year+"年の代表記録を再構築できませんでした。");
+      if(!sheet || sheet.omitted || (actual.length && !sheet.index.some(a=>a[0]===c.user))) throw Error(year+"年のWBCパックを読み込めませんでした。");
       const {index,clubs,details}=sheet,ref="edition-"+uuid();
-      for(const t of Object.values(clubs))t.league+=" ・ 再構築";
       extra.push([ref,await zip({index,clubs})],[ref+"-data",await zip(details)]);
       headers.push({year,ref,wbc:true,rebuilt:true});
     }
@@ -899,9 +898,12 @@ const Editions = (() => {
       });
     return all;
   }
+  // Older cards can have processing notes embedded in the saved league name.
+  const teamField = (r,t,k) => k === "league" && r.series === "SPECIAL"
+    ? `WBC ・ ${+r.year}年 本戦` : t[k];
   const matches = (r, k, v) =>
     !v ||
-    (fields.includes(k) ? r.teams.some((t) => t[k] === v) : String(r[k]) === v);
+    (fields.includes(k) ? r.teams.some((t) => teamField(r,t,k) === v) : String(r[k]) === v);
   function binsFor(rows, k, v) {
     let bins = grades.map(() => []);
     for (let r of rows) if (matches(r, k, v)) bins[r.grade].push(r);
@@ -1739,9 +1741,9 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
  <div class="ed-year">${+r.year}　${r.series === "SPECIAL" ? "WBC" : r.years ? +r.years + "年目" : "年次不明"}</div>
  <div class="ed-ova"><small>OVA</small>${+r.ova}</div>
  <div class="ed-relief"></div><div class="ed-base"><div class="ed-club">${r.series === "SPECIAL" ? insignia(t) : logos.has(t.logo) ? sprite("logos", logos.get(t.logo), t.logo, full) : emblem(t)}</div>
- <div class="ed-pos">${esc(r.pos)}　·　${r.series === "SPECIAL" ? (r.amateur ? "アマチュア" : r.h.rebuilt && !r.self ? "再選出" : "代表") : r.h.winter ? "WINTER" : r.level == null && !s.pa && !s.pg ? "階級未記録" : tierName(r.lv)}</div>
+ <div class="ed-pos">${esc(r.pos)}　·　${r.series === "SPECIAL" ? (r.amateur ? "アマチュア" : "代表") : r.h.winter ? "WINTER" : r.level == null && !s.pa && !s.pg ? "階級未記録" : tierName(r.lv)}</div>
  <strong style="font-size:${sizeOf(displayName(r.name), 8.6)}cqw">${esc(displayName(r.name))}</strong>
- <div class="ed-team">${esc(t.team)}<br>${esc(t.league)}</div>
+ <div class="ed-team">${esc(t.team)}<br>${esc(teamField(r,t,"league"))}</div>
  <div class="ed-stats">${stats.map(([n, v]) => `<div><small>${n}</small>${esc(v)}</div>`).join("")}</div>
  <div class="ed-id"><span>${esc(displayName(c.name))} · ${+c.start}</span> #${serial(r)}</div></div></div><div class="ed-coat"></div></div>`;
   }
@@ -1764,7 +1766,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       ]);
     const peak = [...skills].sort((a, b) => b[1] - a[1])[0];
     if (q.recovery != null) skills.push(["回復力", Math.round(q.recovery)]);
-    const bio = `${t.team}${r.h.rebuilt && !r.self ? "の再選出メンバー、" : r.series === "SPECIAL" ? "としてWBC本戦に出場した" : "でシーズンを終えた"}${displayName(r.name)}。${peak ? peak[0] + "は" + peak[1] + "。" : ""}${s.pg ? s.pg + "登板で" + s.pk + "奪三振。" : ""}${s.pa ? s.pa + "打席で" + s.h + "安打。" : ""}`;
+    const bio = `${t.team}${r.series === "SPECIAL" ? "としてWBC本戦に出場した" : "でシーズンを終えた"}${displayName(r.name)}。${peak ? peak[0] + "は" + peak[1] + "。" : ""}${s.pg ? s.pg + "登板で" + s.pk + "奪三振。" : ""}${s.pa ? s.pa + "打席で" + s.h + "安打。" : ""}`;
     const grid = (items) =>
       '<div class="ed-chart">' +
       items.map(([n, v]) => `<span>${esc(n)}<b>${esc(v)}</b></span>`).join("") +
@@ -1806,12 +1808,12 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           );
       }
     }
-    q.stats.forEach((st, i) => line(r.h.rebuilt ? (r.self ? "WBC本戦（実績）" : "WBC本戦（再シミュレーション）") : r.series === "SPECIAL" ? "WBC本戦" : r.h.winter ? "冬季" : tierName(i), st));
+    q.stats.forEach((st, i) => line(r.series === "SPECIAL" ? "WBC本戦" : r.h.winter ? "冬季" : tierName(i), st));
     if (q.post) line("冬季プレーオフ", q.post);
     notes("受賞歴", q.honors.length ? q.honors : ["記録なし"]);
     notes(
       "所属履歴",
-      r.teams.map((x) => x.team + "（" + x.league + "）"),
+      r.teams.map((x) => x.team + "（" + teamField(r,x,"league") + "）"),
     );
     q.lines?.forEach((xs, j) =>
       xs.forEach((a, i) =>
@@ -1823,15 +1825,12 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       notes("対戦スキル",profile.skills);
       notes("ポジション適性",profile.roles);
     }
-    if(r.h.rebuilt) notes("記録について",[r.self ? "本戦成績は書庫の実績。OVAは同年度の能力をもとに再計算。" : "当時の年度別記録から代表を再選出し、アマチュアを補充して本戦を再シミュレーション。"]);
-    else if (q.old)
-      notes("記録について", [q.annual ? "本戦出場記録と同年度のシーズンOVAを使用。" : r.series === "SPECIAL" ? "大会時のOVAと本戦成績を収録。個別能力は未記録です。" : "旧記録から復元。能力値は当時の保存精度で集計。"]);
     page = Math.min(page, panels.length - 1);
     let [heading, content] = panels[page];
     return {
       card: `<div class="ed-card ed-back g${r.grade}" ${style(t)}>${tooling}<article class="ed-print">
  <div class="ed-backhead"><small>THE LEGACY / ${esc(r.series)} · ${+r.year}</small><strong style="font-size:${sizeOf(displayName(r.name), 7, 64)}cqw">${esc(displayName(r.name))}</strong><div>${esc(q.nat ? nationName(q.nat) : "国籍未記録")}　${Number.isFinite(q.age)?q.age+"歳":""}　${esc(r.pos)}　${esc(q.hand || "")}</div><b>OVA ${+r.ova}</b></div>
- <div class="ed-history">${r.series === "SPECIAL" ? `<div class="ed-back-emblem">${insignia(t)}</div>` : ""}${esc(t.team)}<br>${esc(t.league)}</div>
+ <div class="ed-history">${r.series === "SPECIAL" ? `<div class="ed-back-emblem">${insignia(t)}</div>` : ""}${esc(t.team)}<br>${esc(teamField(r,t,"league"))}</div>
  <section><h4 style="font-size:${sizeOf(heading, 4, 78)}cqw">${esc(heading)}</h4>${content}</section>
  <div class="ed-backfoot"><div>${esc(specialCaption(r,c))}</div><small>${grades[r.grade]}　·　#${serial(r)}</small></div></article></div>`,
       navigation: `<div class="ed-row ed-pages">${btn("sheet", "‹ 前へ", page - 1, !page)}<span>${page + 1} / ${panels.length}</span>${btn("sheet", "次へ ›", page + 1, page === panels.length - 1)}</div>`,
@@ -1891,7 +1890,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
     let set = new Set();
     for (let r of all)
       if (fields.includes(k)) {
-        for (let t of r.teams) if (t[k]) set.add(t[k]);
+        for (let t of r.teams) if (teamField(r,t,k)) set.add(teamField(r,t,k));
       } else if (r[k] != null) set.add(String(r[k]));
     return [...set].sort();
   }
@@ -2006,7 +2005,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         pages = [];
         if(series==="SPECIAL" && isWade(c) && c.start===2027 && c.end===2049 && !c.partial && !c.wbc?.length){
           const b=books.find(x=>x.id===c.id);
-          if(b?.nationality==="US" && b.role==="P" && [2035,2039,2043].every(y=>b.intl.some(x=>x.year===y && [WBC_NAME,WBC_OLD].includes(x.type) && x.stats.pg))) await rebuildWade(d,m,c,b,year=>{box.innerHTML='<p role="status">WBC代表を再選出中 ・ '+year+'年</p>';});
+          if(b?.nationality==="US" && b.role==="P" && [2035,2039,2043].every(y=>b.intl.some(x=>x.year===y && [WBC_NAME,WBC_OLD].includes(x.type) && x.stats.pg))) await rebuildWade(d,m,c,b,year=>{box.innerHTML='<p role="status">WBC ・ '+year+'年</p>';});
         }
         if (series === "SPECIAL" && !c?.wbc?.length) {
           specialId = sharedKey;
@@ -2058,18 +2057,9 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       function wbcStatus() {
         const c=current();
         if (!c) return "WBCパックを読み込んでいます…";
-        const years=c.wbc||[];
-        if (c.key === sharedKey) return "本戦 ・ "+years.map(h=>h.year).join(" / ")+"年<br>共通版 ・ Wadeの本戦実績を使用。他選手は再選出・再シミュレーション。";
-        const missing=years.reduce((n,h)=>n+(h.omitted||0),0);
-        const annual=years.some(h=>h.annual);
-        const reason = w && String(w.legacyWorldId||w.seed)!==c.world ? "現在のセーブは別のワールドです。" :
-          !w && !manifest ? "書庫だけでは全選手の本戦記録を復元できません。" :
-          "出場記録とOVAがそろう本戦を確認できません。";
-        const summary=years.length ? "本戦 ・ "+years.map(h=>h.year).sort().join(" / ")+"年"+
-          (annual ? "（一部は同年度のシーズンOVA）" : "")+
-          (missing ? " ・ OVA未記録 "+missing+"人分を除外" : "") :
-          reason+"Wade Justice編の完全バックアップから大会記録だけを追加できます。セーブと所持カードは変わりません。";
-        return summary + (years.some(h=>h.rebuilt) ? "<br>再構築版 ・ Wadeは本戦実績と再計算したOVAを使用。他選手は再選出・再シミュレーション。" : "") + (years.length ? "" : '<label class="ed-import">WBC記録を読み込む<input type="file" data-k="wbcFile" accept=".dlbackup" hidden></label>')+esc(importMessage);
+        const years=(c.wbc||[]).map(h=>h.year).sort();
+        if (years.length) return "本戦 ・ "+years.join(" / ")+"年";
+        return '<label class="ed-import">WBC記録を読み込む<input type="file" data-k="wbcFile" accept=".dlbackup" hidden></label>'+esc(importMessage);
       }
       // Wade Justice 2027–2049 uses portrait 153. Keep it available before a book is loaded.
       function wadeFace(c) {
@@ -2077,7 +2067,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       }
       function switcher() {
         const editions = wades.map(c => [c.key,caption(c)]);
-        if (m.series[sharedKey] || shared) editions.push([sharedKey,"Wade Justice EDITION ・ 共通版"]);
+        if (m.series[sharedKey] || shared) editions.push([sharedKey,"Wade Justice EDITION"]);
         return (
           `<div class="ed-row ed-series">${["LIVE", "LEGACY", "SPECIAL"].map((a) => btn("series", a + " SERIES", a, false, series === a ? "on" : "")).join("")}</div>` +
           (series === "SPECIAL"
@@ -2088,7 +2078,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
             ? `<p>${live ? esc(displayName(state.name)) + " ｜ 現役選手の確定年度" : "進行中のキャリアがありません"}</p>`
             : careerList.length
               ? select("book", careerList, book)
-              : "<p>本の完成後に解放されます。旧版で年度情報のない本は対象外です。</p>")
+              : "<p>本の完成後に解放されます。</p>")
         );
       }
       function packOptions() {
@@ -2540,7 +2530,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           total += count;
           if (group === "grade") continue;
           const keys = fields.includes(group)
-            ? [...new Set(r.teams.map((t) => t[group]))]
+            ? [...new Set(r.teams.map((t) => teamField(r,t,group)))]
             : [group === "player" ? encode([r.id, displayName(r.name)])
               : group === "career" ? caption(current()) : r[group]];
           for (const k of keys) tally(k, hits, count);
