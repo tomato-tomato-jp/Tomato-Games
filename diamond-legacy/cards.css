@@ -2216,3 +2216,8 @@ body:has(#editions[open]) {
 @keyframes or-hide{to{opacity:0}}
 .ed-stage:has(.or-deck) .ed-space{clip-path:inset(0 -18%)}
 #editions .bt-presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:5px}
+#editions .or-confirm h3{font-size:17px;margin:18px 0 6px}
+#editions .or-confirm p{font-size:14px}
+#editions .or-confirm [role=alert]{color:#ffc59e}
+#editions .or-confirm button{min-height:44px}
+#editions .or-confirm .or-face{top:0;transform:none}

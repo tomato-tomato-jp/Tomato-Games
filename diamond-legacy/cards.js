@@ -57,10 +57,14 @@ const Editions = (() => {
       if (check.result !== rev) st.transaction.abort();
     };
   }
-  function commit(d, m, owned, extra = []) {
+  function commit(d, m, owned, extra = [], signal) {
+    if (signal?.aborted) throw Error("受け取りを中断しました");
     return new Promise((resolve, reject) => {
       let tx = d.transaction("save", "readwrite"),
         st = tx.objectStore("save");
+      signal?.addEventListener("abort", () => {
+        try { tx.abort(); } catch { /* Already settled. */ }
+      }, { once:true });
       tx.oncomplete = resolve;
       tx.onabort = () =>
         reject(
@@ -239,6 +243,7 @@ const Editions = (() => {
     return backupCompress(new Blob([encode(x)]));
   }
   async function unpack(pack) {
+    if (typeof pack.text === "string") return parse(pack.text);
     let b = pack.blob;
     return parse(
       await (
@@ -724,7 +729,7 @@ const Editions = (() => {
     for (let ref of refs)
       for (let k of [ref, ref + "-data"]) {
         let a = await dbRead(d, k);
-        await append("sheet", a.blob, { sheetKey: k, packing: a.codec }, false);
+        await append("sheet", a.blob ?? new Blob([a.text]), { sheetKey: k, packing: a.codec }, false);
       }
     if ((await dbRead(d, REV)) !== m.rev)
       throw Error("カード更新中です。再実行してください");
@@ -986,7 +991,7 @@ const Editions = (() => {
       LegacyBattle.installStarter(m,picks.map(r=>owned[r.key]),gift.team);
     }
     m.pending = { cards, label, ...pack, purchaseId: m.ledger.at(-1).id };
-    await commit(d, m, owned,extra);
+    await commit(d, m, owned,extra,gift?.signal);
   }
 
   const fmt = (n) =>
@@ -2033,11 +2038,13 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         if (c) bookPortraits.set(c,{original:b.artIndex,photo:legacyPortrait(b)});
       }
       const original=m.series[Originals.key]??originalSeries(),data=Originals.create();
-      async function prepareOriginal(){
-        if(m.series[Originals.key])return [];
+      function prepareOriginal(target = m){
+        if(target.series[Originals.key])return [];
         const ref=original.sheets[0].ref;
-        const parts=[[ref,await zip({index:data.index,clubs:data.clubs})],[ref+"-data",await zip(data.details)]];
-        m.series[original.key]=original;
+        // These small sheets can be stored directly even where IndexedDB rejects Blobs.
+        const raw = value => ({codec:"raw",text:encode(value)});
+        const parts=[[ref,raw({index:data.index,clubs:data.clubs})],[ref+"-data",raw(data.details)]];
+        target.series[original.key]=original;
         return parts;
       }
       async function opponent(team){
@@ -2172,13 +2179,46 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         bins = binsFor(rows, "", "", kind ? new Set(clubs) : null);
         return controls.length ? `<div class="ed-path">${controls.join("")}</div>` : "";
       }
-      let choosing=false,preview=0;
+      let choosing=false,preview=0,confirmTeam=null,claimError="";
+      async function receiveStarter(t) {
+        // Keep the displayed wallet and deck unchanged until the transaction succeeds.
+        const next={...m,series:{...m.series},ledger:m.ledger.slice(),boxTeams:[],
+          battle:m.battle && parse(encode(m.battle))};
+        const picks=starterRows(original,data,t.id), cards={...owned};
+        for(const r of picks) if(cards[r.key])cards[r.key]={...cards[r.key]};
+        const extra=prepareOriginal(next);
+        const controller=new AbortController();
+        let timer;
+        try {
+          await Promise.race([
+            buy(d,next,cards,grades.map(()=>[]),1,0,"STARTER BOX ・ "+t.team,
+              {pack:"STARTER",kind:0,team:t,boxTeam:t.id},
+              {picks,team:t.id,coins:500,signal:controller.signal},extra),
+            new Promise((_,reject)=>{timer=setTimeout(()=>{
+              controller.abort();
+              reject(Error("timeout"));
+            },12000)})
+          ]);
+        } finally { clearTimeout(timer); }
+        m=next;owned=cards;all=Object.values(owned);
+      }
       function giftBanner(){
         if(m.boxTeams?.length)return "";
         return btn("boxes",'<span>✦　STARTER BOX</span><b>500 C ＋ 選手26枚　›</b>',"",false,"or-gift");
       }
       function chooseBox(){
         const team=Originals.teams[preview];
+        if(confirmTeam===preview){
+          const hero=Originals.stars.find(r=>Math.floor(r.id/26)===preview);
+          return `<section class="or-picker or-confirm" ${style(team)}>
+            <div class="or-bar"><b>STARTER BOX</b><strong>+500 C</strong></div>
+            <div class="or-hero">${Originals.face(hero.photo)}<div><h2>${team.team}</h2><strong>${team.title}</strong></div></div>
+            <h3>${team.team} を受け取りますか？</h3>
+            <p>選手カード26枚と500 Cを受け取ります。<br>選べるのは1チームだけです。</p>
+            ${claimError ? '<p role="alert">'+claimError+'</p>' : ""}
+            <div class="ed-row">${btn("reselect","選び直す")}${btn("receive","受け取る",preview,false,"on")}</div>
+          </section>`;
+        }
         const heroes=Originals.stars.filter(r=>Math.floor(r.id/26)===preview);
         const role=r=>r.id===112?"3番 DH・先発・抑え":r.id%26<9?(team.order.indexOf(r.id%26)+1)+"番 "+POS[r.id%26]:r.id%26<18?"先発":r.id%26===25?"抑え":"中継ぎ";
         return `<section class="or-picker" ${style(team)}>
@@ -2840,12 +2880,24 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
             case "shopBack":choosing=false;break;
             case "claim":{
               if(!choosing||m.boxTeams?.length||preview!==+v||!Originals.teams[preview])return;
-              const t=Originals.teams[preview];
-              if(!confirm(t.team+" の26枚と500 Cを受け取りますか？選べるのは1チームだけです。"))return;
-              const extra=await prepareOriginal();
-              await buy(d,m,owned,[[],[],[],[],[],[]],1,0,"STARTER BOX ・ "+t.team,{pack:"STARTER",kind:0,team:t,boxTeam:preview},
-                {picks:starterRows(original,data,preview),team:preview,coins:500},extra);
-              choosing=false;all=Object.values(owned);shown.clear();featured.clear();unsealed=false;reveal="";tab="開封";box.scrollTop=0;break;
+              confirmTeam=preview;claimError="";box.scrollTop=0;break;
+            }
+            case "reselect":
+              confirmTeam=null;claimError="";box.scrollTop=0;break;
+            case "receive":{
+              if(!choosing||m.boxTeams?.length||m.pending||preview!==+v||confirmTeam!==preview)return;
+              b.disabled=true;b.textContent="受け取り中…";
+              try {
+                await receiveStarter(Originals.teams[preview]);
+              } catch (err) {
+                console.error(err);
+                claimError=err.name==="QuotaExceededError"
+                  ? "保存容量が足りません。空き容量を確保してから再度お試しください。"
+                  : "受け取りを確認できませんでした。カード画面を開き直してご確認ください。";
+                break;
+              }
+              confirmTeam=null;
+              choosing=false;shown.clear();featured.clear();unsealed=false;reveal="";tab="開封";box.scrollTop=0;break;
             }
             case "battle":
               if(!window.LegacyBattle)throw Error("対戦データを再読み込みしてください");
@@ -2933,7 +2985,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
                 +v,
                 cost,
                 packLabel(series, current(), series==="ORIGINAL"?"ALL TEAMS":val),
-                { pack: val, kind, team: t },null,series==="ORIGINAL"?await prepareOriginal():[],
+                { pack: val, kind, team: t },null,series==="ORIGINAL"?prepareOriginal():[],
               );
               all = Object.values(owned);
               shown.clear();
