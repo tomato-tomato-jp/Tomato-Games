@@ -135,3 +135,10 @@
 #editions .ac-detail-back svg:last-child{width:36px;stroke-width:1.5}
 #editions .ac-detail-back span{width:100%;border-inline:1px solid #edce884d}
 #editions button.ac-detail-back:active{background:#f5d897;color:#132737}
+
+#editions .ac-grid button[data-bt="acInspect"]{
+ display:block;margin:0;padding:0;border:0;background:none;cursor:zoom-in;
+ line-height:1;text-align:initial;font-weight:400;touch-action:pan-y pinch-zoom
+}
+#editions .ac-grid [data-bt="acInspect"] .ed-card{pointer-events:none}
+#editions .ac-inspect .ac-focus{width:min(80%,360px,51dvh);margin:clamp(24px,5dvh,60px) auto}

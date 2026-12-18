@@ -1358,6 +1358,9 @@ async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
    let write=false,top=false,backPos=false;
    try{
     switch(action){
+     case 'acInspect':
+      if(page==='accessories'&&m.accessories?.[val])await viewer(null,root,ac.item(val));
+      return;
      case 'gearSlot':
       acScroll=box.scrollTop;previous=page;locker.open(Math.floor(v/3));locker.change(v%3+1);
       page='accessories';top=true;break;

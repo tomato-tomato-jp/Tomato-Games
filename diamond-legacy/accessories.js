@@ -253,18 +253,19 @@ window.LegacyAccessories=(()=>{
   }
   function detail(){
    if(!large)return '';
-   const x=item(large);
-   const destination=m.pending?.accessory?'開封結果に戻る':'所持カードに戻る';
+   return inspect(item(large),m.pending?.accessory?'開封結果に戻る':'所持カードに戻る');
+  }
+  function inspect(x,destination,action='acc'){
    const arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>';
    const stack='<svg viewBox="0 0 40 32" aria-hidden="true"><path d="M10 26 4 24 9 5l5 1M30 26l6-2-5-19-5 1"/><rect x="13" y="4" width="14" height="24" rx="2"/><path d="m20 12 4 4-4 4-4-4z" fill="currentColor"/></svg>';
-   return btn('acc',arrow+'<span>'+destination+'</span>'+stack,'back|',false,'ac-detail-back')+
+   return btn(action,arrow+'<span>'+destination+'</span>'+stack,'back|',false,'ac-detail-back')+
     '<div class="ed-spot ac-focus g'+x.grade+'" role="group" aria-label="'+esc(x.title)+'">'+face(x)+'</div>';
   }
   function progress(){
    const held=list(m,-1);
    return editions.map(e=>'<p>'+e.pack+' ・ '+e.title+'</p><h3>'+held.filter(x=>(x.type===0)===e.park).length+' / '+count(e)*5+'</h3>').join('');
   }
-  return {handle,shop,own,detail,tile,progress,opening:()=>pack(edition)};
+  return {handle,shop,own,detail,inspect,tile,progress,opening:()=>pack(edition)};
  }
  function locker(m,b,button,select,name){
   let type=0,slot=0,offset=0;
@@ -280,7 +281,8 @@ window.LegacyAccessories=(()=>{
     '<small>選択中　'+(active?item(active).rank+' '+esc(item(active).title):'なし')+'</small>'+
     (all.length?'<div class="ac-grid">'+all.slice(offset,offset+16).map(x=>{
      const free=m.accessories[x.key]-used(b,x.key),on=active===x.key;
-     return '<div>'+face(x,m.accessories[x.key])+button('acSet',on?'選択中':!free?'装着済み':type?'装着 ・ 残り'+free+'枚':'この球場を指定',x.key,on||!free,!on&&free>0)+'</div>';
+     const preview='<button type="button" data-bt="acInspect" data-val="'+esc(x.key)+'" aria-label="'+esc(x.title)+'を拡大して傾ける">'+face(x,m.accessories[x.key])+'</button>';
+     return '<div>'+preview+button('acSet',on?'選択中':!free?'装着済み':type?'装着 ・ 残り'+free+'枚':'この球場を指定',x.key,on||!free,!on&&free>0)+'</div>';
     }).join('')+'</div>':'<p>未所持です。ショップの「ACCESSORY SERIES」から入手できます。</p>')+
     (all.length>16?'<div class="ed-row">'+button('acMore','前へ',-16,!offset)+button('acMore','次へ',16,offset+16>=all.length)+'</div>':'')+'</section>';
   }

@@ -2802,14 +2802,16 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
   ${reverseSide?.navigation ?? ""}`;
       }
 
-      async function battleViewer(r,root) {
-        const c=m.series[r.career]||original;
-        const data=(await unpackFrom(d,r.h.ref+"-data"))[r.i];
+      async function battleViewer(r,root,accessory=null) {
+        const c=accessory?null:m.series[r.career]||original;
+        const data=accessory?null:(await unpackFrom(d,r.h.ref+"-data"))[r.i];
         const scroll=box.scrollTop,cancel=box.oncancel,pane=document.createElement("div");
-        pane.className="ed-shell ed-detail";
+        pane.className=accessory?"ed-shell ac-inspect":"ed-shell ed-detail";
         let flipped=false,zoomed=false,page=0;
         function paint(){
-          pane.innerHTML=cardViewer(r,c,data,flipped,zoomed,page,true);
+          pane.innerHTML=accessory
+            ? accessoryStore.inspect(accessory,accessory.type?"ギア装着に戻る":"球場選択に戻る","back")
+            : cardViewer(r,c,data,flipped,zoomed,page,true);
           box.scrollTop=0;
         }
         paint();
