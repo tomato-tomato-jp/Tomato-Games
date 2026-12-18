@@ -204,6 +204,9 @@ window.LegacyAccessories=(()=>{
  function art(park){
   return park?'<img src="'+dlParkPhotoPath({kind:"waterfront"})+'" alt="球場">':photo(3,0)+photo(2,2);
  }
+ function editionNav(btn,action,value,title){
+  return '<div class="ed-edition-nav">'+btn(action,'‹ EDITIONS',value)+'<span>'+esc(title)+'</span></div>';
+ }
  function store(m,btn,uuid,wrapper){
   let edition=editions.find(e=>e.id===m.pending?.accessory),type=-1,offset=0,large='',scroll=0;
   const act=(a,title,v='',off=false,on=false)=>btn('acc',title,a+'|'+v,off,on?'on':'');
@@ -212,7 +215,7 @@ window.LegacyAccessories=(()=>{
   function shop(){
    if(!edition)return editions.map(e=>btn('acc','<span class="ac-mini">'+art(e.park)+'</span><span><small>'+e.pack+' PACK</small><b>'+e.title+'</b></span><i>›</i>','edition|'+e.id,false,'ed-world-title ac-bar '+e.pack)).join('');
    const total=count(edition);
-   return '<div class="ed-row">'+act('editions','‹ EDITIONS')+'<span>'+edition.pack+' PACK</span></div>'+
+   return editionNav(btn,'acc','editions|',edition.pack+' PACK')+
     '<section class="ed-store">'+pack(edition)+'<div><small>5 CARDS / PACK</small><h2>'+cost+' C</h2>'+
     act('buy','1パック購入',1,m.balance<cost,true)+act('buy','10パック・1,000 C',10,m.balance<cost*10)+
     '<p>'+total*5+'種類 ・ '+(edition.park?total+'球場':'8ブランド')+'</p></div></section>'+
@@ -273,5 +276,5 @@ window.LegacyAccessories=(()=>{
   }
   return {view,open,change:i=>{type=i;offset=0},more:i=>offset+=i,set:id=>equip(m,b,b.keys[slot],type,id)};
  }
- return {face,art,item,parks,matchup,draw,validate,apply,trim,store,locker,preview,effect,equip,buy};
+ return {editionNav,face,art,item,parks,matchup,draw,validate,apply,trim,store,locker,preview,effect,equip,buy};
 })();

@@ -83,3 +83,7 @@
 .ac-card .ac-info:not(.ac-home){top:71cqw}
 .ac-card .ac-info:not(.ac-home) .ac-model{font-size:4.15cqw}
 .ed-legacy .ed-first{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:86%;left:7%}
+
+#editions .ed-edition-nav{display:grid;grid-template-columns:clamp(102px,30vw,128px) minmax(0,1fr);align-items:center;gap:10px;margin:7px 0}
+#editions .ed-edition-nav button{width:100%;padding:5px;font-size:12px;white-space:nowrap}
+#editions .ed-edition-nav span{text-align:center;font:600 13px/1.3 system-ui;overflow-wrap:anywhere;text-wrap:balance}

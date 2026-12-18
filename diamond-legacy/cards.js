@@ -2224,7 +2224,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
             <p>${wbcStatus()}</p>`
             : series === "LIVE"
             ? `<p>${live ? esc(displayName(state.name)) + " ｜ 現役選手の確定年度" : "進行中のキャリアがありません"}</p>`
-            : legacyList ? legacyBars() : btn("series","‹　"+esc(displayName(current().name))+" EDITION","LEGACY",false,"ac-crumb"))
+            : legacyList ? legacyBars() : LegacyAccessories.editionNav(btn,"series","LEGACY",displayName(current().name)+" EDITION"))
         );
       }
       function packOptions() {
