@@ -340,7 +340,7 @@ function draw(g,t,n){
  }
 }
 function sideState(g,players,order,selected,cards,arm=13){
- const t={players:players.slice(),order:order.slice(),selected,arm,used:new Set([arm]),burn:new Set(),effects:[],fat:0,
+ const t={players:players.slice(),order:order.slice(),selected,arm,used:new Set([arm]),burn:new Set(),effects:[],np:0,fat:0,
   score:0,hits:0,lines:[0],pa:0,bat:0,hand:[],pile:shuffle(g,cards.slice()),discard:[],cost:3,discount:0};
  t.links=links(players,order);t.chosen=eligible(players,order,selected);
  draw(g,t,5);return t;
@@ -409,7 +409,7 @@ function use(g,t,index,r,aim,reduction){
 }
 function changeArm(t,k){
  if(t.used.has(k)||k<13||k>25)return;
- t.used.add(k);t.arm=k;t.fat=0;t.pa=0;
+ t.used.add(k);t.arm=k;t.np=0;t.fat=0;t.pa=0;
  t.effects=t.effects.filter(e=>!(e.u<10||e.i===22));
 }
 function replace(t,slot,k){
@@ -509,7 +509,7 @@ function advance(g,steal=false,bunt=false){
    }
   }
   a.bat++;a.ph=null;d.pa++;g.pa++;
-  d.fat+=dlPitchCount(g,event,pitch)*(1+.35*def(5))*Math.max(.2,1-.1*z(8)-.5*def(22)-(d.chosen.includes(19)&&p.age<=23?.05:0));
+  const count=dlPitchCount(g,event,pitch);d.np+=count;d.fat+=count*(1+.35*def(5))*Math.max(.2,1-.1*z(8)-.5*def(22)-(d.chosen.includes(19)&&p.age<=23?.05:0));
  }
  for(const t of g.teams)t.effects=t.effects.filter(e=>--e.n>0);
  return result;
@@ -528,7 +528,7 @@ function step(g,choice={}){
  const pre=a.score,result=advance(g,choice.steal||cpuSteal||taSteal(a),choice.bunt);
  function taSteal(t){return t.effects.some(e=>e.i===27||e.u===26)}
  const msg=g.inning+(g.half?"裏":"表")+"　"+displayName(b.name)+"　"+result+(a.score>pre?"　+"+(a.score-pre):"");
- g.log.unshift({msg,played,rival});
+ g.log.unshift({msg,played,rival,result:result+(a.score>pre?" +"+(a.score-pre):"")});
  if(g.inning===9&&g.half&&cpu.score>me.score)g.done=true;
  if(!g.done&&(g.out>=3||g.pa>=80)){
   if(g.inning===9&&(g.half||cpu.score>me.score))g.done=true;
@@ -591,6 +591,42 @@ function profile(r,all,front){
  (d.approx?'<p>一部の能力は旧記録のOVAで補完しています。</p>':'')+
  '<p>'+esc(d.titles.join(' ／ '))+'</p>';
 }
+// Small illustrated badges are shared by the playbook and live action bar.
+const motifs=[
+ '<circle cx="24" cy="24" r="16"/><path d="M13 12q15 12 0 24m22-24q-15 12 0 24M16 18l5-2m-4 8h5m-6 6 5 2m11-14-5-2m4 8h-5m6 6-5 2"/>',
+ '<path fill="currentColor" d="M28 3 8 27h14l-4 18 22-27H26Z"/>',
+ '<path d="M4 24Q24 1 44 24 24 47 4 24Z"/><circle cx="24" cy="24" r="8"/><circle cx="24" cy="24" r="3" fill="currentColor"/>',
+ '<path d="M4 19h14m-12 6h9m-5 6h8M18 9l14 15-14 15M30 10l13 14-13 14"/>',
+ '<circle cx="24" cy="24" r="14"/><circle cx="24" cy="24" r="7"/><path d="M24 3v12m0 18v12M3 24h12m18 0h12"/>',
+ '<path d="M24 44C6 36 34 25 18 12c-3 9-14 14-7 24C-2 24 25 14 24 3c20 17 23 34 0 41Z" fill="currentColor"/>',
+ '<path d="M24 4 7 10v12q1 14 17 22 16-8 17-22V10Z M15 22l7 7 12-12"/>',
+ '<path d="M5 24 24 5l19 19-19 19ZM15 24l9-9 9 9-9 9Z"/>',
+ '<path d="m4 31 7-4a19 19 0 0 1 26 0l7 4M24 8v28M11 15l13 21 13-21"/><circle cx="24" cy="37" r="4"/>',
+ '<path d="M24 41C-13 18 14 1 24 15 34 1 61 18 24 41ZM7 25h10l4-7 5 14 4-7h11"/>',
+ '<path d="m8 30-4-17 12 8 8-15 8 15 12-8-4 17Zm1 7h30"/>',
+ '<path d="M9 36 30 8q7-7 12 0t-4 12L12 39M5 34l10 10"/><circle cx="12" cy="12" r="5"/>',
+ '<circle cx="24" cy="24" r="18"/><ellipse cx="24" cy="24" rx="8" ry="18"/><path d="M6 24h36M10 14h28M10 34h28"/>',
+ '<path d="M13 7h22v10a11 11 0 0 1-22 0ZM13 11H5q0 13 11 13m19-13h8q0 13-11 13M24 29v9m-10 3h20"/>',
+ '<path d="M17 18v-8l12-5 12 7v12l-9 6M31 30v8l-12 5L7 36V24l9-6m0 12 16-12"/>',
+ '<path fill="currentColor" d="m24 3 6 14 15 1-12 10 4 15-13-8-13 8 4-15L3 18l15-1Z"/>'
+];
+const glyph=i=>'<svg class="bt-glyph" aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">'+motifs[i%motifs.length]+'</svg>';
+const art=[0,1,2,3,4,5,6,7,8,9,11,5,4,2,0,10,1,14,15,6,1,9,6,5,7,10,6,3,1,8,4,14,10,15,2,12,9,12,13,13];
+const skillArt=[1,5,4,0,15,8,3,6,9,10,0,5,2,6,1,4,11,15,10,13,6,1,7,14,2,3,1,8,5,4];
+const typeOf=i=>i>=32?3:i>=27&&i<=29?2:i<=4||i>=10&&i<=17?0:1;
+const tone=i=>['#ffad61','#68cbff','#65edbd','#eab1ff'][i];
+function tactic(i,act,v,off=false,on=false,attr='',price=tactics[i][1]){
+ const n=tactics[i][0],type=typeOf(i);
+ return '<button class="bt-tac '+(on?'selected':'')+'" data-bt="'+act+'" data-val="'+v+'" '+attr+' style="--ink2:'+tone(type)+'" aria-label="'+n+' '+price+'ポイント" '+(off?(act==='hand'?'aria-disabled="true"':'disabled'):'')+'><i>'+price+'</i><em>'+['BAT','DEF','RUN','ACE'][type]+'</em>'+glyph(art[i])+'<span>'+n+'</span></button>';
+}
+const extras=x=>POS.slice(0,8).filter(pos=>pos!==x.pos&&x.duel.field[pos]>=40);
+const abbreviate=p=>p==='DH'?p:p?.[0]||'';
+const shortName=x=>{
+ const parts=displayName(x.name).trim().split(/\s+/);
+ return esc(/[一-龯ぁ-ん]/.test(parts[0])?parts[0]:parts.at(-1));
+};
+const rating=(x,i)=>i<8?x.duel.field[POS[i]]||0:i<13?100:x.duel.usage.fit[i<18?0:i===25?3:2];
+const energy=t=>Math.max(0,Math.round(100-100*t.fat/Math.max(24,(t.players[t.arm].duel.pit[4]+t.players[t.arm].duel.level)*(t.arm<18?1.45:t.armRole===1?.96:.73))));
 async function open({m,owned,books,world,front,initial,save}){
  const box=document.querySelector('#editions'),all=Object.values(owned).sort((a,b)=>power(b)-power(a)||b.grade-a.grade);
  const state=m.battle??={keys:Array(26).fill(null),order:order9(),chosen:[],cards:starter(),unlocked:[],wins:0,losses:0,ties:0};
@@ -603,44 +639,67 @@ async function open({m,owned,books,world,front,initial,save}){
  const nav=words("編成 連携 戦術 CPU対戦"),pages=words("deck links tactics match");
  function deckView(){
   const a=deck(),t={players:a,arm,links:links(a,state.order),chosen:state.chosen};
-  let html=pad('<div class="bt-flex"><strong>'+a.filter(Boolean).length+' / 26人</strong>連携 '+state.chosen.length+' / 5　戦術 '+state.cards.length+' / 20</div>'+row(button('auto','おすすめ編成','',false,true),button('clear','編成を解除'))+'<small>同一人物は1人まで。選手名で能力と覚醒を確認できます。</small>');
+  let html=pad('<div class="bt-flex"><strong>'+a.filter(Boolean).length+' / 26人</strong>連携 '+state.chosen.length+' / 5　戦術 '+state.cards.length+' / 20</div>'+row(button('auto','おすすめ編成','',false,true),button('clear','編成を解除'))+'<small>打順番号をドラッグして交換。選手名で詳細・覚醒を確認できます。</small>');
   for(const [n,ids] of [['スタメン ・ 打順',state.order],['控え',[9,10,11,12]],['先発ローテーション',[13,14,15,16,17]],['中継ぎ・抑え',[18,19,20,21,22,23,24,25]]]){
    html+='<h3>'+n+'</h3>';
    html+=ids.map((i,j)=>{
     const x=a[i],pos=positions()[i],fit=x?(i<9?(i===8?100:x.duel.field[pos]||0):i<13?100:x.duel.usage.fit[i<18?0:i<25?2:3]):0;
     const bonusOva=x?Math.round(mean(bonus(t,x).slice(i<13?0:6,i<13?6:12))):0;
-    return '<div class="bt-slot">'+(i<9?button('up',j+1+' ↑',j,j===0):'')+'<small>'+pos+'<br>'+(x?tier(fit):'')+'</small>'+
-     (x?button('profile',name(x)+'<small>'+x.year+' '+rarity[x.grade]+' ・ '+power(x)+(bonusOva?' +'+bonusOva:'')+'</small>',all.indexOf(x)):button('pick','＋ 選手を選択',i))+
+    return '<div class="bt-slot" '+(i<9?'data-drop="order" data-idx="'+j+'"':'')+'>'+(i<9?'<button data-bt="up" data-val="'+j+'" data-drag="order" data-idx="'+j+'">'+(j+1)+' ⠿</button>':'')+(x?pic(x):'')+'<small>'+pos+'<br>'+(x?tier(fit):'')+'</small>'+
+     (x?button('profile',name(x)+'<small>'+x.year+' '+rarity[x.grade]+' ・ '+power(x)+(bonusOva?' +'+bonusOva:'')+'</small><small>'+(i<13?'ミ'+x.duel.bat[0]+' 力'+x.duel.bat[1]+' 走'+x.duel.bat[2]+(extras(x).length?' ・ '+extras(x).map(abbreviate).join(''):''):'球威'+x.duel.pit[1]+' 制球'+x.duel.pit[2])+'</small>',all.indexOf(x)):button('pick','＋ 選手を選択',i))+
      (x?button('pick','変更',i):'')+'</div>';
    }).join('');
   }
   return html+'<small>＋は連携・チーム補正の能力平均。起用適性は試合中に反映します。</small>';
  }
+ let sortKey='fit',filterPos='',direction=-1,swap=-1;
+ const pic=x=>'<div class="bt-pic">'+front(x)+'</div>';
  function picker(){
-  const team=deck(),pos=positions()[slot];
-  results=all.filter(x=>(slot>=13?thrower(x):hitter(x))&&(quality<0||x.grade===quality)&&
-   [x.name,side(x).team,side(x).league,x.year,x.pos,x.duel.nat,...skills(x).map(a=>a[0])].join(' ').toLowerCase().includes(search.toLowerCase()));
-  const fit=x=>slot<8?x.duel.field[pos]||0:slot<13?100:x.duel.usage.fit[slot<18?0:slot===25?3:2];
-  results.sort((a,b)=>power(b)*2+fit(b)-power(a)*2-fit(a));
-  return '<h3>'+pos+'　'+results.length+'件</h3>'+row('<input id="bt-search" placeholder="名前・球団・スキル" value="'+esc(search)+'">',button('find','検索'))+
-   row(select('grade',[[-1,'全レア'],...rarity.map((s,i)=>[i,s])],quality),button('remove','枠を空ける',slot),button('cancel','戻る'))+
+  const team=deck(),pos=positions()[slot],pitching=slot>=13;
+  const fit=x=>rating(x,slot),nat=x=>x.duel.nat?nationName(x.duel.nat):'不明';
+  const isMatch=x=>!filterPos||(pitching?x.duel.usage.fit[roles.indexOf(filterPos)]:x.duel.field[filterPos])>=40;
+  const labels=pitching?PITLAB:BATLAB,stats=x=>pitching?x.duel.pit:x.duel.bat;
+  const options=[['fit',pos+'適性'],['ova','OVA'],['grade','レアリティ'],['extra','D以上のサブポジ数'],['nat','国籍'],['pos','主守備'],['team','球団'],['skill','スキル名'],['stars','スキル★合計'],['year','年度'],...labels.map((n,j)=>['stat'+j,n])];
+  const value=x=>{
+   if(sortKey.startsWith('stat'))return stats(x)[+sortKey.slice(4)]+x.duel.level;
+   switch(sortKey){
+    case 'fit':return fit(x);case 'ova':return power(x);case 'grade':return x.grade;case 'extra':return extras(x).length;
+    case 'nat':return nat(x);case 'pos':return x.pos;case 'team':return side(x).team;case 'skill':return skills(x).map(s=>s[0]).join(' ');
+    case 'stars':return sum(x.duel.skills.map(s=>s.stars))+(x.duel.unique?.stars||0);case 'year':return x.year;
+   }
+  };
+  const terms=search.toLowerCase().split(/\s+/).filter(Boolean);
+  results=all.filter(x=>(pitching?thrower(x):hitter(x))&&(quality<0||x.grade===quality)&&isMatch(x)&&(!terms.length||terms.every(w=>[x.name,side(x).team,side(x).league,x.year,x.pos,rarity[x.grade],x.duel.nat,nat(x),...extras(x),...skills(x).map(a=>a[0])].join(' ').toLowerCase().includes(w))))
+   .map(x=>({x,v:value(x)})).sort((a,b)=>direction*(typeof a.v==='number'?a.v-b.v:String(a.v).localeCompare(String(b.v),'ja'))||power(b.x)-power(a.x)).map(a=>a.x);
+  return '<div class="bt-flex"><h3>'+pos+'　'+results.length+'件</h3>'+button('remove','枠を空ける',slot)+button('cancel','戻る')+'</div>'+
+   row('<input id="bt-search" placeholder="選手・国・球団・スキル" value="'+esc(search)+'">',button('find','検索'))+
+   row(select('grade',[[-1,'全レア'],...rarity.map((s,i)=>[i,s])],quality),select('filterPos',[['','全適性'],...(pitching?roles:POS.slice(0,8)).map(p=>[p,p+' D以上'])],filterPos))+
+   '<div class="bt-flex">'+select('sort',options,sortKey)+button('direction',direction===1?'昇順 ↑':'降順 ↓')+'</div>'+
    results.slice(offset,offset+20).map((x,j)=>{
-    const used=team.findIndex((q,k)=>q&&k!==slot&&same(q,x));
-    return '<div class="bt-slot"><strong>'+tier(fit(x))+'</strong>'+button('profile',name(x)+'<small>'+x.year+' '+rarity[x.grade]+' ・ '+power(x)+' '+esc(x.pos)+' ・ '+esc(side(x).team)+'</small>',all.indexOf(x))+button('add',used<0?'登録':'編成済',offset+j,used>=0,true)+'</div>';
+    const used=team.findIndex((q,k)=>q&&k!==slot&&same(q,x)),d=x.duel;
+    const fits=(pitching?roles:POS.slice(0,8)).map((p,i)=>[p,pitching?d.usage.fit[i]:d.field[p]||0]).filter(([p,v])=>pitching||v>=40||p===x.pos);
+    return '<div class="bt-scout"><button data-bt="profile" data-val="'+all.indexOf(x)+'">'+pic(x)+'詳細・覚醒</button><div><b>'+name(x)+'</b> ・ '+rarity[x.grade]+' '+power(x)+'<small>'+x.year+'　'+esc(nat(x))+' ・ '+esc(side(x).team)+'</small>'+
+     '<div class="bt-six">'+labels.map((s,i)=>'<span>'+s+' <b>'+(stats(x)[i]+d.level)+'</b></span>').join('')+'</div>'+
+     '<div class="bt-fits">'+fits.map(([p,v])=>'<span>'+abbreviate(p)+tier(v)+'</span>').join(' ')+(pitching?'':' サブD↑ '+extras(x).length)+'</div><small>'+skills(x).map(([n,,k])=>n+(k?'★'+k.stars:'')).join(' ・ ')+'</small>'+
+     button('add',used<0?pos+' '+tier(fit(x))+' で登録':'編成済',offset+j,used>=0,true)+'</div></div>';
    }).join('')+row(button('prev','前へ','',!offset),button('next','次へ','',offset+20>=results.length));
  }
  function linkView(){
   const a=deck(),groups=links(a,state.order);
-  return '<h3>発動する連携　'+state.chosen.length+' / 5</h3><p>同系列は1つまで。連携の能力補正は合計+10まで。</p>'+groups.map((q,i)=>({q,i})).sort((x,y)=>x.q.need-y.q.need).map(({q,i})=>{
-   const on=state.chosen.includes(i),[n,rule,effect]=combos[i];
-   return pad('<div class="bt-flex"><b>'+n+'</b>'+button('combo',q.need?'あと'+q.need+(i===22?'年':'')+(i===22?'':i===14?'か国':i===17?'リーグ':'人'):on?'発動中':'選択',i,!!q.need||!on&&eligible(a,state.order,[...state.chosen,i]).length===state.chosen.length,on)+'</div><small>'+rule+'</small>'+effect);
-  }).join('');
+  return '<h3>発動する連携　'+state.chosen.length+' / 5</h3><p>同系列は1つまで。連携の能力補正は合計+10まで。</p><div class="bt-links">'+groups.map((q,i)=>({q,i})).sort((x,y)=>x.q.need-y.q.need).map(({q,i})=>{
+   const on=state.chosen.includes(i),[n,rule,effect]=combos[i],off=q.need||!on&&eligible(a,state.order,[...state.chosen,i]).length===state.chosen.length;
+   return '<button data-bt="combo" data-val="'+i+'" class="'+(on?'lit':'')+'" '+(off?'disabled':'')+' style="--ink2:'+tone(i%4)+'">'+glyph([14,6,8,11,7,0,9,10,15,13,6,10,14,13,12,12,5,3,15,1,2,12,9,10,15,5,7,3,11,0][i])+'<b>'+n+'</b><small>'+rule+'</small>'+effect+'<strong>'+(q.need?'あと'+q.need+(i===22?'年':i===14?'か国':i===17?'リーグ':'人'):on?'✓ 発動中':off?'選択上限':'＋ 選択')+'</strong></button>';
+  }).join('')+'</div>';
  }
  function tacticsView(){
-  return '<h3>戦術デッキ　'+state.cards.length+' / 20</h3>'+row(button('basic','初期構成'),button('empty','全て外す'))+'<p>同じ戦術は2枚まで。キャリアの一軍実績で解放。</p>'+tactics.map(([n,c,e,rule],i)=>{
+  return '<h3>戦術デッキ　'+state.cards.length+' / 20</h3>'+row(button('basic','初期構成'),button('empty','全て外す'))+
+  '<p>カードをドラッグして交換。差し替える枠をタップして、下の一覧からも選べます。試合前にシャッフルします。</p><div class="bt-pack">'+
+  state.cards.map((i,j)=>tactic(i,'slot',j,false,swap===j,'data-drag="pack" data-idx="'+j+'" data-drop="pack"')).join('')+'</div>'+
+  (swap>=0?pad(tactics[state.cards[swap]][0]+'　'+tactics[state.cards[swap]][2]+row(button('deleteSlot','外す'),button('slot','選択解除',-1))):'')+
+  '<h3>戦術一覧 ・ 各2枚まで</h3><div class="bt-catalog">'+tactics.map(([n,c,e,rule],i)=>{
    const k=state.cards.filter(x=>x===i).length,locked=!state.unlocked.includes(i);
-   return pad('<div class="bt-flex"><b>'+c+' ◆ '+n+'</b>'+(locked?'未解放':row(button('minus','−',i,!k),String(k),button('plus','＋',i,k>=2||state.cards.length>=20)))+'</div>'+e+'<small>'+(rule||'初期配布')+'</small>');
-  }).join('');
+   return '<div>'+tactic(i,'plus',i,locked||k>=2||swap<0&&state.cards.length>=20,false)+'<div><b>'+n+'</b>　'+k+'/2<br>'+e+'<small>'+(locked?'解放条件　':'✓ ')+(rule||'初期配布')+'</small>'+(!locked?row(button('minus','−',i,!k),button('plus',swap>=0?'交換':'＋',i,k>=2||swap<0&&state.cards.length>=20)):'')+'</div></div>';
+  }).join('')+'</div>';
  }
  function matchView(){
   if(!g){
@@ -648,65 +707,221 @@ async function open({m,owned,books,world,front,initial,save}){
    return pad('<small>EXHIBITION　／　9 INNINGS</small><h2>CPU対戦</h2><h3>'+state.wins+'勝　'+state.losses+'敗　'+state.ties+'分</h3><p>あなたは先攻。CPUはコレクションから別の打順・編成を組みます。9回同点で引き分けです。</p>')+
     pad('先発投手'+select('starter',team.slice(13,18).map((x,i)=>[13+i,x?label(x):'未登録']),arm)+button('start','プレイボール','',!ready(),true)+
     (ready()?'':'<p>選手 '+count+'/26人 ・ 戦術 '+state.cards.length+'/20枚を揃えてください。</p>'))+
-    '<p>初期手札5枚、戦術ポイント3。毎回2枚補充、3ポイント回復（上限7枚・10ポイント）。固有スキルは1人1試合1回、コスト不要。自動進行は得点圏・攻守交代・最終回などで止まります。</p>';
+    '<p>初期手札5枚、戦術ポイント3。毎回2枚補充、3ポイント回復（上限7枚・10ポイント）。固有スキルは1人1試合1回、コスト不要。自動進行は得点圏・スタミナ低下・終盤の接戦で止まります。戦術やスキルをタップして発動、または再開。</p>';
   }
   const [t,c]=g.teams,{a,d,b,p,slot}=context(g),attacking=a===t;
-  const score='<div class="bt-board"><small>'+(g.done?'FINAL':g.inning+'回'+(g.half?'裏':'表')+'　'+g.out+' OUT　'+g.bases.map(x=>x?'◆':'◇').join(' '))+'</small><h2>YOU　'+t.score+'　−　'+c.score+'　CPU</h2><table><tr><th></th>'+order9().map(i=>'<th>'+(i+1)+'</th>').join('')+'<th>R</th><th>H</th></tr>'+[t,c].map((x,i)=>'<tr><td>'+(i?'CPU':'YOU')+'</td>'+order9().map(j=>'<td>'+(x.lines[j]??'·')+'</td>').join('')+'<td>'+x.score+'</td><td>'+x.hits+'</td></tr>').join('')+'</table></div>';
-  const log=g.log.map(({msg,played,rival})=>'<div class="bt-log">'+esc(msg)+(played.length?'<small>YOU ◆ '+played.join(' ／ ')+'</small>':'')+(rival.length?'<small>CPU ◆ '+rival.join(' ／ ')+'</small>':'')+'</div>');
-  if(g.done)return score+pad('<h2>'+(t.score>c.score?'勝利':t.score<c.score?'敗北':'引き分け')+'</h2>'+button('end','試合を終了','',false,true))+'<h3>試合経過</h3>'+log.join("");
-  const i=t.hand[choice.card],sk=available(g,t);
-  const arms=t.players.map((x,k)=>[k,x]).filter(([k,x])=>x&&k>=13&&!t.used.has(k)).map(([k,x])=>[k,positions()[k]+' '+label(x)+' OVA '+power(x)]);
-  const bench=t.players.map((x,k)=>[k,x]).filter(([k,x])=>x&&k>=9&&k<13).map(([k,x])=>[k,label(x)+' '+x.pos]);
-  const face=(x,title)=>'<div class="bt-face"><small>'+title+' ・ '+power(x)+'</small><div class="bt-mini">'+front(x)+'</div><b>'+name(x)+'</b></div>';
-  return score+(log[0]?'<div class="bt-reveal">'+log[0]+'</div>':'')+
-   '<div class="bt-duel">'+face(p,'投手')+'<strong>VS</strong>'+face(b,'打者')+'</div>'+
-   '<small>投手疲労 '+num(d.fat)+'　'+(g.bases.map((x,i)=>x?(i+1)+'塁 '+name(x):'').filter(Boolean).join(' ／ ')||'走者なし')+'</small>'+
-   '<h3>'+(attacking?'攻撃':'守備')+'　◆ '+t.cost+' / 10　手札 '+t.hand.length+' / 7</h3>'+
-   '<div class="bt-grid bt-hand">'+t.hand.map((k,j)=>button("hand",cost(t,k)+' ◆ '+tactics[k][0],j,!usable(g,t,k),choice.card===j)).join("")+'</div>'+
-   (i!=null?'<p>'+tactics[i][2]+(i===35?'（選択カードを除く左から2枚）':'')+'</p>':'')+
-   (i===4||i===8?select('aim',(i===4?['直球','変化球']:['左方向','中方向','右方向']).map((s,k)=>[k,s]),choice.aim||0):'')+
-   (sk.length?select("skill",[[-1,"固有スキルを温存"],...sk.map(x=>[t.players.indexOf(x),displayName(x.name)+' ・ '+unique[x.duel.unique.i]])],t.players.indexOf(choice.skill)):'')+
-   (choice.skill?'<small>'+active[choice.skill.duel.unique.i]+'</small>':'')+
-   (attacking&&g.bases.some(Boolean)?row(button('steal','盗塁','',stealBase(g)<0,choice.steal),button('bunt','バント','',g.out===2,choice.bunt)):'')+
-   row(button('pa','1打席進む','',false,true),button('autoPA','次の局面へ'))+
-   '<details><summary>選手交代・試合操作</summary>'+
-   (attacking&&bench.length?select('bench',bench,choice.bench)+button('sub','代打を送る'):'')+
-   (!attacking&&arms.length?select('arm',arms,choice.arm)+select('useRole',[[0,'登録役割'],[1,'ロングリリーフ']],choice.role||0)+button('switch','投手交代'):'')+
-   row(button('finish','試合終了まで進む'),button('quit','試合を中断して破棄'))+'</details>'+
-   '<details><summary>試合経過・使用中の効果</summary>'+[t,c].map((x,k)=>'<p>'+(k?'CPU':'YOU')+'　'+x.effects.map(e=>e.u!=null?unique[e.u]:tactics[e.i][0]).join(' ／ ')+'</p>').join("")+log.join("")+'</details>';
+  const inning=g.done?'FINAL':g.inning+'回'+(g.half?'裏':'表'),sides=['自分','相手'],tag=x=>x===t?'mine':'other';
+  const current=t.hand[choice.card],sk=available(g,t),picked=choice.skill?.duel.unique;
+  function team(x,k){
+   const pitcher=x.players[x.arm],v=energy(x);
+   return '<button data-bt="panel" data-val="scores" class="bt-team '+tag(x)+'"><span>'+sides[k]+' ・ '+(g.done?'終了':x===a?'攻撃':'守備')+'</span><b>'+x.score+'</b><div>投 '+shortName(pitcher)+' ・ '+x.np+'球</div><label>体力 '+v+'%<i style="--left:'+v+'%;--fuel:'+(v<30?'#ff7c50':'var(--side)')+'"></i></label></button>';
+  }
+  const lineup=(x,k)=>'<div class="bt-nine '+tag(x)+'">'+x.order.map((s,j)=>{
+   const r=x.players[s],now=j===x.bat%9;
+   return '<button data-bt="panel" data-val="roster'+k+'" class="'+(now?(x===a?'up':'next'):'')+'"><span>'+(j+1)+' '+abbreviate(POS[s])+'</span><div>'+shortName(r)+'</div></button>';
+  }).join('')+'</div>';
+  const tile=(r,x,role,desc,cls,key)=>'<div class="bt-player '+tag(x)+' '+cls+'" data-move="'+key+'">'+pic(r)+'<b>'+role+' '+shortName(r)+'</b><i>'+desc+'</i></div>';
+  const diamond='<div class="bt-grass"><svg viewBox="0 0 200 320" preserveAspectRatio="none" aria-hidden="true">'+
+   '<path fill="#185449" d="M100 282 0 160V44Q100 -25 200 44V160Z"/><path stroke="#38a47c" stroke-width="2" fill="none" d="M0 47Q100 -22 200 47"/>'+
+   '<path d="M100 263 5 151Q100 -22 195 151Z" fill="#b17a48"/><path d="M100 242 32 165 100 88 168 165Z" fill="#176552"/>'+
+   '<path fill="none" stroke="#ffe7bb" stroke-width="1.5" d="M0 149 100 263 200 149M21 172 100 78 179 172"/>'+
+   '<circle cx="100" cy="166" r="14" fill="#ad7546"/>'+[[21,172],[100,78],[179,172],[100,263]].map(([x,y])=>'<path d="M'+x+' '+y+'l5 5-5 5-5-5Z" fill="white"/>').join('')+'</svg>'+
+   tile(p,d,(d===t?'自分':'相手'),'球威 '+(p.duel.pit[1]+p.duel.level),'mound','p'+d.arm+tag(d))+
+   tile(b,a,(a===t?'自分':'相手')+' '+(a.bat%9+1)+'番','ミ '+(b.duel.bat[0]+b.duel.level)+' 力 '+(b.duel.bat[1]+b.duel.level),'home',tag(a)+a.players.indexOf(b))+
+   g.bases.map((r,j)=>r?tile(r,a,(j+1)+'塁','走 '+(r.duel.bat[2]+r.duel.level)+' ・ 盗 '+(r.s.sb||0),'base base'+j,tag(a)+a.players.indexOf(r)):'').join('')+'</div>';
+  const desc=[current!=null?tactics[current][2]:'',picked?unique[picked.i]+' '+active[picked.i]:'',choice.steal?'盗塁':'',choice.bunt?'バント':''].filter(Boolean).join(' ／ ');
+  const skillsBar=sk.map(x=>{
+   const id=x.duel.unique.i;
+   return '<button class="bt-sigil '+(x===choice.skill?'selected':'')+'" data-bt="skill" data-val="'+t.players.indexOf(x)+'" style="--ink2:'+tone(category(id))+'">'+glyph(skillArt[id])+'<span>'+unique[id]+'<br>'+shortName(x)+'</span></button>';
+  }).join('');
+  const notes=desc||reason||(running?'自動進行中 ・ タップで作戦を選択':'戦術・固有スキルを選択できます');
+  const controls='<div class="bt-commands">'+button('panel',attacking?'代打':'継投','subs')+
+   button('panel','記録','scores')+button('pace',pace+'×')+
+   button(running?'pause':'go',running?'Ⅱ 停止':desc?'発動 ▶':'再開 ▶','',false,true)+'</div>';
+  const hud='<div class="bt-score">'+team(t,0)+'<button data-bt="panel" data-val="'+(g.done?'scores':'menu')+'">'+inning+'　☰<br><span>'+('●'.repeat(g.out))+('○'.repeat(3-g.out))+' OUT</span></button>'+team(c,1)+'</div>';
+  const aim=current===4||current===8?(current===4?['直球','変化球']:['左','中','右']).map((s,j)=>button('aim',s,j,false,(choice.aim||0)===j)).join(''):'';
+  const runningPlays=attacking&&g.bases.some(Boolean)?button('steal','盗塁','',stealBase(g)<0,choice.steal)+button('bunt','バント','',g.out===2,choice.bunt):'';
+  const live=hud+'<div class="bt-ground">'+lineup(t,0)+diamond+lineup(c,1)+'</div>'+
+   '<div class="bt-notice"><strong>'+(attacking?'攻':'守')+' ◆ '+t.cost+'</strong><span>'+esc(notes)+'</span></div>'+
+   '<div class="bt-powers">'+aim+runningPlays+(skillsBar||(!aim&&!runningPlays?'<span>固有スキル ・ 発動条件待ち</span>':''))+'</div>'+
+   '<div class="bt-cards">'+t.hand.map((i,j)=>tactic(i,'hand',j,!usable(g,t,i),choice.card===j,'data-drag="hand" data-idx="'+j+'" data-drop="hand"',cost(t,i))).join('')+'</div>'+controls;
+  if(g.done&&!panel)return hud+'<div class="bt-final">'+glyph(t.score>c.score?13:0)+'<h2>'+(t.score>c.score?'勝利':t.score<c.score?'敗北':'引き分け')+'</h2>'+esc(g.log[0].msg)+row(button('panel','試合経過','scores'),button('end','試合終了','',false,true))+'</div>';
+  if(!panel)return live;
+  let popup='',title='';
+  if(panel==='scores'){
+   title='スコア ・ 試合経過';
+   popup='<div class="bt-board"><table><tr><th></th>'+order9().map(i=>'<th>'+(i+1)+'</th>').join('')+'<th>R</th><th>H</th></tr>'+g.teams.map((x,k)=>'<tr><td>'+sides[k]+'</td>'+order9().map(j=>'<td>'+(x.lines[j]??'·')+'</td>').join('')+'<td>'+x.score+'</td><td>'+x.hits+'</td></tr>').join('')+'</table></div>'+
+   g.teams.map((x,k)=>'<p>'+sides[k]+' ・ '+name(x.players[x.arm])+' '+x.np+'球　体力 '+energy(x)+'%<br>継続効果　'+(x.effects.map(e=>e.u!=null?unique[e.u]:tactics[e.i][0]).join(' ／ ')||'なし')+'</p>').join('')+
+   g.log.map(({msg,played,rival})=>'<div class="bt-log">'+esc(msg)+(played.length?'<small>自分 ◆ '+played.join(' ／ ')+'</small>':'')+(rival.length?'<small>相手 ◆ '+rival.join(' ／ ')+'</small>':'')+'</div>').join('');
+  }else if(panel==='menu'){
+   title='試合メニュー';popup=pad('<p>左右の打順をタップすると出場選手を確認できます。走者の「走」は走力、「盗」はシーズン盗塁数です。</p><p>手札はタップで選択、ドラッグで並べ替え。発動で選んだ戦術とスキルを使います。</p>'+button('finish','試合終了まで進む')+button('quit','試合を破棄'));
+  }else{
+   const subs=panel==='subs',x=subs?t:g.teams[+panel.at(-1)];
+   title=subs?(attacking?'代打を送る':'リリーフを投入'):(x===t?'自分':'相手')+' ・ 出場選手';
+   const ids=subs?(attacking?[9,10,11,12]:[18,19,20,21,22,23,24,25,13,14,15,16,17]).filter(i=>x.players[i]&&!x.used.has(i)):[x.arm,...x.order];
+   popup=(subs?'現在　'+name(attacking?b:p)+(attacking?'':' ・ '+t.np+'球 ・ 体力 '+energy(t)+'%'):'')+
+    (ids.length?ids.map((k,j)=>{
+     const r=x.players[k],h=k<13,st=h?r.duel.bat:r.duel.pit;
+     return '<div class="bt-reserve">'+pic(r)+'<div><b>'+(subs?positions()[k]:j?j+'番 '+POS[k]:'投手')+'　'+name(r)+'</b><small>'+rarity[r.grade]+' ・ OVA '+power(r)+'　'+(h?'ミート '+st[0]+' 力 '+st[1]+' 走 '+st[2]:'球威 '+st[1]+' 制球 '+st[2]+' 体力 '+st[4])+'</small><small>'+(h?'守備 '+tier(r.duel.field[POS[subs?slot:k]]||0):roles.map((s,i)=>s+tier(r.duel.usage.fit[i])).join(' '))+'</small>'+skills(r).map(v=>v[0]).join(' ')+(subs?row(button(h?'sub':'switch',h?'代打':positions()[k],k,false,true),h?'':button('long','ロング',k)):'')+'</div></div>';
+    }).join(''):'<p>交代できる選手がいません。</p>');
+  }
+  return live+'<div class="bt-curtain"><div class="bt-popup"><div class="bt-flex"><b>'+title+'</b>'+button('dismiss','閉じる')+'</div>'+popup+'</div></div>';
  }
  const root=document.createElement("section");root.className="bt-shell";box.replaceChildren(root);box.scrollTop=0;
+ let running=false,timer,pace=1,panel='',reason='',phase=false,drag=null,blockClick=false;
+ const motion=()=>!matchMedia('(prefers-reduced-motion:reduce)').matches;
+ function stop(){clearTimeout(timer);running=false}
+ function schedule(ms=1350){
+  clearTimeout(timer);
+  if(running&&!phase&&!panel&&g&&!g.done)timer=setTimeout(advanceLive,ms/pace);
+ }
+ const rects=()=>new Map(Array.from(root.querySelectorAll('[data-move]'),n=>[n.dataset.move,n.getBoundingClientRect()]));
+ function shiftCards(before,drawn=0,flip=false){
+  if(!motion())return;
+  root.querySelectorAll('[data-move]').forEach(n=>{
+   const a=before.get(n.dataset.move),b=n.getBoundingClientRect();
+   const dx=a?a.left-b.left:flip?95:-45,dy=a?a.top-b.top:36;
+   const scale=a?a.width/b.width:.7;
+   n.animate([{translate:dx+'px '+dy+'px',scale,opacity:a?1:.15},{translate:'0 0',scale:1,opacity:1}],{duration:440,easing:'cubic-bezier(.2,.85,.3,1)'});
+  });
+  if(flip)root.querySelector('.bt-ground')?.animate([{transform:'perspective(650px) rotateY(50deg)',opacity:.1},{transform:'none',opacity:1}],{duration:430});
+  if(drawn)Array.from(root.querySelectorAll('.bt-cards .bt-tac')).slice(-drawn).forEach((el,j)=>el.animate([{transform:'translate(120px,-60px) rotateY(110deg)',opacity:0},{transform:'none',opacity:1}],{duration:380,delay:j*85,fill:'backwards'}));
+ }
+ function fail(err){stop();box.oncancel=previousCancel;rejectOpen(err)}
+ let previousCancel,rejectOpen;
+ function advanceLive(){
+  if(!running||phase||!g||g.done||panel||!root.isConnected)return;
+  try{
+   phase=true;
+   const liveButton=root.querySelector('[data-bt=go]');
+   if(liveButton){liveButton.dataset.bt='pause';liveButton.textContent='Ⅱ 停止'}
+   const before=rects(),{a,b,risp}=context(g),[me,cpu]=g.teams,was=g.half,outs=g.out;
+   const n=me.hand.length-(choice.card>=0?1:0)-(me.hand[choice.card]===35?2:0),prev=energy(me),arm=me.arm,run=a.score;
+   const flashed=root.querySelectorAll('.bt-cards .selected,.bt-sigil.selected');
+   if(motion())flashed.forEach(el=>el.animate([{transform:'translateY(-4px)'},{transform:'translateY(-110px) scale(1.5) rotate(-8deg)',opacity:0}],{duration:380,fill:'forwards'}));
+   step(g,choice);choice={};
+   const flip=was!==g.half,log=g.log[0],result=log.result;
+   if(motion()){
+    const cpuCard=tactics.findIndex(([n])=>n===log.rival[0]);
+    if(cpuCard>=0){
+     const fly=document.createElement('div');fly.className='bt-counter';
+     fly.innerHTML=tactic(cpuCard,'none',0);root.append(fly);
+     fly.animate([{opacity:0,transform:'translate(80%,-90%) rotate(25deg)'},{opacity:1,transform:'rotate(6deg)',offset:.32},{opacity:1,offset:.75},{opacity:0,transform:'translateY(45%) scale(.5)'}],{duration:1260/pace,fill:'forwards'});
+    }
+   }
+   const banner=document.createElement('div');banner.className='bt-outcome '+(a.score>run?'scored':'');
+   banner.innerHTML='<span>'+(was?'相手':'自分')+' ・ '+shortName(b)+'</span><b>'+esc(result)+'</b>'+
+    (log.played.length?'<span>自分 ◆ '+log.played.join(' ・ ')+'</span>':'')+(log.rival.length?'<span>相手 ◆ '+log.rival.join(' ・ ')+'</span>':'')+
+    (flip?'<span>CHANGE　攻守交代</span>':'');
+   root.querySelector('.bt-ground').append(banner);
+   root.querySelectorAll('.bt-team b').forEach((el,i)=>el.textContent=g.teams[i].score);
+   root.classList.add('resolving');
+   if(g.done){const diff=me.score-cpu.score;state[diff>0?'wins':diff<0?'losses':'ties']++}
+   timer=setTimeout(async()=>{
+    try{
+     root.classList.remove('resolving');
+     if(!root.isConnected)return;
+     if(g.done){running=false;busy=true;await save();busy=false;phase=false;render(true);return}
+     phase=false;
+     const next=context(g),low=energy(me);
+     reason='';
+     if(g.half&&me.arm===arm&&((prev>30&&low<=30)||(prev>10&&low<=10)||flip&&low<=30))reason='スタミナ低下 ・ 継投を検討';
+     else if(g.half&&flip&&[7,9].includes(g.inning)&&Math.abs(me.score-cpu.score)<=3)reason='接戦 ・ 継投のタイミング';
+     else if(next.risp&&(!risp||outs<2&&g.out===2||g.inning===9&&Math.abs(me.score-cpu.score)<=1))reason=g.half?'ピンチ ・ 得点圏':'チャンス ・ 得点圏';
+     else if(flip&&g.inning===9&&!g.half&&Math.abs(me.score-cpu.score)<=2)reason='最終回 ・ 勝負どころ';
+     if(reason)running=false;
+     render(true);shiftCards(before,me.hand.length-n,flip);schedule(flip?1650:1150);
+    }catch(err){fail(err)}
+   },(flip||a.score>run||log.played.length||log.rival.length?1450:920)/pace);
+  }catch(err){fail(err)}
+ }
+ // Pointer capture keeps a finger on its card even when the lineup scrolls.
+ function release(){
+  if(!drag)return;
+  drag.ghost?.remove();drag.el.classList.remove('lifting');drag.target?.classList.remove('landing');
+  cancelAnimationFrame(drag.frame);drag=null;
+ }
+ function track(){
+  const z=drag;if(!z?.ghost)return;
+  const bounds=box.getBoundingClientRect();
+  if(!g)box.scrollTop+=z.y<bounds.top+62?-10:z.y>bounds.bottom-62?10:0;
+  z.ghost.style.transform='translate('+(z.x-z.w/2)+'px,'+(z.y-z.h/2)+'px) rotate(-4deg)';
+  z.target?.classList.remove('landing');
+  z.target=document.elementFromPoint(z.x,z.y)?.closest('[data-drop="'+z.kind+'"]');
+  z.target?.classList.add('landing');z.frame=requestAnimationFrame(track);
+ }
+ root.onpointerdown=e=>{
+  blockClick=false;
+  const el=e.target.closest('[data-drag]');
+  if(!el||e.button!==0||drag||phase||busy||panel)return;
+  if(g)clearTimeout(timer);
+  el.setPointerCapture(e.pointerId);
+  drag={el,id:e.pointerId,kind:el.dataset.drag,x:e.clientX,y:e.clientY};
+ };
+ root.onpointermove=e=>{
+  const z=drag;if(!z||e.pointerId!==z.id)return;
+  if(!z.ghost){
+   if(Math.hypot(e.clientX-z.x,e.clientY-z.y)<7)return;
+   blockClick=true;
+   const el=z.el.closest('[data-drop]'),r=el.getBoundingClientRect();
+   z.w=r.width;z.h=r.height;z.ghost=el.cloneNode(true);z.ghost.classList.add('bt-ghost');
+   z.ghost.style.width=r.width+'px';z.ghost.style.height=r.height+'px';
+   root.append(z.ghost);z.el.classList.add('lifting');track();
+  }
+  z.x=e.clientX;z.y=e.clientY;
+ };
+ root.onpointercancel=()=>{if(drag){release();schedule()}};
+ root.onpointerup=async e=>{
+  const z=drag;if(!z||e.pointerId!==z.id)return;
+  const from=+z.el.dataset.idx,to=+document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drop="'+z.kind+'"]')?.dataset.idx;
+  release();
+  if(!z.ghost||!Number.isInteger(to)||to===from){schedule();return}
+  const arr=z.kind==='order'?state.order:z.kind==='pack'?state.cards:g.teams[0].hand;
+  [arr[from],arr[to]]=[arr[to],arr[from]];
+  if(g){if(choice.card===from)choice.card=to;else if(choice.card===to)choice.card=from}
+  else{swap=-1;check()}
+  try{busy=true;render();if(!g)await save();busy=false;schedule()}catch(err){fail(err)}
+ };
  function render(reset=false){
   const body=page==="profile"?profile(r,all,front):page==="pick"?picker():page==="deck"?deckView():page==="links"?linkView():page==="tactics"?tacticsView():matchView();
+  root.classList.toggle("bt-live",!!g);
+  if(g){root.innerHTML=body;box.scrollTop=0;return}
   root.innerHTML='<header><b>THE LEGACY　/　BATTLE</b>'+button(page==='profile'&&previous?'return':'exit','‹ 戻る')+'</header>'+
     (page==='profile'||page==='pick'||g?'':row(...nav.map((n,i)=>button("page",n,pages[i],false,pages[i]===page))))+
     (message?'<p role="status" class="bt-msg">'+esc(message)+'</p>':'')+body;
   if(reset)box.scrollTop=0;
  }
  return new Promise((resolve,reject)=>{
-  const oldCancel=box.oncancel;
-  function close(){box.oncancel=oldCancel;resolve()}
-  box.oncancel=e=>{e.preventDefault();if(!busy&&(!g||g.done||confirm("進行中の対戦を破棄しますか？")))close()};
+  previousCancel=box.oncancel;rejectOpen=reject;
+  function close(){stop();release();box.oncancel=previousCancel;resolve()}
+  box.oncancel=e=>{e.preventDefault();if(!phase&&!busy&&(!g||g.done||confirm("進行中の対戦を破棄しますか？")))close()};
   root.onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='bt-search')root.querySelector('[data-bt=find]').click()};
   root.onchange=e=>{
    e.stopPropagation();const k=e.target.dataset.sel,v=+e.target.value;
-   if(k==='grade'){search=root.querySelector('#bt-search').value;quality=v;offset=0;render()}
+   if(['grade','sort','filterPos'].includes(k)){
+    search=root.querySelector('#bt-search').value.trim();
+    if(k==='grade')quality=v;
+    if(k==='filterPos')filterPos=e.target.value;
+    if(k==='sort'){sortKey=e.target.value;direction=['team','nat','pos','skill'].includes(sortKey)?1:-1}
+    offset=0;render()
+   }
    if(k==='starter')arm=v;
-   if(k==='skill'){choice.skill=g.teams[0].players[v];render()}
-   if(['aim','bench','arm','useRole'].includes(k))choice[k==='useRole'?'role':k]=v;
+   
   };
   root.onclick=async e=>{
-   e.stopPropagation();const el=e.target.closest("[data-bt]");if(!el||busy||el.disabled)return;
+   e.stopPropagation();const el=e.target.closest("[data-bt]");if(!el||busy||el.disabled||blockClick)return;
+   if(phase){if(['pause','go'].includes(el.dataset.bt)){running=false;el.textContent='停止中'}return}
    busy=true;message='';
    const action=el.dataset.bt,val=el.dataset.val,v=+val;
    let write=false,top=false,backPos=false;
    try{
     switch(action){
      case 'exit':if(!g||g.done||confirm("進行中の対戦を破棄しますか？"))close();return;
-     case 'page':page=val;top=true;break;
+     case 'page':swap=-1;page=val;top=true;break;
      case 'profile':r=all[v];oldScroll=box.scrollTop;previous=page;page='profile';top=true;break;
      case 'return':page=previous;previous='';backPos=true;break;
-     case 'pick':page='pick';slot=v;quality=-1;search='';offset=0;top=true;break;
+     case 'direction':direction*=-1;offset=0;render();return;
+     case 'pick':filterPos='';sortKey='fit';direction=-1;page='pick';slot=v;quality=-1;search='';offset=0;top=true;break;
      case 'cancel':page='deck';top=true;break;
      case 'remove':case 'add':state.keys[slot]=action==='add'?results[v].key:null;page='deck';check();top=write=true;break;
      case 'find':search=root.querySelector('#bt-search').value.trim();offset=0;top=true;break;
@@ -718,11 +933,17 @@ async function open({m,owned,books,world,front,initial,save}){
       state.chosen=eligible(a,state.order,[7,9,11,26,0,1,2,3,4,5,...combos.map((_,i)=>i)]);
       write=true;message=a.includes(null)?'空き枠があります。野手13人と投手13人が必要です。':'編成を保存しました';break;
      }
-     case 'up':{const a=state.order;[a[v-1],a[v]]=[a[v],a[v-1]];check();write=true;break}
+     case 'up':{if(!v)return;const a=state.order;[a[v-1],a[v]]=[a[v],a[v-1]];check();write=true;break}
      case 'combo':state.chosen=eligible(deck(),state.order,state.chosen.includes(v)?state.chosen.filter(k=>k!==v):[...state.chosen,v]);write=true;break;
-     case 'basic':case 'empty':state.cards=action==='basic'?starter():[];write=true;break;
-     case 'minus':state.cards.splice(state.cards.indexOf(v),1);write=true;break;
-     case 'plus':if(state.cards.length<20&&state.cards.filter(i=>i===v).length<2&&state.unlocked.includes(v))state.cards.push(v);write=true;break;
+     case 'slot':swap=swap===v?-1:v;break;
+     case 'deleteSlot':state.cards.splice(swap,1);swap=-1;write=true;break;
+     case 'basic':case 'empty':swap=-1;state.cards=action==='basic'?starter():[];write=true;break;
+     case 'minus':swap=-1;state.cards.splice(state.cards.indexOf(v),1);write=true;break;
+     case 'plus':if(state.cards.filter(i=>i===v).length<2&&state.unlocked.includes(v)){
+       if(swap>=0){state.cards[swap]=v;swap=-1;top=true}
+       else if(state.cards.length<20)state.cards.push(v);
+       write=true;
+      }break;
      case 'train':{
       const plan=train(all,r,v);if(!plan)return;
       if(!confirm(label(r)+' の'+(v?'特殊能力':'選手能力')+'を覚醒しますか？\n消費する素材　'+plan.spend.map(([x,n])=>rarity[x.grade]+' ×'+n).join('、')+'\n消費したカードは戻せません。'))return;
@@ -732,31 +953,39 @@ async function open({m,owned,books,world,front,initial,save}){
      }
      case 'start':{
       if(!ready())return;
-      const team=deck(),pool=all.filter(()=>Math.random()<.72),cpu=autoDeck(pool);
+      const team=deck(),pool=all.filter(x=>!team.some(y=>same(x,y))&&Math.random()<.82);
+      let cpu=autoDeck(pool);
+      if(cpu.includes(null))cpu=autoDeck(all.filter(()=>Math.random()<.8));
       const opp=cpu.includes(null)?team.slice():cpu;
-      g=start(team,state.order,state.chosen,state.cards,opp,arm);choice={};top=true;break;
+      g=start(team,state.order,state.chosen,state.cards,opp,arm);choice={};panel='';reason='';running=true;render(true);shiftCards(new Map(),5);schedule(2300);return;
      }
-     case 'hand':choice.card=choice.card===v?-1:v;choice.aim=0;break;
-     case 'steal':case 'bunt':choice[action]=!choice[action];break;
-     case 'sub':case 'switch':{
-      const t=g.teams[0],k=+root.querySelector('[data-sel='+(action==='sub'?'bench':'arm')+']').value;
-      if(action==='sub'){replace(t,context(g).slot,k);t.ph=t.players[context(g).slot]}
-      else{changeArm(t,k);t.armRole=choice.role||0}
-      choice={};top=true;break;
+     case 'hand':if(!usable(g,g.teams[0],g.teams[0].hand[v])){schedule();return}stop();choice.card=choice.card===v?-1:v;choice.aim=0;break;
+     case 'skill':stop();choice.skill=choice.skill===g.teams[0].players[v]?null:g.teams[0].players[v];break;
+     case 'aim':choice.aim=v;break;
+     case 'steal':case 'bunt':stop();choice[action]=!choice[action];break;
+     case 'panel':stop();panel=val;break;
+     case 'dismiss':panel='';break;
+     case 'pace':pace=pace===1?2:pace===2?3:1;schedule();break;
+     case 'pause':stop();break;
+     case 'go':running=true;reason='';advanceLive();return;
+     case 'sub':case 'switch':case 'long':{
+      const before=rects(),t=g.teams[0];
+      if(action==='sub'){replace(t,context(g).slot,v);t.ph=t.players[context(g).slot]}
+      else{changeArm(t,v);t.armRole=action==='long'?1:0}
+      choice={};panel='';reason=action==='sub'?'代打を起用':'投手交代';render(true);shiftCards(before);return;
      }
      case 'quit':if(!confirm("対戦を破棄しますか？"))return;
-     case 'end':g=null;choice={};top=true;break;
-     case 'finish':case 'autoPA':case 'pa':{
-      if(action==='finish'&&!confirm("残りを自動で進めますか？"))return;
-      play(g,choice,action==='finish'?2:action==='autoPA'?1:0);
-      choice={};top=true;
-      if(g.done){const n=g.teams[0].score-g.teams[1].score;state[n>0?'wins':n<0?'losses':'ties']++;write=true}
+     case 'end':stop();g=null;choice={};panel='';top=true;break;
+     case 'finish':{
+      if(!confirm("残りを自動で進めますか？"))return;
+      stop();play(g,choice,2);choice={};panel='';top=true;
+      const n=g.teams[0].score-g.teams[1].score;state[n>0?'wins':n<0?'losses':'ties']++;write=true;
       break;
      }
     }
     if(write)await save();
     render(top);if(backPos)box.scrollTop=oldScroll;
-   }catch(err){box.oncancel=oldCancel;reject(err)}
+   }catch(err){fail(err)}
    finally{busy=false}
   };
   render(true);
