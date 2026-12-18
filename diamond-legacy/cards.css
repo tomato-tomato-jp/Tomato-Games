@@ -2239,3 +2239,15 @@ body:has(#editions[open]) {
 .ed-ova.ed-two-way small + small {
   margin-top: 2cqw;
 }
+
+/* Keep iOS from zooming the collection when a filter receives focus. */
+#editions .ed-options { grid-template-columns: repeat(2,minmax(0,1fr)); }
+#editions :is(#ed-search,.ed-options select,select[data-k="sort"]) {
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-inline: 5px;
+}
+#editions :is(summary,.ed-options select,select[data-k="sort"],#ed-search) {
+  touch-action: manipulation;
+}

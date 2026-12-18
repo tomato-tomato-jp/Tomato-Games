@@ -171,12 +171,12 @@ function metric(s,p){
  [avg(s),s.hr,obp(s),-s.k/n,obp(s),s.rbi,(s.d+s.t)/n,avg(s),avg(s),s.phg,s.po+s.ast,s.ast,-(s.err||0)/(f+1),s.dp,s.fg,s.t,s.sb,s.r,s.h/n,s.sb/(1+s.sb+s.cs)];
 }
 function stamp(r,q,peers){
- const s=r.s,lv=r.lv,seed=Number(r.world.split('-')[0])||0;
+ const s=q.scouting??r.s,lv=r.lv,seed=Number(r.world.split('-')[0])||0;
  const ratings=a=>Array.from({length:6},(_,i)=>Number.isFinite(a?.[i])?a[i]:r.ova),bat=ratings(q.bat),pit=ratings(q.pit);
  pit[3]=q.breaking??pit[3];pit[5]=q.stability??pit[5];
  const hand=q.hand||"",field=q.field||initFieldPositions({id:typeof r.id==='number'?r.id:r.i,pos:r.pos,role:r.role,dual:r.dual,hand},seed);
  const d=r.duel={level:0,master:0,origin:q.origin,nat:q.nat||side(r).flag,hand,bat,pit,field,guess:!q.field,
-  usage:pitchRoles(s,q.usage?.[lv]),titles:q.honors||[],entry:q.years?r.year-q.years+1:null,approx:!q.bat||!q.pit,skills:[]};
+  usage:pitchRoles(r.s,q.usage?.[lv]),titles:q.honors||[],entry:q.years?r.year-q.years+1:null,approx:!q.bat||!q.pit,skills:[]};
  if(!r.grade)return;
  const honors=d.titles.filter(h=>!h.includes("月間")&&h.includes("二軍")===!!lv).join(" ");
  const split=q.splits?.[lv]||{}, rate=k=>split[k]?.[0]>=8?cap(195*split[k][1]/split[k][0]):bat[0]*.78;
@@ -237,7 +237,7 @@ async function hydrate(cards,read,progress){
     if(!cache.has(key)){
      const cols=Array.from({length:p?10:20},()=>[]);
      for(let i=0;i<index.length;i++){
-      const q=data[i],s=q.stats[r.lv];
+      const q=data[i],s=q.scouting??q.stats[r.lv];
       if(!s||(!q.dual&&(q.role==="P")!==p)||!(p?s.pg:s.pa)||clubs[index[i][2].at(-1)]?.league!==league)continue;
       metric(s,p).forEach((v,j)=>{if(Number.isFinite(v))cols[j].push(v)});
      }

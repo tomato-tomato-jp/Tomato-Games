@@ -39,6 +39,24 @@ const Originals=(()=>{
  const last="Porter Chen Carter Han Bennett Torres Silva Costa Morgan Wagner Brooks Santos Reid Larsen Rivera Park Rhodes Bell Meyer Foster Cruz Knight Davis Holmes Evans Walsh".split(" ");
  const jp="森川 三島 浅井 塚本 神谷 瀬川 片桐 浜田 白井 立花 宮原 小野 秋山 堀内 新井 山岸 安西 平田 野村 竹内 川村 木下 奥田 青木 藤沢 長瀬".split(" ");
  const given="悠真 亮太 智也 直樹 翔平 陸斗 海斗 陽向 大樹 駿介".split(" ");
+ // Fictional signature seasons. Keep the original scouting samples separate
+ // so a change to printed records cannot reroll skills in later packs.
+ const seasons={
+  7:{g:132,ab:554,h:202,d:29,t:8,hr:9,bb:46,hbp:5,sf:4,k:34,r:108,rbi:62,sb:43,cs:7,fg:132,po:286,ast:13,err:2,dp:4},
+  2:{g:130,ab:523,h:174,d:36,t:9,hr:10,bb:67,hbp:4,sf:5,k:78,r:103,rbi:55,sb:36,cs:10,fg:129,po:294,ast:389,err:10,dp:85},
+  4:{g:128,ab:439,h:119,d:20,t:7,hr:2,bb:52,hbp:3,sf:3,k:64,r:66,rbi:32,sb:41,cs:9,fg:128,po:226,ast:473,err:6,dp:93},
+  27:{g:131,ab:492,h:166,d:41,t:1,hr:43,bb:89,hbp:7,sf:8,k:48,r:112,rbi:125,sb:6,cs:2,fg:130,po:1167,ast:103,err:6,dp:114},
+  34:{g:130,ab:451,h:106,d:23,t:1,hr:40,bb:108,hbp:4,sf:3,k:172,r:88,rbi:96,sb:3,cs:2},
+  31:{g:132,ab:484,h:151,d:31,t:2,hr:46,bb:101,hbp:3,sf:7,k:94,r:105,rbi:116,sb:3,cs:1,fg:129,po:232,ast:7,err:4,dp:2},
+  65:{pg:26,gs:26,w:19,l:4,outs:594,ph:145,phr:17,pbb:45,phbp:5,pk:224,pr:56,er:52,bf:783,np:3088,cg:5,sho:2,qs:23},
+  66:{pg:26,gs:26,w:17,l:5,outs:570,ph:174,phr:13,pbb:18,phbp:3,pk:166,pr:61,er:55,bf:749,np:2752,cg:5,sho:2,qs:21},
+  67:{pg:26,gs:26,w:14,l:5,outs:526,ph:153,phr:15,pbb:24,phbp:2,pk:158,pr:51,er:47,bf:687,np:2584,cg:1,sho:1,qs:20},
+  103:{pg:58,w:3,l:3,sv:39,bs:3,outs:174,ph:29,phr:3,pbb:27,phbp:2,pk:106,pr:14,er:12,bf:230,np:983},
+  102:{pg:58,w:5,l:2,hld:33,bs:3,outs:213,ph:39,phr:8,pbb:23,phbp:2,pk:119,pr:19,er:17,bf:272,np:1105},
+  101:{pg:72,w:7,l:2,hld:44,bs:2,outs:246,ph:54,phr:2,pbb:13,phbp:2,pk:91,pr:12,er:9,bf:308,np:1158},
+  112:{g:128,ab:465,h:141,d:25,t:6,hr:44,bb:89,hbp:3,sf:4,k:137,r:102,rbi:99,sb:21,cs:5,
+       pg:30,gs:21,w:12,l:5,sv:9,outs:420,ph:103,phr:12,pbb:40,phbp:6,pk:187,pr:44,er:40,bf:562,np:2280,qs:16}
+ };
  function create(){
   const index=[],details=[];
   const art={east:photoCandidates("east"),euro:photoCandidates("euro")};
@@ -88,11 +106,16 @@ const Originals=(()=>{
     s.pk=Math.round(inn*(pit[1]+pit[3])/145);s.w=s.gs?Math.round(ova/6):4;s.l=s.gs?16-s.w:3;
     s.bf=s.outs+s.ph+s.pbb;s.np=s.bf*4;
    }
+   const record=hero?Object.assign(stat(),seasons[i]):s;
+   if(hero){
+    record.pa=record.ab+record.bb+record.hbp+record.sf;
+    if(record.pg)usage[0]=[record.gs,0,record.pg-record.gs-record.sv,record.sv];
+   }
    index.push([i,ova,[t],name]);
    const pool=art[local?"east":"euro"];
    const face=hero?null:pool.find(n=>!used.has(n)&&dlPhotoCompatible({pos,role:p?"P":"B"},n))??pool[i%pool.length];
    if(!hero)used.add(face);
-   details.push({role:p?"P":"B",dual,age,pos,hand,bat,pit,field,usage,nat,years:age-19,level:0,stats:[s],honors:[],stability:pit[5],recovery:Math.min(98,ova+7),face});
+   details.push({role:p?"P":"B",dual,age,pos,hand,bat,pit,field,usage,nat,years:age-19,level:0,stats:[record],scouting:hero?s:undefined,honors:[],stability:pit[5],recovery:Math.min(98,ova+7),face});
   }
   return {index,details,clubs:teams};
  }

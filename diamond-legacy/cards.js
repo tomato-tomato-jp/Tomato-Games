@@ -932,7 +932,7 @@ const Editions = (() => {
   }
   const unpackFrom=async(d,ref)=>unpack(await dbRead(d,ref));
   // A single immutable season for both the gift and the shop.
-  const originalSeries=()=>({balanceVersion:1,id:Originals.id,key:Originals.key,world:Originals.id,name:"ORIGINAL",user:-1,
+  const originalSeries=()=>({balanceVersion:2,id:Originals.id,key:Originals.key,world:Originals.id,name:"ORIGINAL",user:-1,
     start:Originals.year,end:Originals.year,sheets:[{ref:"edition-6b87cad7-94dd-4da8-a22f-451496408921",year:Originals.year}]});
   const rosterRows=(c,data)=>pool(c,[[c.sheets[0],data]],"ORIGINAL",new Set()).filter(r=>r.grade!==4);
   function starterRows(c,data,team){
@@ -1746,12 +1746,13 @@ ${Array.from({ length: 9 }, (_, i) => `<path d="M${6 + i * 2} ${95 + i * 11}Q${5
   function front(r, c, full = false) {
     let t = r.teams.at(-1),
       s = r.s,
+      featured = r.series==="ORIGINAL" && Originals.star(r.id),
       stats = (
         r.dual || r.role === "B"
           ? [
               ["AVG", s.ab ? dec(avg(s)) : "—"],
               ["HR", s.hr],
-              ["RBI", s.rbi],
+              featured && s.sb>=30 ? ["SB", s.sb] : ["RBI", s.rbi],
               ["OPS", s.pa ? dec(ops(s)) : "—"],
             ]
           : []
@@ -1761,7 +1762,7 @@ ${Array.from({ length: 9 }, (_, i) => `<path d="M${6 + i * 2} ${95 + i * 11}Q${5
               ["W", s.w],
               ["ERA", s.outs ? era(s).toFixed(2) : "—"],
               ["K", s.pk],
-              ["SV", s.sv],
+              featured && s.hld ? ["HLD", s.hld] : featured && s.gs && !r.dual ? ["WHIP", whip(s).toFixed(2)] : ["SV", s.sv],
             ]
           : [],
       );
@@ -2065,7 +2066,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       const original=m.series[Originals.key]??originalSeries(),data=Originals.create();
       if(typeof LegacyBattle!=="undefined"){
         // Update the shared sheet and owned variants together, keeping keys, skills and training.
-        const updateOriginal=!original.balanceVersion;
+        const updateOriginal=(original.balanceVersion??0)<2;
         const detailRef=original.sheets[0].ref+"-data";
         if(updateOriginal){
           for(const r of all){
@@ -2073,11 +2074,13 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
             const q=data.details[r.i];
             r.s=q.stats[r.lv];
             if(!r.duel)continue;
+            if(r.s.pg)r.duel.usage.counts=q.usage[r.lv].slice();
+            if(original.balanceVersion)continue;
             r.duel.bat=q.bat.slice();
             r.duel.pit=q.pit.slice();
             if(r.dual||r.role==="P")delete r.duel.pitches;
           }
-          original.balanceVersion=1;
+          original.balanceVersion=2;
         }
         const migrate=saved?.live&&!m.battleStamp&&manifest?.format===3;
         if(migrate)await importAchievements(d,m,manifest);
