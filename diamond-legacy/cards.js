@@ -1778,12 +1778,16 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       : "—";
   }
   function radar(labels, values) {
-    // Clockwise from upper right. Unrecorded ratings leave a gap, never a zero.
+    // Clockwise from twelve o’clock. Unrecorded ratings leave a gap, never a zero.
     const axes = labels.map((name,i) => {
-      const angle = (i-1)*Math.PI/3;
-      const point = n => [50+25*n*Math.cos(angle),24+25*n*Math.sin(angle)].map(x=>x.toFixed(2)).join(",");
+      const angle = i*Math.PI/3 - Math.PI/2;
+      const point = n => [50+23*n*Math.cos(angle),32+23*n*Math.sin(angle)].map(x=>x.toFixed(2)).join(",");
       const v = values[i];
-      return {name,v,point,dot:Number.isFinite(v)?point(Math.min(100,Math.max(0,Math.round(v)))/100):null};
+      const vertical = i===0 || i===3;
+      const x = 50 + 27*Math.cos(angle);
+      const y = (32 + (vertical ? 28.5 : 27)*Math.sin(angle))*100/64;
+      const anchor = vertical ? "pole" : i<3 ? "right" : "left";
+      return {name,v,point,x,y,anchor,dot:Number.isFinite(v)?point(Math.min(100,Math.max(0,Math.round(v)))/100):null};
     });
     const rings = [1,.8,.6,.4,.2].map(n => `<polygon points="${axes.map(a=>a.point(n)).join(" ")}"/>`).join("");
     const dots = axes.map(a=>a.dot);
@@ -1791,14 +1795,14 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       ? `<polygon points="${dots.join(" ")}" fill="currentColor" fill-opacity=".28"/>`
       : dots.map((d,i)=>d && dots[(i+1)%6] ? `<path d="M${d} L${dots[(i+1)%6]}"/>` : "").join("");
     return `<div class="ed-radar">
-      <svg viewBox="0 0 100 48" aria-hidden="true" fill="none">
+      <svg viewBox="0 0 100 64" aria-hidden="true" fill="none">
         <g stroke="#b6dcff" stroke-opacity=".35" stroke-width=".32">${rings}
-          <path d="${axes.map(a=>"M50,24 L"+a.point(1)).join(" ")}"/>
+          <path d="${axes.map(a=>"M50,32 L"+a.point(1)).join(" ")}"/>
         </g>
         <g stroke="currentColor" stroke-width=".8" stroke-linejoin="round">${shape}</g>
         ${dots.filter(Boolean).map(d=>`<circle transform="translate(${d})" r="1.12" fill="#fff" stroke="currentColor" stroke-width=".45"/>`).join("")}
       </svg>
-      ${axes.map(({name,v},i)=>`<div style="grid-area:${[1,2,3,3,2,1][i]} / ${i<3?3:1}">${esc(name)}${abilityValue(v)}</div>`).join("")}
+      ${axes.map(({name,v,x,y,anchor})=>`<div class="ed-axis-${anchor}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">${esc(name)}${abilityValue(v)}</div>`).join("")}
     </div>`;
   }
   function reverse(r, q, c, page) {
@@ -2760,7 +2764,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
                         "ed-list",
                       );
         const reader = !detail && tab === tabs[2] && reading;
-        box.innerHTML = `<div class="ed-shell ${reader ? "ed-reading" : detail ? "ed-detail" : tab === "開封" && !unsealed ? "ed-sealed" : ""}"><header><div class="ed-logo"></div><span>◉ ${fmt(m.balance)} C</span>${btn("close", "閉じる")}</header>
+        box.innerHTML = `<div class="ed-shell ${reader ? "ed-reading" : detail ? "ed-detail" : tab === "開封" && !unsealed ? "ed-sealed" : ""}"><header><div class="ed-logo"></div><span>◉ ${fmt(m.balance)} C</span>${btn("close", "タイトルに戻る")}</header>
   ${reader || detail || tab === "開封" || choosing ? "" : `<div class="ed-row ed-tabs">${tabs.map((t) => btn(t==="対戦"?"battle":"tab", t, t, false, tab === t ? "on" : "")).join("")}</div>`}
   ${body}${receipt ? `<div class="ed-receipt" role="status">${esc(receipt)}</div>` : ""}</div>`;
         if (receipt) {
