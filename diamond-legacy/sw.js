@@ -1,5 +1,6 @@
 "use strict";
-const CACHE = "diamond-legacy-shell-100300-editions";
+const VERSION = "100301";
+const CACHE = "diamond-legacy-shell-" + VERSION + "-editions";
 const ART = "diamond-legacy-art-v2";
 const ROOT = new URL("./", self.location.href);
 const INDEX = new URL("index.html", ROOT).href;
@@ -21,7 +22,8 @@ const ASSETS = [
   "apple-touch-icon.png",
   "faces-v1.webp",
   "logos-v1.webp",
-].map((p) => new URL(p, ROOT).href);
+].map((p) => new URL(/\.(js|css)$/.test(p) ? p + "?v=" + VERSION : p, ROOT).href);
+const SHELL_PATHS = new Set(ASSETS.map(url => new URL(url).pathname));
 const ART_ROOT = new URL("art-v2/", ROOT).pathname;
 self.addEventListener("install", (event) =>
   event.waitUntil(
@@ -74,12 +76,8 @@ self.addEventListener("fetch", (event) => {
         const c = await caches.open(CACHE);
         try {
           const response = await fetch(req, { cache: "no-store" });
-          if (response.ok) {
-            try {
-              await c.put(INDEX, response.clone());
-            } catch {}
-            return response;
-          }
+          // Keep the installed offline HTML paired with its own versioned assets.
+          if (response.ok) return response;
           return (await c.match(INDEX)) || response;
         } catch {
           return (
@@ -113,11 +111,14 @@ self.addEventListener("fetch", (event) => {
     event.waitUntil(response.then(() => save));
     return;
   }
-  if (ASSETS.includes(clean))
+  if (SHELL_PATHS.has(u.pathname))
     event.respondWith(
       (async () => {
         const c = await caches.open(CACHE);
-        return (await c.match(clean)) || fetch(req);
+        // The online page can be newer than its controlling worker.
+        // Never serve an older script or stylesheet for a new version.
+        const hit = await c.match(req.url);
+        return hit || fetch(req, { cache: "no-cache" });
       })(),
     );
 });
