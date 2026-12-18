@@ -2213,11 +2213,27 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         // Shared Wade Justice edition uses portrait 153 before a book is loaded.
         return books.find(b => b.id === c?.id)?.artIndex ?? 153;
       }
+      let menu="";
+      const seriesNames=["LIVE","LEGACY","SPECIAL","ORIGINAL","ACCESSORY"];
+      function shopNavigation(){
+        const extra=tabs.slice(2,5);
+        const more=btn("toggleMenu",'<span aria-hidden="true">•••</span> '+(extra.includes(tab)?tab:"その他"),"more",false,menu==="more"||extra.includes(tab)?"on":"");
+        return '<nav class="ed-main-nav">'+[tabs[0],tabs[1],tabs[5]].map(t=>
+          btn(t===tabs[5]?"battle":"tab",t,t,false,tab===t||(tab==="ACCESSORY"&&t===tabs[1])?"on":"")).join("")+more+'</nav>'+
+          (menu==="more"?'<div class="ed-sub-nav">'+extra.map(t=>btn("tab",t,t,false,tab===t?"on":"")).join("")+'</div>':"");
+      }
+      function seriesBar(a,option=false){
+        const pack=a==="ACCESSORY"?"STADIUM":a;
+        const art=wrapper(pack,"WORLD",null,0,a==="SPECIAL"?153:null);
+        const selected=series===a;
+        const label=option?(selected?"✓":"›"):"切替 ▾";
+        return btn(option?"series":"toggleMenu",'<div class="ed-sample" aria-hidden="true">'+art+'</div><span>'+a+' SERIES</span><b>'+label+'</b>',option?a:"series",false,"ed-pack-choice "+a+(option&&selected?" is-current":""));
+      }
       function switcher() {
         const editions = wades.map(c => [c.key,caption(c)]);
         if (m.series[sharedKey] || shared) editions.push([sharedKey,"Wade Justice EDITION"]);
         return (
-          `<div class="ed-row ed-series">${["LIVE", "LEGACY", "SPECIAL","ORIGINAL","ACCESSORY"].map((a) => btn("series", a + " SERIES", a, false, series === a ? "on" : "")).join("")}</div>` +
+          seriesBar(series) +
           (series==="ACCESSORY" ? "" : series==="ORIGINAL" ? '<div class="or-caption">ORIGINAL SERIES　 ·　 5 TEAMS　 /　 130 PLAYERS</div>' : series === "SPECIAL"
             ? `<div class="ed-world-title">${dlEventLogo("WBC","mark")}<div><small>WORLD BASEBALL CHAMPIONSHIP</small><b>Wade Justice EDITION</b></div></div>
             ${editions.length>1 ? select("wade",editions,specialId) : ""}
@@ -2845,7 +2861,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       }
       function render() {
         const zoomAccessory=accessoryStore.detail();
-        let body = zoomAccessory || (detail
+        let body = menu==="series" ? btn("toggleMenu","‹ シリーズ選択を閉じる","series",false,"ed-dismiss-series")+'<div class="ed-series-menu">'+seriesNames.map(a=>seriesBar(a,true)).join("")+'</div>' : zoomAccessory || (detail
           ? view()
           : tab === "ACCESSORY" ? accessoryStore.own()
           : tab === "開封"
@@ -2867,7 +2883,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
                       ));
         const reader = !detail && tab === tabs[2] && reading;
         box.innerHTML = `<div class="ed-shell ${reader ? "ed-reading" : detail ? "ed-detail" : tab === "開封" && !unsealed ? "ed-sealed" : ""}"><header><div class="ed-logo"></div><span>◉ ${fmt(m.balance)} C</span>${btn("close", "タイトルに戻る")}</header>
-  ${reader || detail || zoomAccessory || tab === "開封" || choosing ? "" : `<div class="ed-row ed-tabs">${tabs.map((t) => btn(t==="対戦"?"battle":"tab", t, t, false, tab === t || (tab==="ACCESSORY"&&t===tabs[1]) ? "on" : "")).join("")}</div>`}
+  ${reader || detail || zoomAccessory || tab === "開封" || choosing ? "" : shopNavigation()}
   ${!detail && !batch && tab===tabs[1] ? btn("acc","ACCESSORY SERIES　›","own",false,"ac-crumb") : ""}
   ${body}${receipt ? `<div class="ed-receipt" role="status">${esc(receipt)}</div>` : ""}</div>`;
         if (receipt) {
@@ -3002,6 +3018,12 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           return;
         }
         run(async () => {
+          if(act==="toggleMenu"){
+            menu=menu===v?"":v;
+            box.scrollTop=0;
+            return;
+          }
+          menu="";
           let save = false,
             saveOwned = false;
           switch (act) {

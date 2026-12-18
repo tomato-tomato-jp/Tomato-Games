@@ -379,3 +379,18 @@
  .bt-player-info .bt-attributes b{font-size:12px}
  .bt-player-info .bt-cardmeta strong{font-size:13px}
 }
+
+.bt-repertoire{
+ grid-column:1/-1;display:grid;gap:6px;
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));
+}
+.bt-pitch{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;
+ position:relative;border-radius:5px;padding:6px 8px 9px;
+ background:#061423a8;color:#e2eef8;font-size:12px;line-height:1.35;overflow-wrap:anywhere
+}
+.bt-pitch .bt-ability{font-size:13px;color:white}
+.bt-pitch::after{
+ content:"";position:absolute;bottom:4px;left:8px;right:8px;height:2px;border-radius:2px;
+ background:linear-gradient(to right,var(--tone) var(--quality),#ffffff20 var(--quality))
+}

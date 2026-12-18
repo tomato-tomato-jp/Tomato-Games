@@ -622,8 +622,17 @@ function matchup(g){
  x[5]+=batPlus+25*(u(12)+atk(13));
  const speed=r=>cap(attrs(a,r)[2]+3*passive(r,25)+20*fx(a,25,r)+10*atk(3)+20*atk(28)+12*atk(29),1,135);
  x[2]=speed(b);
- const mix=pitchMix({id:Number(p.id)||1,pit:y.map(n=>Math.min(100,n)),hand:p.duel.hand,repertoire:p.duel.pitches},0,0);
+ const mix=battlePitches(p,y);
  return {x,y,mix,passive,fx,atk,def,u,v,h,z,defense,fld,arm,glove,speed,fit,tired};
+}
+function battlePitches(p,values){
+ return pitchMix({id:Number(p.id)||1,pit:values.map(n=>Math.min(100,n)),hand:p.duel.hand,repertoire:p.duel.pitches},0,0);
+}
+function pitchPanel(x){
+ const mix=battlePitches(x,x.duel.pit.map((_,k)=>stat(x,k+6)));
+ return '<span class="bt-repertoire" aria-label="持ち球">'+mix.map(q=>
+  '<span class="bt-pitch" style="--quality:'+q.quality+'%;--tone:'+DL_RANK_COLORS[grade(q.quality)]+'">'+
+  '<span>'+esc(q.name)+'</span>'+ability(q.quality)+'</span>').join('')+'</span>';
 }
 function advance(g,steal=false,bunt=false){
  const {a,d,b,p}=context(g);
@@ -878,7 +887,7 @@ async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
   return ui;
  }
  function playerInfo(x,i,boost){
-  const d=x.duel,stats=i<13?[['ミート',0],['パワー',1],['走力',2]]:[['球威',1],['制球',2],['スタミナ',4]];
+  const stats=i<13?[['ミート',0],['パワー',1],['走力',2]]:[['球速',0],['球威',1],['制球',2],['変化球',3],['スタミナ',4],['安定感',5]];
   return '<span class="bt-playername">'+name(x)+'</span>'+
    '<span class="bt-cardmeta"><b>'+rarity[x.grade]+'</b> '+x.year+'年 <strong>起用OVA '+slotOVA(x,i)+'</strong></span>'+
    '<span class="bt-attributes">'+stats.map(([n,k])=>'<span>'+n+ability(stat(x,k+(i<13?0:6)))+'</span>').join('')+'</span>'+
@@ -919,7 +928,7 @@ async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
     const dual=x&&x===a[8]&&a.includes(x,13);
     const head='<div class="bt-slot-head">'+grip+'<span>'+role+'</span>'+
      (dual?'<span class="bt-gain">DH兼投手</span>':'')+(x?button('pick','選手変更',i):'')+'</div>';
-    const info=x?button('profile',pic(x)+'<div class="bt-player-info">'+playerInfo(x,i,boost)+'</div>',all.indexOf(owned[x.key])):button('pick','＋ 選手を選択',i);
+    const info=x?button('profile',pic(x)+'<div class="bt-player-info">'+playerInfo(x,i,boost)+'</div>'+(i>=13?pitchPanel(x):''),all.indexOf(owned[x.key])):button('pick','＋ 選手を選択',i);
     return '<div class="bt-slot" '+(kind?'data-drop="'+kind+'" data-idx="'+idx+'"':'')+'>'+head+info+
      (x?gearRow(x,a.indexOf(x)):'')+'</div>';
    }).join('');
