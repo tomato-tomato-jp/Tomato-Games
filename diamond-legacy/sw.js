@@ -1,5 +1,5 @@
 "use strict";
-const VERSION = "100406";
+const VERSION = "100407";
 const CACHE = "diamond-legacy-shell-" + VERSION + "-editions";
 const ART = "diamond-legacy-art-v2";
 const ROOT = new URL("./", self.location.href);

@@ -1772,26 +1772,48 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
  <div class="ed-stats">${(r.dual && r.series==="ORIGINAL"?[stats[0],stats[1],stats[4],stats[5]]:stats).map(([n, v]) => `<div><small>${n}</small>${esc(v)}</div>`).join("")}</div>
  <div class="ed-id"><span>${esc(displayName(c.name))} · ${+c.start}</span> #${serial(r)}</div></div></div><div class="ed-coat"></div></div>`;
   }
+  function abilityValue(v) {
+    return Number.isFinite(v)
+      ? `<b class="ed-rating"><i style="color:${dlRankColor(v)}">${grade(v)}</i>${Math.round(v)}</b>`
+      : "—";
+  }
+  function radar(labels, values) {
+    // Clockwise from upper right. Unrecorded ratings leave a gap, never a zero.
+    const axes = labels.map((name,i) => {
+      const angle = (i-1)*Math.PI/3;
+      const point = n => [50+25*n*Math.cos(angle),24+25*n*Math.sin(angle)].map(x=>x.toFixed(2)).join(",");
+      const v = values[i];
+      return {name,v,point,dot:Number.isFinite(v)?point(Math.min(100,Math.max(0,Math.round(v)))/100):null};
+    });
+    const rings = [1,.8,.6,.4,.2].map(n => `<polygon points="${axes.map(a=>a.point(n)).join(" ")}"/>`).join("");
+    const dots = axes.map(a=>a.dot);
+    const shape = dots.every(Boolean)
+      ? `<polygon points="${dots.join(" ")}" fill="currentColor" fill-opacity=".28"/>`
+      : dots.map((d,i)=>d && dots[(i+1)%6] ? `<path d="M${d} L${dots[(i+1)%6]}"/>` : "").join("");
+    return `<div class="ed-radar">
+      <svg viewBox="0 0 100 48" aria-hidden="true" fill="none">
+        <g stroke="#b6dcff" stroke-opacity=".35" stroke-width=".32">${rings}
+          <path d="${axes.map(a=>"M50,24 L"+a.point(1)).join(" ")}"/>
+        </g>
+        <g stroke="currentColor" stroke-width=".8" stroke-linejoin="round">${shape}</g>
+        ${dots.filter(Boolean).map(d=>`<circle transform="translate(${d})" r="1.12" fill="#fff" stroke="currentColor" stroke-width=".45"/>`).join("")}
+      </svg>
+      ${axes.map(({name,v},i)=>`<div style="grid-area:${[1,2,3,3,2,1][i]} / ${i<3?3:1}">${esc(name)}${abilityValue(v)}</div>`).join("")}
+    </div>`;
+  }
   function reverse(r, q, c, page) {
-    const t = r.teams.at(-1),
-      skills = [],
-      s = r.s,
-      panels = [];
-    const add = (names, vals) =>
-      names.forEach((n, i) => {
-        if (Number.isFinite(vals[i])) skills.push([n, Math.round(vals[i])]);
-      });
-    if ((r.dual || r.role === "B") && q.bat) add(BATLAB, q.bat);
+    const t = r.teams.at(-1), s = r.s, panels = [], abilities = [];
+    if ((r.dual || r.role === "B") && q.bat) abilities.push(["野手能力", BATLAB, q.bat]);
     if ((r.dual || r.role === "P") && q.pit)
-      add(PITLAB, [
-        ...q.pit.slice(0, 3),
-        q.breaking ?? q.pit[3],
-        q.pit[4],
-        q.stability,
-      ]);
-    const peak = [...skills].sort((a, b) => b[1] - a[1])[0];
-    if (q.recovery != null) skills.push(["回復力", Math.round(q.recovery)]);
-    const bio = `${t.team}${r.series === "SPECIAL" ? "としてWBC本戦に出場した" : "でシーズンを終えた"}${displayName(r.name)}。${peak ? peak[0] + "は" + peak[1] + "。" : ""}${s.pg ? s.pg + "登板で" + s.pk + "奪三振。" : ""}${s.pa ? s.pa + "打席で" + s.h + "安打。" : ""}`;
+      abilities.push(["投手能力", PITLAB, [
+        ...q.pit.slice(0,3), q.breaking ?? q.pit[3], q.pit[4], q.stability,
+      ]]);
+    const intro = r.series==="ORIGINAL" && Originals.star(r.id)?.intro;
+    const bio = [
+      r.series==="SPECIAL" ? "WBC本戦に出場。" : "",
+      s.pg ? s.pg+"登板で"+s.pk+"奪三振。" : "",
+      s.pa ? s.pa+"打席で"+s.h+"安打。" : "",
+    ].join("");
     const grid = (items) =>
       '<div class="ed-chart">' +
       items.map(([n, v]) => `<span>${esc(n)}<b>${esc(v)}</b></span>`).join("") +
@@ -1813,11 +1835,12 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           `<div class="ed-notes">${esc(chars.slice(i, i + 104).join(""))}</div>`,
         ]);
     }
-    panels.push([
-      "選手紹介",
-      `<div class="ed-notes">${esc(bio)}</div>${grid(skills.slice(0, 6))}`,
-    ]);
-    block("詳細能力", skills);
+    const recovery = Number.isFinite(q.recovery) ? `<div class="ed-recovery">回復力 ${abilityValue(q.recovery)}</div>` : "";
+    abilities.forEach(([title,labels,values],i)=>{
+      const description = !i && (intro || bio) ? `<div class="ed-bio">${intro ? esc(intro)+"<br>" : ""}${esc(bio)}</div>` : "";
+      panels.push([title, (!i ? recovery : "") + description + radar(labels, values)]);
+    });
+    if (!abilities.length) panels.push(["選手紹介", recovery + `<div class="ed-notes">${esc(bio || "能力記録なし")}</div>`]);
     if (q.pitches?.length) notes("球種", q.pitches);
     function line(label, st) {
       for (let [show, n, fields] of [

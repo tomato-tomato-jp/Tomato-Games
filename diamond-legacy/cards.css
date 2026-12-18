@@ -2221,3 +2221,10 @@ body:has(#editions[open]) {
 #editions .or-confirm [role=alert]{color:#ffc59e}
 #editions .or-confirm button{min-height:44px}
 #editions .or-confirm .or-face{top:0;transform:none}
+.ed-bio{font:500 3.55cqw/1.45 system-ui;color:#e1ebf6;margin:1cqw 0 2.5cqw}
+.ed-recovery{position:absolute;right:0;top:0;display:flex;gap:2cqw;align-items:center;font-size:3.45cqw}
+.ed-radar{display:grid;position:relative;aspect-ratio:100/48;grid-template-columns:24% 52% 24%;grid-template-rows:repeat(3,1fr);align-items:center;text-align:center;margin-top:5cqw}
+.ed-radar svg{position:absolute;inset:0;width:100%;height:100%;color:#6ee2fa}
+.ed-radar>div{font:600 3.6cqw/1.2 system-ui;color:#ccdaeb;white-space:nowrap}
+.ed-rating{display:flex;align-items:center;justify-content:center;gap:1.4cqw;font:800 4.4cqw/1.2 system-ui;font-variant-numeric:tabular-nums;color:white}
+.ed-rating i{font:bold 4cqw/1 system-ui}
