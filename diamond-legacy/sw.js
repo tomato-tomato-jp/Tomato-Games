@@ -1,10 +1,12 @@
 "use strict";
-const VERSION = "100307";
+const VERSION = "100400";
 const CACHE = "diamond-legacy-shell-" + VERSION + "-editions";
 const ART = "diamond-legacy-art-v2";
 const ROOT = new URL("./", self.location.href);
 const INDEX = new URL("index.html", ROOT).href;
 const ASSETS = [
+  "original.js",
+  "original-stars.webp",
   "cards.js",
   "wade-wbc-v1.bin",
   "battle.js",

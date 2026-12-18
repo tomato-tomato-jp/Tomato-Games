@@ -2100,3 +2100,49 @@ body:has(#editions[open]) {
 .ed-special .ed-word b, .ed-special .ed-stamp strong {
   --foil: linear-gradient(115deg,#c7893a,#fff4be 29%,#e4ae58 52%,#ffefbb 72%,#bc853e);
 }
+
+/* Original League */
+#editions .ed-series {display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#editions .ed-series button{min-height:34px;font-size:12px}
+#editions .or-gift{display:flex;align-items:center;justify-content:space-between;width:100%;margin:9px auto;padding:12px 10px;background:linear-gradient(115deg,#152f4a,#23476a 55%,#101e35);border:1px solid #d4af64;color:#ffe7af;font-size:clamp(10px,3vw,13px)}
+.or-gift span,.or-bar b,.or-caption{letter-spacing:.09em;font-weight:800}
+.or-caption{font-size:10px;text-align:center;color:#f6d691;margin:14px 0 4px}
+.or-face {display:block;width:100%;aspect-ratio:1;background:url(./original-stars.webp) no-repeat;background-size:400% 400%;clip-path:inset(.7%)}
+.ed-photo .or-face{position:absolute;inset:-1%;width:102%}
+.or-mark{width:73%;height:auto;display:block;margin:auto;color:var(--trim)}
+.ed-club:has(.or-mark){display:grid;place-items:center;border-radius:50%;border:1cqw double var(--trim);background:linear-gradient(135deg,var(--ink),#050c1a)}
+.or-pack .ed-stamp strong{font-size:12cqw;letter-spacing:.01em}
+.or-pack .ed-stamp{transform:none}
+.or-pack .ed-disc{color:var(--trim)}
+.or-picker{max-width:490px;margin:auto}
+.or-picker .or-bar,.or-picker .or-choices{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:9px 0}
+.or-bar strong{color:#ffe2a2}
+#editions .or-choices button{flex:1;min-width:0;font-size:clamp(8px,2.4vw,11px);padding:4px 0 6px;color:#b8c8da}
+.or-choices .or-mark{width:26px;color:currentColor}
+#editions .or-choices .or-on{border-color:var(--trim);color:var(--trim);background:var(--ink)}
+.or-hero{overflow:hidden;position:relative;border:1px solid var(--trim);border-radius:10px;background:linear-gradient(110deg,var(--ink),#050f1c);min-height:154px;display:flex;align-items:center}
+.or-hero .or-face{position:absolute;width:60%;right:-4%;top:50%;transform:translateY(-50%);mask-image:linear-gradient(90deg,transparent 1%,#000 40%);-webkit-mask-image:linear-gradient(90deg,transparent 1%,#000 40%)}
+.or-hero>div{position:relative;width:57%;padding:12px;text-shadow:0 1px 5px #000}
+#editions .or-hero h2{font:italic bold clamp(25px,7vw,34px) Georgia;color:white;margin:4px 0}
+#editions .or-hero strong{color:var(--trim);font-size:12px}
+#editions .or-picker p{font-size:12px;line-height:1.55;margin:9px 0}
+#editions .or-hero p{color:white}
+.or-line{display:grid;grid-template-columns:44px 28px 1fr 32px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #bde2ff29;font-size:13px;font-weight:bold}
+.or-line small{display:block;color:#a9bdd3;font-size:10px;margin-top:2px}
+.or-line b{color:#9bdeff}
+.or-hero+.or-line b{color:#ffda85}
+.or-line strong{font:italic bold 18px Georgia}
+#editions .or-picker button[data-act=claim]{width:100%;min-height:44px}
+.ed-stage .or-box{aspect-ratio:.72;width:min(90%,66cqh);transform:perspective(800px) rotateY(-13deg) rotateZ(1deg)}
+.or-box:before{inset:2% -6% 1% 88%;border-radius:0;transform:skewY(-16deg);background:linear-gradient(90deg,var(--ink),#071221 90%,#fff7)}
+.or-box .ed-pouch,.or-box .ed-cap{clip-path:none;background:linear-gradient(140deg,var(--ink),#081426);border:1px solid var(--trim)}
+.or-box .ed-cap{height:10%;color:var(--trim);font:bold 6cqw/13cqw Georgia;letter-spacing:.22em}
+.or-box .ed-pouch{top:10%}
+.or-box .ed-pouch:before{display:none}
+.or-box .ed-cap:after,.or-box .ed-pouch:after{opacity:.15}
+.or-box .or-face{width:104%;margin:-2%;mask-image:linear-gradient(black 48%,transparent 97%);-webkit-mask-image:linear-gradient(black 48%,transparent 97%)}
+.or-box-title{position:absolute;inset:auto 5% 6%;font:bold 4cqw system-ui;text-transform:uppercase;letter-spacing:.14em;color:#fff;text-shadow:0 1cqw 2cqw #041124}
+.or-box-title .or-mark{width:22%;filter:drop-shadow(0 1cqw 1cqw #000)}
+.or-box-title strong{display:block;color:var(--trim);font:italic bold 13cqw/1.12 Georgia;letter-spacing:-.06em}
+.or-box-title b{display:block;margin-top:6cqw;padding-top:4cqw;border-top:1px solid var(--trim)}
+#editions .bt-presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:5px}
