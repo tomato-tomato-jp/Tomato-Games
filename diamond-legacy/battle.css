@@ -2,7 +2,7 @@
 #editions .ed-tabs button:last-child{color:#ffe2a1;border-color:#b79151}
 #editions .ed-detail .ed-row:first-of-type button{min-width:0;padding:4px 1px}
 .bt-shell{max-width:650px;margin:auto;padding:calc(6px + env(safe-area-inset-top)) 12px calc(22px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.bt-shell header,.bt-flex,.bt-slot,.bt-profile,.bt-duel{display:flex;align-items:center;gap:7px;justify-content:space-between}
+.bt-shell header,.bt-flex,.bt-profile,.bt-duel{display:flex;align-items:center;gap:7px;justify-content:space-between}
 .bt-shell header{padding:6px 0 10px;border-bottom:1px solid #8ea8c744;color:#f9dea4;letter-spacing:.08em;font: bold 14px Georgia}
 .bt-shell h3,.bt-shell strong,.bt-panel b,.bt-grid b{color:#ffe2a5}
 .bt-shell h3{font-size:15px;margin:13px 0 8px}
@@ -12,10 +12,7 @@
 .bt-panel .ed-row{min-width:114px}
 .bt-panel .ed-row button{min-width:40px}
 #editions .bt-panel>button,#editions .bt-item button{width:100%;margin:5px 0}
-.bt-slot,.bt-item,.bt-log{padding:7px 0;border-bottom:1px solid #9fc3df37}
-.bt-slot>small{min-width:44px;text-align:center}
-#editions .bt-slot button{padding:5px 8px;font-size:12px;max-width:100%}
-#editions .bt-slot button:nth-last-of-type(2),#editions .bt-slot button:last-child:only-of-type{flex:1;min-width:0}
+.bt-item,.bt-log{padding:7px 0;border-bottom:1px solid #9fc3df37}
 #editions .bt-shell button,#editions .bt-shell select{min-height:40px;line-height:1.45;white-space:normal}
 #editions .bt-shell .ed-row>*{min-width:0;padding-inline:3px}
 .bt-shell .bt-flex>.ed-row{max-width:130px}
@@ -42,11 +39,6 @@
 /* Clubhouse */
 .bt-pic{width:48px;pointer-events:none;flex:none}
 #editions .bt-pic .ed-card{line-height:1}
-.bt-slot .bt-pic{width:36px}
-#editions .bt-slot [data-drag=order]{padding:3px;min-width:33px;color:#b2deef}
-#editions .bt-slot [data-bt=profile]{flex:1;padding:4px 1px}
-.bt-slot small:not(:where(.ed-card *)){font-size:10px}
-.bt-slot>small{min-width:27px}
 .bt-scout,.bt-reserve,.bt-catalog>div{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #81a4c74a;font-size:12px}
 .bt-scout>div,.bt-catalog>div>div,.bt-reserve>div+div{flex:1;min-width:0}
 #editions .bt-scout [data-bt=profile]{width:33%;padding:3px 1px;background:none;border:0;color:#eed59b;font-size:11px}
@@ -235,11 +227,6 @@
 #editions .bt-lineup-menu select{flex:1;width:0;min-width:0;text-overflow:ellipsis;font-size:12px}
 #editions .bt-lineup-menu button{flex:none;font-size:12px}
 #editions .bt-shell #bt-title{font-size:16px}
-#editions .bt-slot{gap:5px}
-.bt-role{flex:none;text-align:center;width:46px}
-.bt-role .bt-pic{width:42px;margin:auto}
-.bt-role>small{white-space:nowrap}
-#editions .bt-slot [data-bt=profile]{padding:6px 8px;text-align:left;font-size:13px;background:linear-gradient(115deg,#172d41,#112233);border-color:#4f687d}
 .bt-playername{display:block;font-weight:750;font-size:14px}
 .bt-cardmeta{font-size:11px;color:#bcd2e6}
 .bt-cardmeta b{color:#f1f4ff}
@@ -247,10 +234,7 @@
 .bt-attributes{justify-content:space-between;gap:2px;margin-top:3px;max-width:265px}
 .bt-attributes b{font-size:12px;color:#fff}
 .bt-boost{display:block;color:#7de2cb;font-size:11px}
-#editions .bt-slot [data-bt=profile] small{font-size:11px}
 @media(max-width:375px){
- #editions .bt-slot button[data-bt=pick]{padding-inline:4px}
- #editions .bt-slot [data-bt=profile]{padding-inline:5px}
   .bt-attributes{justify-content:space-around}
 }
 .bt-letter{font:800 1.08em/1 system-ui}
@@ -307,7 +291,6 @@
 .bt-next{grid-column:1/-1;display:flex;align-items:center;gap:6px;justify-content:space-between;padding:6px 0;font-size:12px}
 .bt-next small{flex:none}
 .bt-next strong{text-align:right}
-#editions .bt-slot :is([data-drag=rotation],[data-drag=bullpen]){padding:3px;min-width:33px;color:#b2deef}
 
 /* Final score and the play that put the winning side ahead for good. */
 .bt-victory{grid-area:1/1/-1/-1;min-height:0;display:grid;grid-template-rows:24fr 18fr 16fr 27fr 8fr 7fr;align-items:center;text-align:center;padding:1cqh 2%;background:radial-gradient(ellipse at 50% 8%,#f9cf7430,transparent 33%),linear-gradient(160deg,#102739,#061322 60%,#0a1a2a);border-top:1px solid #e8c17d88;color:#edf6ff}
@@ -349,3 +332,50 @@
 #editions .bt-roles th small{display:block;font-size:10px;color:#acc1d4}
 #editions .bt-roles th:first-child{width:23%}
 #editions .bt-roles th:nth-child(3){width:23%}
+
+/* Each roster entry has its own controls, player summary and equipment shelf. */
+#editions .bt-slot{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:8px;
+ padding:8px;margin:10px 0;border:1px solid #38556b;border-radius:12px;
+ background:linear-gradient(118deg,#142b40,#0d1c2b);
+}
+#editions .bt-slot-head{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700}
+#editions .bt-slot-head button{padding:4px 10px;font-size:12px;min-height:36px}
+#editions .bt-slot-head [data-drag]{width:52px;flex:none;padding:3px;color:#b6e8f7;font-size:14px}
+#editions .bt-slot-head [data-bt=pick]{margin-left:auto}
+#editions .bt-slot [data-bt=profile]{
+ display:grid;grid-template-columns:clamp(58px,17vw,82px) minmax(0,1fr);
+ width:100%;align-items:center;gap:10px;text-align:left;padding:0;border:0;background:transparent;
+}
+#editions .bt-slot [data-bt=profile]:active{opacity:.8}
+.bt-slot .bt-pic{width:100%}
+.bt-player-info{min-width:0;line-height:1.4}
+.bt-player-info .bt-playername{font-size:16px;overflow-wrap:anywhere}
+.bt-player-info .bt-cardmeta{white-space:nowrap;flex-wrap:wrap;gap:2px 7px;font-size:12px}
+.bt-player-info .bt-cardmeta strong{font-size:14px}
+.bt-player-info .bt-attributes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:none;gap:4px}
+.bt-player-info .bt-attributes>span{padding:4px 0}
+.bt-player-info .bt-attributes b{font-size:13px}
+.bt-player-info .bt-positions{line-height:1.45}
+.bt-gear-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;padding-top:8px;border-top:1px solid #9cc0da38}
+#editions .bt-gear-row [data-bt=gearSlot]{
+ display:flex;align-items:center;justify-content:center;gap:5px;padding:4px 2px;
+ color:#dcf0fa;background:#091928;border-color:#355267;min-height:40px;
+}
+.bt-mini{width:clamp(33px,9vw,44px);flex:none;pointer-events:none}
+.bt-gear-label{font:600 10px/1.45 system-ui;white-space:nowrap;text-align:left}
+.bt-gear-label b{display:block;font-size:12px;color:#ffe2a5}
+.bt-gear-label>span{display:block;font-size:9px;color:#a9c4d5}
+.bt-empty-gear{font-size:15px;color:#a2c6da}
+.bt-empty-gear+.bt-gear-label{font-size:12px}
+.bt-park-choice{display:flex;align-items:center;text-align:left;gap:10px}
+.bt-park-choice>span:last-child{margin-left:auto;white-space:nowrap;color:#ffe2a5}
+@media(max-width:359px){
+ #editions .bt-slot{padding:6px}
+ #editions .bt-slot-head{gap:5px;font-size:12px}
+ #editions .bt-slot-head button{padding:3px 6px}
+ #editions .bt-gear-row [data-bt=gearSlot]{gap:2px}
+ .bt-gear-label>span{font-size:8px}
+ .bt-player-info .bt-attributes b{font-size:12px}
+ .bt-player-info .bt-cardmeta strong{font-size:13px}
+}

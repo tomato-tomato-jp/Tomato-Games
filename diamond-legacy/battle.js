@@ -885,6 +885,18 @@ async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
    (boost?'<span class="bt-boost">能力補正 平均 +'+boost+'</span>':'')+
    (i<13?((i>=9||POS[i]!==x.pos)?'<span class="bt-positions">主ポジ'+fitTag(POS[fieldRole(x)],fitFor(x,fieldRole(x)))+'</span>':'')+subPositions(x):'');
  }
+ function gearRow(x,slot){
+  const gear=state.gear?.[x.key]||[];
+  const slots=['バット','スパイク','グラブ'].map((label,k)=>{
+   if(k===0&&slot>=13)return '';
+   const card=ac.item(gear[k]);
+   const thumb=card?'<div class="bt-mini">'+ac.face(card)+'</div>':'<span class="bt-empty-gear">＋</span>';
+   const title=card?'<b>'+card.rank+'</b> '+label:'';
+   const caption=card?title+'<span>'+card.brand[0]+'</span>':label;
+   return button('gearSlot',thumb+'<span class="bt-gear-label">'+caption+'</span>',slot*3+k);
+  });
+  return '<div class="bt-gear-row">'+slots.join('')+'</div>';
+ }
  function deckView(){
   const a=equipped(),park=ac.item(state.stadium);
   if(arm===8&&!spareDH(a))arm=a[8]?.dual&&a.slice(13,18).includes(a[8])?a.indexOf(a[8],13):13;
@@ -893,9 +905,9 @@ async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
   let html=pad('<div class="bt-total">チームOVA <strong>'+totalOf(a).toLocaleString('ja-JP')+'</strong><small>'+a.filter(Boolean).length+' / 26枠</small></div>'+
    '<div class="bt-sums">'+groups.map(([n,ids])=>'<span>'+n+'<b>'+totalOf(a,ids).toLocaleString('ja-JP')+'</b></span>').join('')+'</div>'+
    (a[8]&&a.includes(a[8],13)?'<small>DH兼投手は投打それぞれの起用OVAを加算</small>':'')+'<small>ギア反映済み・連携前（控えは主ポジ）　｜　連携 '+state.chosen.length+'/5　戦術 '+state.cards.length+'/20</small>'+
-   row(button('acOpen',park?'球場　'+park.rank+'　'+esc(park.park):'＋ スタジアムを指定',-1))+
+   row(button('acOpen',park?'<div class="bt-park-choice"><div class="bt-mini">'+ac.face(park)+'</div><span>'+park.rank+'　'+esc(park.park)+'</span><span>変更 ›</span></div>':'＋ スタジアムを指定',-1))+
    lineupMenu()+row(button('auto','おすすめ編成','',false,true),button('clear','編成を解除')))+
-   '<small>打順・先発・救援はそれぞれ番号をドラッグして交換。選手名をタップすると詳細・覚醒を確認できます。</small>';
+   '<small>打順・先発・救援はそれぞれ番号をドラッグして交換。選手をタップで詳細・覚醒、下の装備枠をタップでギアを変更できます。</small>';
   for(const [n,ids] of groups){
    html+='<h3>'+({スタメン:'スタメン ・ 打順',先発:'先発ローテーション',救援:'中継ぎ・抑え'}[n]||n)+'</h3>';
    html+=ids.map((i,j)=>{
@@ -903,10 +915,13 @@ async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
     const boost=x?Math.round(mean(bonus(t,x).slice(i<13?0:6,i<13?6:12))):0;
     const kind=i<9?'order':i<13?'':i<18?'rotation':'bullpen',idx=i<9?j:i;
     const grip=kind?'<button aria-label="'+pos+' '+(j+1)+'番を移動" data-bt="'+(i<9?'up':'pitchUp')+'" data-val="'+idx+'" data-drag="'+kind+'" data-idx="'+idx+'">'+(j+1)+' ⠿</button>':'';
-    return '<div class="bt-slot" '+(kind?'data-drop="'+kind+'" data-idx="'+idx+'"':'')+'>'+grip+
-     '<div class="bt-role">'+(x?pic(x):'')+'<small>'+pos+(x&&i!==8&&(i<9||i>=13)?' '+letter(tier(fit)):'')+'</small></div>'+
-     (x?button('profile',(x===a[8]&&a.includes(x,13)?'<span class="bt-gain">DH兼投手</span>':'')+playerInfo(x,i,boost),all.indexOf(owned[x.key])):button('pick','＋ 選手を選択',i))+
-     (x?'<div class="ac-actions">'+button('pick','変更',i)+button('acOpen','ギア'+(x.gearBoost?' ✓':''),a.indexOf(x))+'</div>':'')+'</div>';
+    const role=pos+(x&&i!==8&&(i<9||i>=13)?' '+letter(tier(fit)):'');
+    const dual=x&&x===a[8]&&a.includes(x,13);
+    const head='<div class="bt-slot-head">'+grip+'<span>'+role+'</span>'+
+     (dual?'<span class="bt-gain">DH兼投手</span>':'')+(x?button('pick','選手変更',i):'')+'</div>';
+    const info=x?button('profile',pic(x)+'<div class="bt-player-info">'+playerInfo(x,i,boost)+'</div>',all.indexOf(owned[x.key])):button('pick','＋ 選手を選択',i);
+    return '<div class="bt-slot" '+(kind?'data-drop="'+kind+'" data-idx="'+idx+'"':'')+'>'+head+info+
+     (x?gearRow(x,a.indexOf(x)):'')+'</div>';
    }).join('');
   }
   return html+'<small>能力補正は連携・チームスキル・代表スキルによる上昇量の平均です。サブポジは適性D以上を表示しています。</small>';
@@ -1308,6 +1323,9 @@ async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
    let write=false,top=false,backPos=false;
    try{
     switch(action){
+     case 'gearSlot':
+      acScroll=box.scrollTop;previous=page;locker.open(Math.floor(v/3));locker.change(v%3+1);
+      page='accessories';top=true;break;
      case 'acOpen':acScroll=box.scrollTop;previous=page;locker.open(v);page='accessories';top=true;break;
      case 'acBack':page=previous;previous='';oldScroll=acScroll;backPos=true;break;
      case 'acType':locker.change(v);top=true;break;
