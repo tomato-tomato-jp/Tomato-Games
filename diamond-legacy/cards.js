@@ -909,6 +909,8 @@ const Editions = (() => {
   }
   const unpackFrom=async(d,ref)=>unpack(await dbRead(d,ref));
   async function buy(d, m, owned, bins, n, cost, label, pack = {}) {
+    if (bins.some(bin => bin[0]?.series === "SPECIAL") && (pack.kind || pack.team || cost !== prices[0]))
+      throw Error("WBCパックは全世界のみ購入できます");
     if (
       m.pending ||
       ![1, 10].includes(n) ||
@@ -1698,6 +1700,16 @@ ${Array.from({ length: 9 }, (_, i) => `<path d="M${6 + i * 2} ${95 + i * 11}Q${5
   function insignia(t) {
     return dlEventLogo("WBC","mark") + `<span class="ed-flag" role="img" aria-label="${esc(t.country)}">${flagCode(t.flag)}</span>`;
   }
+  // Resolve retired players at render time so existing cards and snapshots stay intact.
+  const bookPortraits = new WeakMap();
+  function cardPhoto(r,c,full) {
+    const book = c && r.id === c.user ? bookPortraits.get(c) : null;
+    const face = book && (!Number.isInteger(r.face) || r.face === book.original) ? book.photo : r.face;
+    if (Number.isInteger(face)) return sprite("faces",face,dlArtPath(face),full);
+    if (typeof face === "string" && legacyPhotoData({face}))
+      return `<img src="${face}" decoding="async" alt="">`;
+    return "";
+  }
   function front(r, c, full = false) {
     let t = r.teams.at(-1),
       s = r.s,
@@ -1722,7 +1734,7 @@ ${Array.from({ length: 9 }, (_, i) => `<path d="M${6 + i * 2} ${95 + i * 11}Q${5
       );
     return `<div class="ed-card g${+r.grade}" ${style(t)}>
 ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
- <div class="ed-photo">${Number.isInteger(r.face) ? sprite("faces", r.face, dlArtPath(r.face), full) : ""}</div>
+ <div class="ed-photo">${cardPhoto(r,c,full)}</div>
  <div class="ed-top"><b>THE LEGACY <i>◆</i> ${esc(r.series)}</b><strong>${grades[r.grade]}</strong></div>
  <div class="ed-year">${+r.year}　${r.series === "SPECIAL" ? "WBC" : r.years ? +r.years + "年目" : "年次不明"}</div>
  <div class="ed-ova"><small>OVA</small>${+r.ova}</div>
@@ -1972,6 +1984,10 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         const changed=await LegacyBattle.hydrate(all,ref=>unpackFrom(d,ref),(i,n)=>box.textContent="対戦データを準備中　"+i+" / "+n);
         if(changed||migrate)await commit(d,m,owned);
       }
+      for (const b of books) {
+        const c = m.series["c"+b.id];
+        if (c) bookPortraits.set(c,{original:b.artIndex,photo:legacyPortrait(b)});
+      }
       let catalogs = Object.values(m.series).filter((c) => c.book),
         wades = catalogs.filter(isWade).sort((a,b)=>(b.wbc?.length||0)-(a.wbc?.length||0)),
         shared = null,
@@ -2076,6 +2092,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         );
       }
       function packOptions() {
+        if (series === "SPECIAL") kind = 0;
         const controls = [];
         let clubs = packClubs;
         const family = (t) => t.winter ? "ウィンターリーグ"
@@ -2119,7 +2136,8 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         if (series==="SPECIAL" && !rows.length) return switcher();
         return (
           switcher() +
-          `<div class="ed-row">${select("kind", pair(pick.slice(0,series==="SPECIAL" ? 2 : pick.length).map((p, i) => p + " · " + prices[i] + " C")), kind)}</div>${controls}
+          (series === "SPECIAL" ? "" : `<div class="ed-row">${select("kind", pair(pick.map((p, i) => p + " · " + prices[i] + " C")), kind)}</div>${controls}`) +
+          `
   <section class="ed-store">${wrapper(series, label, team, kind, wadeFace(current()))}<div><small>5 CARDS / PACK</small><h2>${cost} C</h2>
   ${btn("buy", "1パック購入", 1, !size || m.balance < cost, "on")}${btn("buy", "10パック・" + fmt(cost * 10) + " C", 10, !size || m.balance < cost)}
   ${series==="SPECIAL" && m.balance<cost ? `<p>あと${fmt(cost-m.balance)} C で購入できます</p>` : ""}
