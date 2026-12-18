@@ -1,10 +1,12 @@
 "use strict";
-const VERSION = "100513";
+const VERSION = "100514";
 const CACHE = "diamond-legacy-shell-" + VERSION + "-editions";
 const ART = "diamond-legacy-art-v2";
 const ROOT = new URL("./", self.location.href);
 const INDEX = new URL("index.html", ROOT).href;
 const ASSETS = [
+  "welcome.js",
+  "art-v2/events/event-04.webp",
   "original.js",
   "original-stars.webp",
   "cards.js",
