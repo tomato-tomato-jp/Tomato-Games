@@ -230,7 +230,7 @@ window.LegacyAccessories=(()=>{
   const tile=(x,tag='')=>'<div class="ed-tile">'+btn('acc',face(x),'detail|'+x.key,false,'ed-plain')+'<div>'+tag+'　×'+m.accessories[x.key]+'</div></div>';
   function own(){
    const all=list(m,type);
-   return '<section class="ac"><div class="ed-row">'+act('players','‹ 選手カード')+'<span>ACCESSORY SERIES</span></div><div class="ac-controls">'+['すべて',...types].map((t,i)=>act('filter',t,i-1,false,type===i-1)).join('')+'</div>'+
+   return '<section class="ac"><div class="ac-controls">'+['すべて',...types].map((t,i)=>act('filter',t,i-1,false,type===i-1)).join('')+'</div>'+
     '<p>'+all.length+'種 ・ '+all.reduce((s,x)=>s+m.accessories[x.key],0)+'枚　／　対戦の「編成」で装着</p>'+
     '<div class="ed-grid">'+all.slice(offset,offset+20).map(x=>tile(x,x.rank)).join('')+'</div>'+
     (all.length>20?'<div class="ed-row">'+act('more','前へ',-20,!offset)+act('more','次へ',20,offset+20>=all.length)+'</div>':'')+'</section>';

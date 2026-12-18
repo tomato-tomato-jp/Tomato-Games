@@ -2506,6 +2506,14 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           b.setAttribute("aria-pressed", String(chosen.has(k)));
         }
       }
+      function collectionTabs(){
+        const accessories=tab==="ACCESSORY";
+        const category=(value,label,art,active)=>
+          `<button type="button" data-act="acc" data-v="${value}" aria-pressed="${active}"><span aria-hidden="true">${art}</span><b>${label}</b></button>`;
+        return '<div class="ed-collection-tabs" role="group" aria-label="カードの種類">'+
+          category("players|","選手カード",Originals.face(Originals.stars[0].photo),!accessories)+
+          category("own","アクセサリー",LegacyAccessories.art(false),accessories)+'</div>';
+      }
       function collection() {
         let result = search(all, filters, query, sort).filter(
             (r) => !focus || encode([r.world, r.id]) === focus,
@@ -2891,7 +2899,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         const refocusMore=!!document.activeElement?.matches?.("#editions .ed-more");
         box.innerHTML = `<div class="ed-shell ${reader ? "ed-reading" : detail ? "ed-detail" : tab === "開封" && !unsealed ? "ed-sealed" : ""}"><header><div class="ed-logo"></div><span>◉ ${fmt(m.balance)} C</span>${btn("close", "タイトルに戻る")}</header>
   ${reader || detail || zoomAccessory || tab === "開封" || choosing ? "" : shopNavigation()}
-  ${!detail && !batch && tab===tabs[1] ? btn("acc","ACCESSORY SERIES　›","own",false,"ac-crumb") : ""}
+  ${!detail && !zoomAccessory && !batch && (tab===tabs[1] || tab==="ACCESSORY") ? collectionTabs() : ""}
   ${body}${receipt ? `<div class="ed-receipt" role="status">${esc(receipt)}</div>` : ""}</div>`;
         if(refocusMore)box.querySelector(".ed-more")?.focus({preventScroll:true});
         if (receipt) {
@@ -3002,7 +3010,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       };
       box.onclick = (e) => {
         let b = e.target.closest("[data-act]");
-        if (!b) return;
+        if (!b || b.dataset.act==="acc" && b.getAttribute?.("aria-pressed")==="true") return;
         let { act, v } = b.dataset,
           a = file(),
           k = detail?.key;
