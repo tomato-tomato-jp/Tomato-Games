@@ -254,7 +254,11 @@ window.LegacyAccessories=(()=>{
   function detail(){
    if(!large)return '';
    const x=item(large);
-   return '<div class="ed-row">'+act('back','‹ 戻る')+'<span>'+esc(x.title)+'</span></div><div class="ed-spot g'+x.grade+'">'+face(x)+'</div>';
+   const destination=m.pending?.accessory?'開封結果に戻る':'所持カードに戻る';
+   const arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>';
+   const stack='<svg viewBox="0 0 40 32" aria-hidden="true"><path d="M10 26 4 24 9 5l5 1M30 26l6-2-5-19-5 1"/><rect x="13" y="4" width="14" height="24" rx="2"/><path d="m20 12 4 4-4 4-4-4z" fill="currentColor"/></svg>';
+   return btn('acc',arrow+'<span>'+destination+'</span>'+stack,'back|',false,'ac-detail-back')+
+    '<div class="ed-spot ac-focus g'+x.grade+'" role="group" aria-label="'+esc(x.title)+'">'+face(x)+'</div>';
   }
   function progress(){
    const held=list(m,-1);

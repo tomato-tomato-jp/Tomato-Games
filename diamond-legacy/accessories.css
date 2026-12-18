@@ -119,3 +119,19 @@
  #editions .ac-selected strong{font-size:15px}
  #editions .ac-selected small{letter-spacing:.06em}
 }
+
+/* The rare-card burst expands outside the card, including over navigation. */
+#editions .ed-spot::before{pointer-events:none}
+#editions .ac-focus{z-index:0}
+#editions button.ac-detail-back{
+ position:relative;z-index:2;display:grid;grid-template-columns:40px 1fr 40px;
+ align-items:center;justify-items:center;width:100%;min-height:48px;margin:8px 0 0;
+ touch-action:manipulation;isolation:isolate;color:#ffe7b5;border:1px solid #bd995e;
+ background:linear-gradient(115deg,#28495b,#112435 40%,#162c3c 76%,#315060);
+ box-shadow:inset 0 1px #fff2,0 3px 9px #0003;font-size:15px;letter-spacing:.055em
+}
+#editions .ac-detail-back>*{pointer-events:none}
+#editions .ac-detail-back svg{width:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+#editions .ac-detail-back svg:last-child{width:36px;stroke-width:1.5}
+#editions .ac-detail-back span{width:100%;border-inline:1px solid #edce884d}
+#editions button.ac-detail-back:active{background:#f5d897;color:#132737}
