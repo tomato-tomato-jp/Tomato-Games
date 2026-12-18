@@ -170,12 +170,16 @@ function metric(s,p){
  return p?[s.pk/o,-s.phr/o,-s.pbb/o,(s.pk-s.pbb)/o,s.pk,o/(s.bf||1),s.gs+s.w+s.qs,s.hld-s.er/o,s.pg,s.sv]:
  [avg(s),s.hr,obp(s),-s.k/n,obp(s),s.rbi,(s.d+s.t)/n,avg(s),avg(s),s.phg,s.po+s.ast,s.ast,-(s.err||0)/(f+1),s.dp,s.fg,s.t,s.sb,s.r,s.h/n,s.sb/(1+s.sb+s.cs)];
 }
+function inferredField(r,hand){
+ return initFieldPositions({id:typeof r.id==='number'?r.id:r.i,pos:POS[fieldRole(r)],role:r.role,dual:r.dual,hand},Number(r.world.split('-')[0])||0);
+}
+const defenseType=r=>fieldType(POS[fieldRole(r)],r.duel.field);
 function stamp(r,q,peers){
- const s=q.scouting??r.s,lv=r.lv,seed=Number(r.world.split('-')[0])||0;
+ const s=q.scouting??r.s,lv=r.lv;
  const ratings=a=>Array.from({length:6},(_,i)=>Number.isFinite(a?.[i])?a[i]:r.ova),bat=ratings(q.bat),pit=ratings(q.pit);
  pit[3]=q.breaking??pit[3];pit[5]=q.stability??pit[5];
- const hand=q.hand||"",field=q.field||initFieldPositions({id:typeof r.id==='number'?r.id:r.i,pos:r.pos,role:r.role,dual:r.dual,hand},seed);
- const d=r.duel={level:0,master:0,origin:q.origin,nat:q.nat||side(r).flag,hand,bat,pit,field,guess:!q.field,
+ const hand=q.hand||"",field=q.field||inferredField(r,hand);
+ const d=r.duel={level:0,master:0,origin:q.origin,nat:q.nat||side(r).flag,hand,bat,pit,field,guess:!q.field,fieldModel:1,
   usage:pitchRoles(r.s,q.usage?.[lv]),titles:q.honors||[],entry:q.years?r.year-q.years+1:null,approx:!q.bat||!q.pit,skills:[]};
  if(!r.grade)return;
  const honors=d.titles.filter(h=>!h.includes("月間")&&h.includes("二軍")===!!lv).join(" ");
@@ -220,6 +224,15 @@ function stamp(r,q,peers){
 }
 // Compute distributions once per league, level and role, discarding each season after use.
 async function hydrate(cards,read,progress){
+ let upgraded=false;
+ for(const r of cards){
+  const d=r.duel;
+  if(!d?.guess||d.fieldModel===1||!hitter(r))continue;
+  d.field=inferredField(r,d.hand);
+  d.fieldModel=1;
+  roleCache.delete(d);
+  upgraded=true;
+ }
  const groups=new Map();
  for(const r of cards)if(!r.duel||(thrower(r)&&!r.duel.pitches)){
   if(!groups.has(r.h.ref))groups.set(r.h.ref,new Set());
@@ -249,7 +262,7 @@ async function hydrate(cards,read,progress){
    if(thrower(r))storePitches(r,data[r.i]);
   }
  }
- return groups.size;
+ return groups.size||Number(upgraded);
 }
 function skills(r){
  const d=r.duel;
@@ -265,7 +278,7 @@ function skillStars(k){
 function summary(r){
  const d=r.duel;
  return {skills:skills(r).map(([name,,k])=>name+(k?" "+starText(k.stars):"")).concat("覚醒Lv."+d.level+" ・ 特能Lv."+d.master),
- roles:[...(hitter(r)?POS.map(p=>p+" "+tier(p==="DH"?100:d.field[p]||0)):[]),...(thrower(r)?roles.map((p,i)=>p+" "+tier(d.usage.fit[i])):[])]};
+ roles:[...(hitter(r)?[defenseType(r),...POS.map(p=>p+" "+tier(p==="DH"?100:d.field[p]||0))]:[]),...(thrower(r)?roles.map((p,i)=>p+" "+tier(d.usage.fit[i])):[])]};
 }
 const tactics=[
  ["コンパクトスイング",1,"ミート+10・パワー−10"],
@@ -781,7 +794,7 @@ function profile(r,all,front){
  }).join('');
  const skillPanel=pad('<h3>スキル</h3>'+(skillRows||'Nカードにはスキルがありません。')+'<p>効果は倍率適用前の値です。</p>');
  const ratings=
- (hitter(r)?pad(chart('野手能力',BATLAB,d.bat)+roleTable(r,order9())):'')+
+ (hitter(r)?pad(chart('野手能力',BATLAB,d.bat)+'<p>守備タイプ　<strong>'+defenseType(r)+'</strong></p>'+roleTable(r,order9())):'')+
  (thrower(r)?pad(chart('投手能力',PITLAB,d.pit)+roleTable(r,[9,10,11,12])):'');
  return '<article class="bt-profile"><button type="button" class="bt-mini" data-bt="viewCard" aria-label="カードを拡大して見る">'+front(r)+'</button><div><small>'+r.year+' ・ '+rarity[r.grade]+' '+r.series+'</small><h2>'+name(r)+'</h2>'+esc(side(r).team)+ova+'所持 '+r.count+'枚</div></article>'+
  pad('<h3>覚醒</h3>'+[false,true].map(skill=>{
@@ -820,7 +833,7 @@ function tactic(i,act,v,off=false,on=false,attr='',price=tactics[i][1]){
  const n=tactics[i][0],type=typeOf(i);
  return '<button class="bt-tac '+(on?'selected':'')+'" data-bt="'+act+'" data-val="'+v+'" '+attr+' style="--ink2:'+tone(type)+'" aria-label="'+n+' '+price+'ポイント" '+(off?(act==='hand'?'aria-disabled="true"':'disabled'):'')+'><i>'+price+'</i><em>'+['BAT','DEF','RUN','ACE'][type]+'</em>'+glyph(art[i])+'<span>'+n+'</span></button>';
 }
-const extras=x=>POS.slice(0,8).filter(pos=>pos!==x.pos&&x.duel.field[pos]>=40);
+const extras=x=>POS.slice(0,8).filter(pos=>pos!==POS[fieldRole(x)]&&x.duel.field[pos]>=40);
 const abbreviate=p=>p==='DH'?p:p?.[0]||'';
 const shortName=x=>{
  const parts=displayName(x.name).trim().split(/\s+/);
@@ -914,16 +927,16 @@ async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
    }
   };
   const terms=search.toLowerCase().split(/\s+/).filter(Boolean);
-  results=all.filter(x=>(pitching?thrower(x):hitter(x))&&(quality<0||x.grade===quality)&&isMatch(x)&&(!terms.length||terms.every(w=>[x.name,side(x).team,side(x).league,x.year,x.pos,rarity[x.grade],x.duel.nat,nat(x),...extras(x),...skills(x).map(a=>a[0])].join(' ').toLowerCase().includes(w))))
+  results=all.filter(x=>(pitching?thrower(x):hitter(x))&&(quality<0||x.grade===quality)&&isMatch(x)&&(!terms.length||terms.every(w=>[x.name,side(x).team,side(x).league,x.year,x.pos,rarity[x.grade],x.duel.nat,nat(x),hitter(x)?defenseType(x):"",...extras(x),...skills(x).map(a=>a[0])].join(' ').toLowerCase().includes(w))))
    .map(x=>({x,v:value(x)})).sort((a,b)=>direction*(typeof a.v==='number'?a.v-b.v:String(a.v).localeCompare(String(b.v),'ja'))||slotOVA(b.x,slot)-slotOVA(a.x,slot)).map(a=>a.x);
   return '<div class="bt-flex"><h3>'+pos+'　'+results.length+'件</h3>'+button('remove','枠を空ける',slot)+button('cancel','戻る')+'</div>'+
-   row('<input id="bt-search" placeholder="選手・国・球団・スキル" value="'+esc(search)+'">',button('find','検索'))+
+   row('<input id="bt-search" placeholder="選手・国・球団・スキル・守備タイプ" value="'+esc(search)+'">',button('find','検索'))+
    row(select('grade',[[-1,'全レア'],...rarity.map((s,i)=>[i,s])],quality),select('filterPos',[['','全適性'],...(pitching?roles:POS.slice(0,8)).map(p=>[p,p+' D以上'])],filterPos))+
    '<div class="bt-flex">'+select('sort',options,sortKey)+button('direction',direction===1?'昇順 ↑':'降順 ↓')+'</div>'+
    results.slice(offset,offset+20).map((x,j)=>{
     const ev=evaluation(x,slotRole(x,slot)),used=conflict(team,slot,x),dual=x.dual&&(slot===8?team.includes(x,13):pitching&&team[8]===x),d=x.duel;
     const fits=pitching?'<div class="bt-positions">'+roles.map((p,i)=>fitTag(p,d.usage.fit[i])).join('')+'</div>':
-     '<div class="bt-positions">主ポジ'+fitTag(POS[fieldRole(x)],fitFor(x,fieldRole(x)))+'</div>'+subPositions(x,true);
+     '<div class="bt-positions">主ポジ'+fitTag(POS[fieldRole(x)],fitFor(x,fieldRole(x)))+'　'+defenseType(x)+'</div>'+subPositions(x,true);
     return '<div class="bt-scout"><button data-bt="profile" data-val="'+all.indexOf(x)+'">'+pic(x)+'詳細・覚醒'+scoutAwakening(x)+'</button><div><b>'+name(x)+'</b> ・ '+rarity[x.grade]+
      '<div class="bt-scout-ova">起用OVA <strong>'+ev.value+'</strong><small>基礎 '+ev.base+(ev.loss?'　適性 −'+ev.loss:'')+'</small></div>' +'<small>'+x.year+'　'+esc(nat(x))+' ・ '+esc(side(x).team)+'</small>'+
      '<div class="bt-stock"><b>所持 '+x.count+'枚</b><span>覚醒素材　能力 '+(d.level>=awaken.length-1?'MAX':stock(x)+'枚')+' ／ 特殊 '+(!x.grade?'—':d.master>=master.length-1?'MAX':specialStock(x)+'枚')+'</span></div>'+
