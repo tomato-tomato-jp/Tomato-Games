@@ -1071,7 +1071,7 @@ const Editions = (() => {
     ],
     scores = [
       (r) => r.last,
-      (r) => r.ova,
+      (r) => LegacyBattle.cardOVA(r),
       (r) => r.grade,
       (r) => r.year,
       null,
@@ -1770,7 +1770,9 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
  <div class="ed-photo">${cardPhoto(r,c,full)}</div>
  <div class="ed-top"><b>THE LEGACY <i>◆</i> ${esc(r.series)}</b><strong>${grades[r.grade]}</strong></div>
  <div class="ed-year">${+r.year}　${r.series === "SPECIAL" ? "WBC" : r.years ? +r.years + "年目" : "年次不明"}</div>
- <div class="ed-ova"><small>OVA</small>${+r.ova}</div>
+ ${r.series==="ORIGINAL"&&r.dual
+   ? `<div class="ed-ova ed-two-way"><small>打 OVA</small>${LegacyBattle.cardOVA(r)}<small>投 OVA</small>${LegacyBattle.cardOVA(r,true)}</div>`
+   : `<div class="ed-ova"><small>OVA</small>${LegacyBattle.cardOVA(r)}</div>`}
  <div class="ed-relief"></div><div class="ed-base"><div class="ed-club">${r.series === "ORIGINAL" ? Originals.badge(t.id) : r.series === "SPECIAL" ? insignia(t) : logos.has(t.logo) ? sprite("logos", logos.get(t.logo), t.logo, full) : emblem(t)}</div>
  <div class="ed-pos">${esc(r.pos)}　·　${r.series === "ORIGINAL" ? (r.dual?"先発・抑え":r.id%26>=13?(r.id%26===25?"抑え":r.id%26<18?"先発":"中継ぎ"):"ORIGINAL") : r.series === "SPECIAL" ? (r.amateur ? "アマチュア" : "代表") : r.h.winter ? "WINTER" : r.level == null && !s.pa && !s.pg ? "階級未記録" : tierName(r.lv)}</div>
  <strong style="font-size:${sizeOf(displayName(r.name), 8.6)}cqw">${esc(displayName(r.name))}</strong>
@@ -1887,7 +1889,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
     let [heading, content] = panels[page];
     return {
       card: `<div class="ed-card ed-back g${r.grade}" ${style(t)}>${tooling}<article class="ed-print">
- <div class="ed-backhead"><small>THE LEGACY / ${esc(r.series)} · ${+r.year}</small><strong style="font-size:${sizeOf(displayName(r.name), 7, 64)}cqw">${esc(displayName(r.name))}</strong><div>${esc(q.nat ? nationName(q.nat) : "国籍未記録")}　${Number.isFinite(q.age)?q.age+"歳":""}　${esc(r.pos)}　${esc(q.hand || "")}</div><b>OVA ${+r.ova}</b></div>
+ <div class="ed-backhead"><small>${r.series==="ORIGINAL"&&r.dual?"":"THE LEGACY / "}${esc(r.series)} · ${+r.year}</small><strong style="font-size:${sizeOf(displayName(r.name), 7, 64)}cqw">${esc(displayName(r.name))}</strong><div>${esc(q.nat ? nationName(q.nat) : "国籍未記録")}　${Number.isFinite(q.age)?q.age+"歳":""}　${esc(r.pos)}　${esc(q.hand || "")}</div><b>OVA ${LegacyBattle.cardOVALabel(r)}</b></div>
  <div class="ed-history">${r.series === "SPECIAL" ? `<div class="ed-back-emblem">${insignia(t)}</div>` : ""}${esc(t.team)}<br>${esc(teamField(r,t,"league"))}</div>
  <section><h4 style="font-size:${sizeOf(heading, 4, 78)}cqw">${esc(heading)}</h4>${content}</section>
  <div class="ed-backfoot"><div>${esc(specialCaption(r,c))}</div><small>${grades[r.grade]}　·　#${serial(r)}</small></div></article></div>`,

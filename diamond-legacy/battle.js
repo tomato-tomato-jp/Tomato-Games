@@ -131,6 +131,16 @@ function evaluation(r,role,initial=false){
  return cache.rows[key]={base,rank,loss,value:Math.max(0,base-loss)};
 }
 const slotOVA=(r,i)=>evaluation(r,slotRole(r,i)).value;
+// The printed rating is independent of training and the current lineup.
+// Keep the edition's original OVA as its immutable draw band and variant key.
+function cardOVA(r,pitching=false){
+ if(r.series!=="ORIGINAL"||!r.duel||!Originals.star(r.id))return r.ova;
+ const role=r.dual?(pitching?9:8):slotRole(r,r.id%26);
+ return evaluation(r,role,true).value;
+}
+function cardOVALabel(r){
+ return r.series==="ORIGINAL"&&r.dual?'打 '+cardOVA(r)+' ／ 投 '+cardOVA(r,true):String(cardOVA(r));
+}
 function roleTable(r,ids){
  return '<h3>起用OVA</h3><table class="bt-growth bt-roles"><thead><tr><th>起用</th><th>基礎</th><th>適性</th><th>補正</th><th>OVA</th></tr></thead><tbody>'+
  ids.map(i=>{
@@ -762,7 +772,7 @@ function profile(r,all,front){
     return '<tr><th scope="row">'+n+'</th><td>'+ability(base)+'</td><td>'+ability(now)+'</td><td>'+(now>base?'<span class="bt-gain">+'+(now-base)+'</span>':'—')+'</td></tr>';
    }).join('')+'</tbody></table>';
  };
- const ova='<h3>カードOVA '+r.ova+'</h3>';
+ const ova='<h3>カードOVA '+cardOVALabel(r)+'</h3>';
  const skillRows=skills(r).map(([n,s,k],i)=>{
   const base=multiplier(r,i,0),now=multiplier(r,i);
   const type=i<d.skills.length?'個人':k?'固有':r.grade===4?'チーム':'国際大会';
@@ -1398,5 +1408,5 @@ function spent(r){
  !d.skills.every(valid)||(r.grade>=3?!valid(d.unique):!!d.unique)||!d.field||![d.bat,d.pit,d.usage?.counts,d.usage?.fit].every(a=>Array.isArray(a)&&Array.from(a).every(v=>v==null||Number.isFinite(v))))return NaN;
  return awaken[d.level]+master[d.master];
 }
-return {installStarter,spent,hydrate,summary,open,autoDeck,optimalOrder,eligible,links,unlock,start,step,play,starter,skills,available,usable};
+return {cardOVA,cardOVALabel,installStarter,spent,hydrate,summary,open,autoDeck,optimalOrder,eligible,links,unlock,start,step,play,starter,skills,available,usable};
 })();
