@@ -793,6 +793,7 @@ const Editions = (() => {
       m.albums.some((x) => x.keys.some((k) => !Object.hasOwn(a.owned, k)))
     )
       throw Error("所持枚数・ファイルが不正です");
+    LegacyAccessories.validate(m);
     // Never replay purchases over a divergent or more recent wallet.
     let advance =
       !local.rev ||
@@ -2262,6 +2263,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
           ]);
         } finally { clearTimeout(timer); }
         m=next;owned=cards;all=Object.values(owned);
+        accessoryStore=LegacyAccessories.store(m,btn,uuid);
       }
       function giftBanner(){
         if(m.boxTeams?.length)return "";
@@ -2291,6 +2293,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
          ${btn("claim",team.team+" を受け取る",preview,false,"on")}
         </section>`;
       }
+      let accessoryStore=LegacyAccessories.store(m,btn,uuid);
       function shop() {
         if(choosing)return chooseBox();
         const controls = packOptions(),
@@ -2823,6 +2826,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
       function render() {
         let body = detail
           ? view()
+          : tab === "アクセサリ" ? accessoryStore.view()
           : tab === "開封"
             ? opening()
             : tab === tabs[0]
@@ -2843,6 +2847,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         const reader = !detail && tab === tabs[2] && reading;
         box.innerHTML = `<div class="ed-shell ${reader ? "ed-reading" : detail ? "ed-detail" : tab === "開封" && !unsealed ? "ed-sealed" : ""}"><header><div class="ed-logo"></div><span>◉ ${fmt(m.balance)} C</span>${btn("close", "タイトルに戻る")}</header>
   ${reader || detail || tab === "開封" || choosing ? "" : `<div class="ed-row ed-tabs">${tabs.map((t) => btn(t==="対戦"?"battle":"tab", t, t, false, tab === t ? "on" : "")).join("")}</div>`}
+  ${!detail && !choosing && !batch && (tab===tabs[0]||tab===tabs[1]) ? btn("acc",tab===tabs[0]?"アクセサリシリーズ　／　スタジアム・ギア ›":"所持アクセサリ　›",tab===tabs[0]?"shop":"own",false,"ac-link") : ""}
   ${body}${receipt ? `<div class="ed-receipt" role="status">${esc(receipt)}</div>` : ""}</div>`;
         if (receipt) {
           receipt = "";
@@ -3003,6 +3008,11 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
               confirmTeam=null;
               choosing=false;shown.clear();featured.clear();unsealed=false;reveal="";tab="開封";box.scrollTop=0;break;
             }
+            case "acc":
+              if(m.pending)return;
+              tab="アクセサリ";
+              save=accessoryStore.handle(v,box);
+              break;
             case "battle":
               if(!window.LegacyBattle)throw Error("対戦データを再読み込みしてください");
               await LegacyBattle.open({m,owned,books,world:w,opponent,viewer:battleViewer,front:r=>front(r,m.series[r.career]||original),initial:detail,save:()=>commit(d,m,owned)});
