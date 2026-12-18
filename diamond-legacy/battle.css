@@ -19,7 +19,9 @@
 .bt-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .bt-grid>div{background:#06142199;border-radius:5px;padding:7px}
 .bt-grid b{float:right}
-.bt-profile{margin:15px 0;justify-content:space-evenly}
+.bt-profile{margin:15px 0;gap:5%;justify-content:center}
+.bt-profile>div{min-width:0;flex:1;overflow-wrap:anywhere}
+.bt-profile-card .ed-card{width:100%;pointer-events:none}
 .bt-mini{width:min(34vw,165px);position:relative;pointer-events:none}
 .bt-duel{justify-content:space-evenly;margin:8px 0;text-align:center}
 .bt-face{width:39%;font-size:12px}
@@ -251,7 +253,7 @@
 #editions .bt-shell select[data-sel=sort]{flex:1;min-width:0;width:0}
 #editions .bt-shell [data-bt=direction]{flex:none}
 
-#editions .bt-profile button.bt-mini{pointer-events:auto;cursor:zoom-in;padding:0;flex:none;background:none;border:0;line-height:1}
+#editions .bt-profile button.bt-profile-card{width:min(43%,180px);pointer-events:auto;cursor:zoom-in;padding:0;flex:none;background:none;border:0;line-height:1}
 #editions .bt-stars{display:inline-block;white-space:nowrap;color:#ffda83;letter-spacing:.04em;margin-inline-start:.35em;line-height:1.3;font-family:system-ui,sans-serif}
 
 /* Player growth — keep original ratings and permanent gains separate. */
@@ -393,4 +395,22 @@
 .bt-pitch::after{
  content:"";position:absolute;bottom:4px;left:8px;right:8px;height:2px;border-radius:2px;
  background:linear-gradient(to right,var(--tone) var(--quality),#ffffff20 var(--quality))
+}
+
+#editions .bt-breakdown th:first-child{width:23%;font-size:12px}
+#editions .bt-breakdown thead th:first-child{font-size:13px;letter-spacing:0}
+#editions .bt-breakdown :is(th,td):nth-child(2){width:20%}
+#editions .bt-breakdown :is(th,td):last-child{width:23%}
+#editions .bt-breakdown td:nth-child(3)::before{display:none}
+#editions .bt-breakdown thead th:nth-child(3){color:#ffdb8b}
+#editions .bt-growth .bt-gear-delta,#editions .bt-breakdown thead th:nth-child(4){color:#80efda}
+#editions .bt-breakdown .bt-gear-delta{background:#1eb4991a;border-color:#69e9ca66}
+#editions .bt-breakdown .bt-ability{gap:3px;font-size:12px}
+#editions .bt-breakdown td:last-child .bt-ability{color:#fff7df;font-size:15px}
+.bt-breakdown .bt-zero{color:#7b90a3}
+.bt-roles .bt-delta{display:inline-block;margin-left:4px}
+.bt-roles td:last-child:has(.bt-delta) strong{display:block}
+@media(max-width:359px){
+ #editions .bt-breakdown td:last-child .bt-ability{font-size:13px}
+ #editions .bt-breakdown .bt-gain{font-size:11px;min-width:0}
 }

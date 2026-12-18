@@ -141,11 +141,12 @@ function cardOVA(r,pitching=false){
 function cardOVALabel(r){
  return r.series==="ORIGINAL"&&r.dual?'打 '+cardOVA(r)+' ／ 投 '+cardOVA(r,true):String(cardOVA(r));
 }
-function roleTable(r,ids){
+function roleTable(r,ids,active){
  return '<h3>起用OVA</h3><table class="bt-growth bt-roles"><thead><tr><th>起用</th><th>基礎</th><th>適性</th><th>補正</th><th>OVA</th></tr></thead><tbody>'+
  ids.map(i=>{
-  const {base,rank,loss,value}=evaluation(r,i),delta=value-evaluation(r,i,true).value;
-  return '<tr><th>'+roleName(i)+(i>=9&&!r.duel.usage.estimated?'<small>'+r.duel.usage.counts[i-9]+'登板</small>':'')+'</th><td>'+base+'</td><td>'+letter(rank)+' '+num(fitFor(r,i))+'</td><td>'+(loss?'−'+loss:'—')+'</td><td><strong>'+value+'</strong>'+(delta>0?'<em class="bt-delta">+'+delta+'</em>':'')+'</td></tr>';
+  const {base,rank,loss,value}=evaluation(active,i),trained=evaluation(r,i).value;
+  const delta=trained-evaluation(r,i,true).value,gear=value-trained;
+  return '<tr><th>'+roleName(i)+(i>=9&&!r.duel.usage.estimated?'<small>'+r.duel.usage.counts[i-9]+'登板</small>':'')+'</th><td>'+base+'</td><td>'+letter(rank)+' '+num(fitFor(r,i))+'</td><td>'+(loss?'−'+loss:'—')+'</td><td><strong>'+value+'</strong>'+(delta>0?'<em class="bt-delta">+'+delta+'</em>':'')+(gear>0?'<em class="bt-delta bt-gear-delta">+'+gear+'</em>':'')+'</td></tr>';
  }).join('')+'</tbody></table>';
 }
 function pitchRoles(s,records){
@@ -789,14 +790,14 @@ function scoutAwakening(x){
  const meter=(title,n,max)=>'<span>'+title+'<b>'+n+' / '+max+'</b></span><progress aria-label="'+title+'覚醒" value="'+n+'" max="'+max+'"></progress>';
  return '<span class="bt-mastery">'+meter('選手能力',level,awaken.length-1)+(x.grade?meter('特殊能力',skill,master.length-1):'')+'</span>';
 }
-function profile(r,all,front){
+function profile(r,all,front,active=r){
  const d=r.duel;
+ const chip=(v,gear=false)=>v?'<span class="bt-gain'+(gear?' bt-gear-delta':'')+'">+'+v+'</span>':'<span class="bt-zero">—</span>';
  const chart=(title,names,vals)=>{
-  if(!d.level)return '<h3>'+title+'</h3><div class="bt-grid">'+names.map((n,i)=>'<div>'+n+' '+ability(vals[i])+'</div>').join('')+'</div>';
-  return '<table class="bt-growth"><thead><tr><th scope="col">'+title+'</th><th scope="col">初期</th><th scope="col">現在</th><th scope="col">上昇</th></tr></thead><tbody>'+
+  return '<table class="bt-growth bt-breakdown"><thead><tr><th scope="col">'+title+'</th><th scope="col">初期</th><th scope="col">覚醒</th><th scope="col">ギア</th><th scope="col">現在</th></tr></thead><tbody>'+
    names.map((n,i)=>{
-    const base=vals[i],now=stat(r,i+(vals===d.pit?6:0));
-    return '<tr><th scope="row">'+n+'</th><td>'+ability(base)+'</td><td>'+ability(now)+'</td><td>'+(now>base?'<span class="bt-gain">+'+(now-base)+'</span>':'—')+'</td></tr>';
+    const k=i+(vals===d.pit?6:0),base=vals[i],gear=active.gearBoost?.[k]||0;
+    return '<tr><th scope="row">'+n+'</th><td>'+ability(base)+'</td><td>'+chip(gain(r,k))+'</td><td>'+chip(gear,true)+'</td><td>'+ability(stat(active,k))+'</td></tr>';
    }).join('')+'</tbody></table>';
  };
  const ova='<h3>カードOVA '+cardOVALabel(r)+'</h3>';
@@ -808,15 +809,15 @@ function profile(r,all,front){
  }).join('');
  const skillPanel=pad('<h3>スキル</h3>'+(skillRows||'Nカードにはスキルがありません。')+'<p>効果は倍率適用前の値です。</p>');
  const ratings=
- (hitter(r)?pad(chart('野手能力',BATLAB,d.bat)+'<p>守備タイプ　<strong>'+defenseType(r)+'</strong></p>'+roleTable(r,order9())):'')+
- (thrower(r)?pad(chart('投手能力',PITLAB,d.pit)+roleTable(r,[9,10,11,12])):'');
- return '<article class="bt-profile"><button type="button" class="bt-mini" data-bt="viewCard" aria-label="カードを拡大して見る">'+front(r)+'</button><div><small>'+r.year+' ・ '+rarity[r.grade]+' '+r.series+'</small><h2>'+name(r)+'</h2>'+esc(side(r).team)+ova+'所持 '+r.count+'枚</div></article>'+
+ (hitter(r)?pad(chart('野手能力',BATLAB,d.bat)+'<p>守備タイプ　<strong>'+defenseType(r)+'</strong></p>'+roleTable(r,order9(),active)):'')+
+ (thrower(r)?pad(chart('投手能力',PITLAB,d.pit)+roleTable(r,[9,10,11,12],active)):'');
+ return '<article class="bt-profile"><button type="button" class="bt-profile-card" data-bt="viewCard" aria-label="カードを拡大して見る">'+front(r)+'</button><div><small>'+r.year+' ・ '+rarity[r.grade]+' '+r.series+'</small><h2>'+name(r)+'</h2>'+esc(side(r).team)+ova+'所持 '+r.count+'枚</div></article>'+
  pad('<h3>覚醒</h3>'+[false,true].map(skill=>{
   const n=skill?d.master:d.level,a=skill?master:awaken,done=n===a.length-1;
   const count=sum(materials(all,r,skill).map(o=>o.count-1));
-  return '<div class="bt-item bt-training"><b>'+(skill?'特殊能力':'選手能力')+'　'+n+' / '+(a.length-1)+'</b><progress aria-label="'+(skill?'特殊能力':'選手能力')+'覚醒" value="'+n+'" max="'+(a.length-1)+'"></progress>'+(done||skill&&!r.grade?'':'<div class="bt-next"><small>次の覚醒</small><strong>'+nextGain(r,skill)+'</strong></div>')+button('train',done?'MAX':skill&&!r.grade?'スキルなし':'覚醒する　素材 '+count+' / '+(a[n+1]-a[n]),Number(skill),!train(all,r,skill),true)+'</div>';
+  return '<div class="bt-item bt-training"><b>'+(skill?'特殊能力':'選手能力')+'　'+n+' / '+(a.length-1)+'</b><progress aria-label="'+(skill?'特殊能力':'選手能力')+'覚醒" value="'+n+'" max="'+(a.length-1)+'"></progress>'+(done||skill&&!r.grade?'':'<div class="bt-next"><small>次の覚醒</small><strong>'+nextGain(active,skill)+'</strong></div>')+button('train',done?'MAX':skill&&!r.grade?'スキルなし':'覚醒する　素材 '+count+' / '+(a[n+1]-a[n]),Number(skill),!train(all,r,skill),true)+'</div>';
  }).join('')+'<small>能力は同じ選手・年度・シリーズの別レアも使用。特能は完全一致のみ。各カードの最後の1枚は残ります。</small>')+
- (d.level?ratings+skillPanel:skillPanel+ratings)+
+ ratings+skillPanel+
  '<p>'+esc(d.titles.join(' ／ '))+'</p>';
 }
 // Small illustrated badges are shared by the playbook and live action bar.
@@ -1296,7 +1297,7 @@ async function open({m,owned,books,world,front,initial,save,opponent,viewer}){
  };
  function render(reset=false){
   if(page==='match'&&!g&&!state.cpuPark)state.cpuPark=ac.draw(true);
-  const body=page==='accessories'?locker.view(deck()):page==="profile"?profile(r,all,front):page==="pick"?picker():page==="deck"?deckView():page==="links"?linkView():page==="tactics"?tacticsView():matchView();
+  const body=page==='accessories'?locker.view(deck()):page==="profile"?profile(r,all,front,equipped().find(x=>x?.key===r.key)):page==="pick"?picker():page==="deck"?deckView():page==="links"?linkView():page==="tactics"?tacticsView():matchView();
   root.classList.toggle("bt-live",!!g);
   if(g){root.innerHTML=body;box.scrollTop=0;return}
   root.innerHTML='<header>'+(logo?.outerHTML||'<b>THE LEGACY</b>')+button(page==='accessories'?'acBack':page==='profile'&&previous?'return':'exit','‹ 戻る')+'</header>'+
