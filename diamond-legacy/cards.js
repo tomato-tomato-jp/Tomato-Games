@@ -13,7 +13,8 @@ const Editions = (() => {
       [10, 30, 60],
       [5, 20, 45, 30],
     ],
-    prices = [100, 150, 200, 300, 500],
+    prices = [300, 450, 600, 900, 1500],
+    packPrice = (series, kind = 0) => series === "SPECIAL" ? 500 : prices[kind],
     pick = ["全世界", "国", "リーグ", "地区", "球団"],
     fields = ["", "country", "league", "district", "team"],
     rank = (v) => (v >= 85 ? 3 : v >= 75 ? 2 : v >= 60 ? 1 : 0),
@@ -907,9 +908,15 @@ const Editions = (() => {
   const matches = (r, k, v) =>
     !v ||
     (fields.includes(k) ? r.teams.some((t) => teamField(r,t,k) === v) : String(r[k]) === v);
-  function binsFor(rows, k, v) {
-    let bins = grades.map(() => []);
-    for (let r of rows) if (matches(r, k, v)) bins[r.grade].push(r);
+  function binsFor(rows, k = "", v = "", eligible = null) {
+    const bins = grades.map(() => []);
+    // Rows are already scoped to one series and career. Only LR bypasses club filters.
+    for (const r of rows) {
+      if (r.grade === 4 || (eligible ? r.teams.some(t => eligible.has(t)) : matches(r, k, v)))
+        bins[r.grade].push(r);
+    }
+    // A filter with no regular cards must never become an LR-only pack.
+    if (!bins.slice(0, 4).some(b => b.length)) bins[4] = [];
     return bins;
   }
   const unpackFrom=async(d,ref)=>unpack(await dbRead(d,ref));
@@ -929,12 +936,13 @@ const Editions = (() => {
     return {...r,age,pos,role,dual,face,years,amateur,lv,s:q.stats[lv],level,count:0};
   }
   async function buy(d, m, owned, bins, n, cost, label, pack = {}, gift=null, extra=[]) {
-    if (bins.some(bin => bin[0]?.series === "SPECIAL") && (pack.kind || pack.team || cost !== prices[0]))
-      throw Error("WBCパックは全世界のみ購入できます");
+    const series = bins.find(bin => bin.length)?.[0].series;
+    if ((series === "SPECIAL" || series === "ORIGINAL") && (pack.kind || pack.team))
+      throw Error("このパックは全世界のみ購入できます");
     if (
       m.pending ||
       ![1, 10].includes(n) ||
-      !prices.includes(cost) ||
+      (!gift && (!series || !Number.isFinite(cost) || cost !== packPrice(series, pack.kind))) ||
       (gift ? m.boxTeams?.length : m.balance < n * cost)
     )
       throw Error("購入できません");
@@ -2161,12 +2169,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         packTeam = kind ? clubs[0] : null;
         val = packTeam?.[fields[kind]] || "";
         // Match all levels on the same club, even for mid-season transfers.
-        if (kind) {
-          const eligible = new Set(clubs);
-          bins = grades.map(() => []);
-          for (const r of rows)
-            if (r.teams.some((t) => eligible.has(t))) bins[r.grade].push(r);
-        } else bins = binsFor(rows, "", "");
+        bins = binsFor(rows, "", "", kind ? new Set(clubs) : null);
         return controls.length ? `<div class="ed-path">${controls.join("")}</div>` : "";
       }
       let choosing=false,preview=0;
@@ -2191,7 +2194,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         if(choosing)return chooseBox();
         const controls = packOptions(),
           odds = probabilities(bins),
-          cost = prices[kind],
+          cost = packPrice(series, kind),
           counts = variantCounts(bins),
           size = counts.reduce((n, count) => n + count, 0),
           team = packTeam,
@@ -2199,11 +2202,11 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
         if (series==="SPECIAL" && !rows.length) return giftBanner()+switcher();
         return (
           giftBanner()+switcher() +
-          (series === "SPECIAL" || series==="ORIGINAL" ? "" : `<div class="ed-row">${select("kind", pair(pick.map((p, i) => p + " · " + prices[i] + " C")), kind)}</div>${controls}`) +
+          (series === "SPECIAL" || series==="ORIGINAL" ? "" : `<div class="ed-row">${select("kind", pair(pick.map((p, i) => p + " · " + fmt(packPrice(series, i)) + " C")), kind)}</div>${controls}`) +
           `
-  <section class="ed-store">${wrapper(series, label, team, kind, wadeFace(current()))}<div><small>5 CARDS / PACK</small><h2>${cost} C</h2>
+  <section class="ed-store">${wrapper(series, label, team, kind, wadeFace(current()))}<div><small>5 CARDS / PACK</small><h2>${fmt(cost)} C</h2>
   ${btn("buy", "1パック購入", 1, !size || m.balance < cost, "on")}${btn("buy", "10パック・" + fmt(cost * 10) + " C", 10, !size || m.balance < cost)}
-  ${series==="SPECIAL" && m.balance<cost ? `<p>あと${fmt(cost-m.balance)} C で購入できます</p>` : ""}
+  ${size && m.balance<cost ? `<p>あと${fmt(cost-m.balance)} C で購入できます</p>` : ""}
   <p>${size ? fmt(size) + "種類 ・ " + fmt(new Set(bins.flat().map((r) => r.id)).size) + "人" : "対象の確定年度なし"}</p></div></section>
   <div class="ed-odds" style="grid-template-columns:repeat(${series==="SPECIAL"?6:5},1fr)">${counts.slice(0,series==="SPECIAL"?6:5).map((count, i) => `<span>${grades[i]}<b>${+odds[i].toFixed(4)}%</b>${fmt(count)}種</span>`).join("")}</div>`
         );
@@ -2840,7 +2843,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
               const t=Originals.teams[preview];
               if(!confirm(t.team+" の26枚と500 Cを受け取りますか？選べるのは1チームだけです。"))return;
               const extra=await prepareOriginal();
-              await buy(d,m,owned,[[],[],[],[],[],[]],1,100,"STARTER BOX ・ "+t.team,{pack:"STARTER",kind:0,team:t,boxTeam:preview},
+              await buy(d,m,owned,[[],[],[],[],[],[]],1,0,"STARTER BOX ・ "+t.team,{pack:"STARTER",kind:0,team:t,boxTeam:preview},
                 {picks:starterRows(original,data,preview),team:preview,coins:500},extra);
               choosing=false;all=Object.values(owned);shown.clear();featured.clear();unsealed=false;reveal="";tab="開封";box.scrollTop=0;break;
             }
@@ -2901,6 +2904,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
               await load();
               break;
             case "buy": {
+              const cost = packPrice(series, kind);
               if (
                 !confirm(
                   series +
@@ -2909,7 +2913,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
                     " " +
                     v +
                     "パックを " +
-                    fmt(prices[kind] * v) +
+                    fmt(cost * v) +
                     " C で購入しますか？",
                 )
               )
@@ -2927,7 +2931,7 @@ ${r.grade >= 2 ? tooling : ""}<div class="ed-print">
                 owned,
                 bins,
                 +v,
-                prices[kind],
+                cost,
                 packLabel(series, current(), series==="ORIGINAL"?"ALL TEAMS":val),
                 { pack: val, kind, team: t },null,series==="ORIGINAL"?await prepareOriginal():[],
               );
