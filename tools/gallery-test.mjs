@@ -74,7 +74,7 @@ console.log('probe: '+JSON.stringify(await pg.evaluate(async()=>{
  if(choosePitchTraining(w,BREAKING_PITCHES[14][0])||BREAKING_PITCHES.some(([x])=>x.includes("スクリュー")))throw Error("pitch limit");
  const storage=await db();await dbWrite(storage,"test-pitches",JSON.stringify(w));
  const restored=JSON.parse(await dbRead(storage,"test-pitches")).players[0],mix=pitchMix(restored,0,0),sheets=LegacyBattle.pitchSheets(restored,{...restored,pitches:dlSavedPitches(restored)});
- if(mix.length!==15||sheets.length!==3||!mix.every(x=>JSON.stringify(sheets).includes(x.name)))throw Error("pitch pages");
+ if(mix.length!==15||sheets.length!==1||!mix.every(x=>JSON.stringify(sheets).includes(x.name)))throw Error("pitch pages");
  const r={id:2520,i:0,name:"Wade Justice",role:"P",h:{ref:"wbc"},duel:{pit:p.pit,pitches:[{name:"スクリューボール",offset:4,learned:true}]}};
  await LegacyBattle.hydrate([r],async()=>[{}]);
  if(r.duel.pitches.length!==6||!r.duel.pitches.some(x=>x.name==="高速シンカー")||r.duel.hand!=="右投右打")throw Error("Wade");
@@ -239,7 +239,7 @@ async function checkCompetitions(){
  if(await dbRead(await db(),'release-test')!=='existing')throw Error('Save probe missing');
  const pool=Originals.create();
  if(pool.index.length!==130||pool.clubs.length!==5)throw Error('Starter pool');
- if(!document.querySelector('script[src*="original.js?v=100515c1"]'))throw Error('Starter cache');
+ if(!document.querySelector('script[src*="original.js?v=100515c2"]'))throw Error('Starter cache');
  const totals={};
  for(const [id,park] of Object.entries(LegacyAccessories.parks())){
   if(!/^p[012]-/.test(id))continue;
@@ -361,6 +361,20 @@ for(const tab of await p.evaluate(()=>Object.keys(D))){
  await p.locator('#close').click()
 }
 await p.evaluate(async()=>{const urls=[...new Set(Object.values(D).flat().filter(x=>x.photo).map(x=>new URL(x.photo,dev).href))];for(let i=0;i<urls.length;i+=25)await Promise.all(urls.slice(i,i+25).map(u=>fetch(u,{method:'HEAD'})))});
+await p.evaluate(()=>openTab('オリジナル'));
+await p.fill('#q','大神');
+await p.locator('.tile').first().click();await p.locator('#flip').click();
+for(let i=0;i<2;i++)await p.locator('#controls button').filter({hasText:'次へ'}).click();
+const chart=p.locator('#large .ed-arm-map');
+await chart.waitFor({timeout:5000});
+assert.equal(await chart.locator('[data-arm-item]').count(),7);
+const toggle=chart.locator('[data-arm-slot]').first();
+await toggle.click({timeout:4000});assert.equal(await toggle.getAttribute('data-step'),'1');
+console.log('probe: pitch map '+await chart.evaluate(m=>{
+ const rect=m.getBoundingClientRect(),foot=m.closest('.ed-card').querySelector('.ed-backfoot').getBoundingClientRect();
+ return JSON.stringify([rect.width,rect.height,foot.top-rect.bottom])
+}));
+await p.locator('#close').click();
 await p.evaluate(()=>openTab('WBC'));
 await p.fill('#q','Wade Justice');await p.evaluate(()=>{choices.レア.value='LR';apply()});
 await p.locator('.tile').first().waitFor();
