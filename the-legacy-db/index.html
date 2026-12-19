@@ -1,12 +1,11 @@
-<!doctype html><html lang="ja"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name=theme-color content="#0b1721"><meta name=robots content=noindex><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"><link rel=manifest href="manifest.webmanifest"><link rel=apple-touch-icon href="180.png"><title>THE LEGACY • DB</title>
+<!doctype html><html lang="ja"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name=theme-color content="#0b1721"><meta name=robots content=noindex><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"><link rel=manifest href="manifest.webmanifest"><link rel=apple-touch-icon href="180.png"><title>THE LEGACY • DB</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b1721;color:#edf3f6;font:14px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:env(safe-area-inset-top) 0 calc(36px + env(safe-area-inset-bottom))}main{max-width:1320px;margin:auto;padding:0 clamp(14px,3vw,44px)}header,.row,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{padding:22px 0;border-bottom:1px solid #304350;justify-content:space-between}strong{letter-spacing:.16em}em,small{color:#7ae2cf;font:600 12px monospace;letter-spacing:.08em}em{border:1px solid;border-radius:4px;padding:3px 6px}p,summary,#meta{color:#a7bdca}h1{font-size:clamp(23px,4vw,34px);line-height:1.3;margin:14px 0}button,input,select,label{font:inherit;background:#172a38;color:inherit;border:1px solid #38505d;border-radius:8px;padding:9px 13px;cursor:pointer;max-width:100%}input,select{font-size:16px;min-width:0}input{width:250px}nav{gap:6px;margin:18px 0}nav button{border:0;background:transparent;color:#b8ceda;font-weight:600}button.on,.cta{background:#7ae2cf;color:#09232b;font-weight:bold}button:hover,label:hover{border-color:#7ae2cf}section,dialog{background:#10222f;border:1px solid #29404f;border-radius:14px;color:inherit;padding:20px}#intro{max-width:620px;margin:8vh auto;padding:clamp(20px,4vw,46px)}#intro p{margin:22px 0}#meta{font-size:12px;margin-top:10px}.wrap{overflow:auto;max-height:63vh;border:1px solid #29414d;border-radius:12px;margin-top:14px}table{border-spacing:0;white-space:nowrap;width:100%;text-align:right}th,td{padding:12px 14px;border-bottom:1px solid #253947}th{position:sticky;top:0;background:#203644;color:#b9ced6;z-index:2;cursor:pointer;font-size:12px}td{background:#10212d}td:first-child,th:first-child{position:sticky;left:0;text-align:left;z-index:1;font-weight:600;box-shadow:1px 0 #2d4653}th:first-child{z-index:3}tr:hover td{background:#203746}tbody tr{cursor:pointer}.cards{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));margin:16px 0}.cards section{padding:13px}.cards b{display:block;font-size:23px;color:#ffcf88}.cards span{color:#adc2cf;font-size:12px}.row{gap:7px}.sp{flex:1}dialog{width:min(94%,640px);max-height:87dvh}dialog::backdrop{background:#020a11c9}dialog button{float:right}#msg{color:#ffc778}details{margin-top:22px}summary{cursor:pointer}.muted{color:#9bb3c1;font-size:12px}#count{margin:14px 0 0}.hi{color:#7ae2cf}.lo{color:#ffbd83}#tools{margin-top:15px}#hero{width:56px;height:56px;border-radius:12px} [hidden]{display:none!important}@media(max-width:560px){td,th{padding:10px 9px}nav{flex-wrap:nowrap;overflow:auto}nav button{white-space:nowrap;padding:9px}header{padding:16px 0}#tools input{width:100%}strong{font-size:12px}#fileLabel{font-size:12px}.cards{grid-template-columns:1fr 1fr}}
-</style>
-<main><header><div><strong>THE LEGACY</strong>　<em>DB</em></div><label id=fileLabel for=file>データ読込</label><input hidden id=file type=file accept=".json,application/json"></header>
-<div id=msg role=status></div><section id=intro><img id=hero src="180.png"><h1>ゲームデータを調べる</h1><p>スターターの戦力比較、選手検索、装備・球場・リーグの設定を確認できます。</p><p>iPhoneでは共有メニューからホーム画面に追加し、追加したアイコンから開いてください。その後、ファイルに保存した専用の JSON を選びます。</p><label for=file class=cta>データファイルを選ぶ</label><p class=muted>読み込んだ内容はこの端末内に保存します。ゲームのセーブファイルは使用しません。ブラウザとホーム画面で保存先が異なる場合があります。</p></section>
-<div hidden id=app><div id=meta></div><nav id=tabs></nav><small id=kicker></small><h1 id=title></h1><div id=summary></div><div id=tools class=row></div><div class=row id=count></div><div class=wrap><table><thead id=head></thead><tbody id=body></tbody></table></div><p id=note></p>
-<details><summary>データ管理</summary><p>更新時は新しいJSONを読み込んでください。元ファイルは別途保管してください。ゲームのセーブには影響しません。</p><button id=clear>端末内のDBデータを削除</button></details></div>
-<dialog id=detail><button onclick="this.parentNode.close()">閉じる</button><div id=info></div></dialog></main>
+#gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(42%,185px),1fr));gap:21px 13px;margin:20px 0}.tile{min-width:0;text-align:left;background:none;border:0;padding:0}.art{pointer-events:none;aspect-ratio:59/86}.cap{margin-top:10px;font-weight:700;line-height:1.35}.sub{color:#92abbc;font-size:12px}.tile:hover .cap,#mode{color:#7ae2cf}#large{width:min(95%,37dvh,350px);margin:4px auto 18px;clear:both;touch-action:none;aspect-ratio:59/86}#switch{justify-content:center}#detail{padding:12px 14px}#detail button{padding:7px 9px;font-size:13px}#detail>button{margin-bottom:8px}#info{padding:10px}#gallery[hidden],#switch[hidden]{display:none}.art[data-failed]::after{content:'画像を確認';color:#faa}#tabs{flex-wrap:wrap}#tabs button{padding:8px}#count{flex-wrap:wrap}.tile:focus-visible{outline:2px solid #7ae2cf}</style>
+<main><header><div><strong>THE LEGACY</strong>　<em>DB</em></div><button onclick="location.reload()">更新 ↻</button></header><div id=msg role=status></div><section id=intro><img id=hero src="180.png"><h1>DEV版を読み込み中</h1><p>カードと球場のデータを取得しています。</p></section>
+<div hidden id=app><div id=meta></div><nav id=tabs></nav><small id=kicker></small><h1 id=title></h1><div id=summary></div><div id=tools class=row></div><div class=row id=count></div><div id=gallery></div><div class=wrap><table><thead id=head></thead><tbody id=body></tbody></table></div><p id=note></p>
+</div>
+<dialog id=detail><button onclick="this.parentNode.close()">閉じる</button><div id=large></div><div class=row id=switch></div><div id=info></div></dialog></main>
 <script>
 const $=id=>document.getElementById(id),esc=v=>String(v??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 let D,tab=0,rows=[],filtered=[],sort='',dir=1,group='先発9人',db;
@@ -41,7 +40,7 @@ function draw(){
  tools='<input id=q type=search placeholder="名前・球団・IDで検索" aria-label="検索">';
  for(const k of [[''],['球団','役割','守備位置','レア','投打','国籍'],['レア'],['区分'],[]][tab])tools+=select(k,[...new Set(rows.map(r=>r[k]))],k);
  }
- $('summary').innerHTML=top;$('tools').innerHTML=tools+'<button id=reset>リセット</button>';
+ if(tab===3)top='<p>球場カードはSRで表示。表には補正前の値を掲載。</p>'; $('summary').innerHTML=top;$('tools').innerHTML=tools+'<button id=reset>リセット</button>';
  if(!tab)$('group').value=group;
  $('tools').oninput=()=>{if(!tab){group=$('group').value;go(0)}else render()};
  $('reset').onclick=()=>{group='先発9人';go(tab)};
@@ -49,7 +48,7 @@ function draw(){
 }
 let subset='';
 function go(i,team='',scope=''){tab=i;sort='';dir=1;subset=scope;draw();if(team){$('球団').value=team;render()}document.querySelector('.wrap').scrollTo(0,0)}
-function render(){
+function render(){limit=24;
  const cols=Object.keys(rows[0]),q=($('q')?.value||'').trim().toLowerCase();
  filtered=rows.filter(r=>(!subset||groups[subset](D.players.find(p=>p.id===r.ID)))&&Object.values(r).join(' ').toLowerCase().includes(q)&&[...$('tools').querySelectorAll('select')].every(e=>!tab||!e.value||r[e.id]===e.value));
  const val=v=>sort==='レア'?grades.indexOf(v):v;
@@ -62,26 +61,107 @@ function render(){
  if(!tab&&typeof r[k]==='number'){const a=rows.map(x=>x[k]),lo=Math.min(...a),hi=Math.max(...a);if(lo!==hi)cls=r[k]===hi?'hi':r[k]===lo?'lo':'';
  if(D.labels.includes(k))bg='background:linear-gradient(90deg,#184844 '+r[k]+'%,#10212d '+r[k]+'%)'}
  return '<td class="'+cls+'" style="'+bg+'">'+esc(r[k])+'</td>'}).join('')+'</tr>').join('')||'<tr><td>該当なし</td></tr>';
- $('body').onclick=e=>{const r=filtered[e.target.closest('tr').dataset.i];if(!r)return;if(!tab)return go(1,r.球団,group);
+ grid();$('body').onclick=e=>{const r=filtered[e.target.closest('tr').dataset.i];if(!r)return;if(!tab)return go(1,r.球団,group);
  const p=tab===1?D.players.find(x=>x.id===r.ID):null;
- $('info').innerHTML='<small>'+labels[tab]+'</small><h2>'+esc(Object.values(r)[0])+'</h2>'+esc(p?.intro||'')+cards(Object.entries(r).slice(1).filter(([k,v])=>v!=null&&k!=='拠点'))+(p&&Object.keys(p.field).length?'<h3>守備適性</h3>'+cards(Object.entries(p.field)):'')+(r.拠点?esc(r.拠点):'');$('detail').showModal();$('detail').scrollTop=0};
+ $('info').innerHTML='<small>'+labels[tab]+'</small><h2>'+esc(Object.values(r)[0])+'</h2>'+esc(p?.intro||'')+cards(Object.entries(r).slice(1).filter(([k,v])=>v!=null&&k!=='拠点'))+(p&&Object.keys(p.field).length?'<h3>守備適性</h3>'+cards(Object.entries(p.field)):'')+(r.拠点?esc(r.拠点):'');preview(r);if(!$('detail').open)$('detail').showModal();$('detail').scrollTop=0};
  $('csv').onclick=()=>{const a=document.createElement('a');a.download='legacy-'+tab+'.csv';a.href=URL.createObjectURL(new Blob(['\ufeff'+[cols,...filtered.map(r=>cols.map(k=>r[k]))].map(row=>row.map(v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 }
 function show(d){
- D=d;$('intro').hidden=true;$('app').hidden=false;$('fileLabel').textContent='データ更新';
- $('meta').textContent='v'+d.version+'　選手 '+d.players.length+'　装備 '+d.gear.length+'　球場 '+d.parks.length+'　リーグ '+d.leagues.length;
- group='先発9人';go(0)
+ D=d;$('intro').hidden=true;$('app').hidden=false;
+ $('meta').textContent='DEV  /  v'+d.version+'　選手 '+d.players.length+'　装備 '+d.gear.length+'　球場 '+d.parks.length+'　リーグ '+d.leagues.length;
+ group='先発9人';go(1)
 }
-function save(d){return new Promise((ok,fail)=>{const tx=db.transaction('catalog','readwrite');tx.oncomplete=ok;tx.onabort=fail;const s=tx.objectStore('catalog');if(d)s.put(d,1);else s.clear()})}
-const openDB=indexedDB.open('TheLegacyDeveloperCatalog',1);
-openDB.onupgradeneeded=()=>openDB.result.createObjectStore('catalog');
-openDB.onsuccess=()=>{db=openDB.result;db.transaction('catalog').objectStore('catalog').get(1).onsuccess=e=>{if(e.target.result&&!D)show(e.target.result)}};
-openDB.onerror=()=>$('msg').textContent='端末への保存ができません。';
-$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';const old=D;
- try{if(f.size>20000000)throw Error();const d=JSON.parse(await f.text());
- if(!['players','teams','gear','parks','leagues','labels'].every(k=>Array.isArray(d[k])&&d[k].length)||!d.players.every(p=>p.stats&&p.bat?.length===6&&p.pit?.length===6&&p.field)||!d.gear.every(x=>x.boost?.length===12)||!d.leagues.every(x=>Array.isArray(x.cities)))throw Error();
- show(d);$('msg').textContent='';try{await save(d)}catch{$('msg').textContent='今回の表示のみです。端末に保存できませんでした。'}
- }catch{if(old)show(old);$('msg').textContent='専用のJSONファイルを選択してください。'}};
-$('clear').onclick=async()=>{if(confirm('この端末の閲覧用データを削除しますか？')){await save(null);location.reload()}};
+let gallery=true,selected,side=-1,total=1,limit=24;
+const artFor=r=>tab===1?D.art[D.players.findIndex(x=>x.id===r.ID)]:D.extras[r.ID];
+function paint(el,html){
+ const root=el.shadowRoot||el.attachShadow({mode:'open'});
+ if(!root.firstChild)root.innerHTML='<link rel="stylesheet" href="../the-legacy-dev/cards.css"><link rel="stylesheet" href="../the-legacy-dev/accessories.css"><style>*{box-sizing:border-box}.ed-card{aspect-ratio:59/86;display:block}img{max-width:100%}</style><div></div>';
+ const content=root.lastChild;
+ content.innerHTML=html.replaceAll('src="./','src="../the-legacy-dev/').replaceAll('src="art-v2/','src="../the-legacy-dev/art-v2/');
+ for(const img of content.querySelectorAll('img')){img.loading=el.id==='large'?'eager':'lazy';img.onerror=()=>{el.dataset.failed='1';img.style.visibility='hidden'}}
+}
+function grid(){
+ const on=gallery&&tab>=1&&tab<=3;
+ document.querySelector('.wrap').hidden=on;
+ $('gallery').hidden=!on;$('gallery').replaceChildren();
+ if(tab>0&&tab<4){const b=document.createElement('button');b.textContent=on?'表で見る':'カード表示';b.id='mode';b.onclick=()=>{gallery=!gallery;render()};$('count').prepend(b)}
+ if(!on)return;
+ if(!filtered.length)$('gallery').textContent='該当なし';
+ filtered.slice(0,limit).forEach((r,i)=>{
+ const b=document.createElement('button');b.className='tile';b.innerHTML='<div class="art"></div><div class="cap">'+esc(Object.values(r)[0])+'</div><div class="sub">'+esc(tab===1?r.球団+' · '+r.守備位置:tab===2?r.レア:r.球団)+'</div>';
+ b.onclick=()=>$('body').rows[i].cells[0].click();$('gallery').append(b);paint(b.firstChild,artFor(r))
+ });
+ if(filtered.length>limit){const b=document.createElement('button');b.style.gridColumn='1/-1';b.textContent='さらに表示　'+limit+' / '+filtered.length;b.onclick=()=>{limit+=24;grid()};$('gallery').append(b)}
+}
+function controls(){
+ $('switch').innerHTML='';
+ const btn=(label,act)=>{const b=document.createElement('button');b.textContent=label;b.onclick=act;$('switch').append(b)};
+ const i=filtered.indexOf(selected);
+ if(i>0)btn('‹ 前のカード',()=>inspect(i-1));
+ if(tab===1)btn(side<0?'裏面を見る':'表面に戻る',()=>flip(side<0?0:-1));
+ if(i<filtered.length-1)btn('次のカード ›',()=>inspect(i+1));
+ if(side>=0){if(side)btn('‹ 前頁',()=>flip(side-1));$('switch').append(' '+(side+1)+' / '+total+' ');if(side+1<total)btn('次頁 ›',()=>flip(side+1))}
+}
+function flip(n){side=n;if(n<0)paint($('large'),artFor(selected));else frame.contentWindow.postMessage({type:'flip',id:selected.ID,page:n},'*');controls()}
+function inspect(i){$('body').rows[i].cells[0].click()}
+function preview(r){
+ selected=r;side=-1;total=1;$('large').hidden=tab===4;$('switch').hidden=tab===4;
+ if(tab===4)return;
+ paint($('large'),artFor(r));controls();
+ const el=$('large');el.onpointermove=e=>{const a=el.getBoundingClientRect(),x=(e.clientX-a.left)/a.width-.5,y=(e.clientY-a.top)/a.height-.5,c=el.shadowRoot.querySelector('.ed-card');if(!c)return;
+ c.style.setProperty('--turn','perspective(850px) rotateX('+(-y*22)+'deg) rotateY('+(x*26)+'deg)');
+ c.style.setProperty('--beam',(50+x*145)+'%');c.style.setProperty('--angle',(119+x*66)+'deg');c.style.setProperty('--spectrum',(x*210)+'deg')};
+ el.onpointerup=el.onpointerleave=()=>{const c=el.shadowRoot.querySelector('.ed-card');for(const k of ['--turn','--beam','--angle','--spectrum'])c?.style.removeProperty(k)};
+}
+
+async function extract(){
+ const {starterRows,originalSeries,materialize,front,reverse}=window.__inspect();
+ const d=Originals.create(),teams=Originals.teams;
+ const grades=['N','R','SR','UR','LR'],series=originalSeries(),deck=[];
+ const players=teams.flatMap(t=>starterRows(originalSeries(),d,t.id).map((r,j)=>{
+  const a=d.details[r.i],s=a.stats[0],star=Originals.star(r.id);
+  deck.push(materialize(r,a));return {id:r.id,team:t.team,name:r.name,ova:r.ova,grade:grades[r.grade],pos:a.pos,hand:a.hand,nat:a.nat,age:a.age,dual:a.dual,order:t.order.indexOf(j)+1,role:a.dual?'二刀流':a.role==='B'?t.order.includes(j)?'先発野手':'控え':s.gs?'先発投手':s.sv?'抑え':'中継ぎ',bat:a.bat,pit:a.pit,field:a.field,stats:s,intro:star?.intro};
+ }));
+ const A=LegacyAccessories,parks=Object.entries(A.parks()).map(([id,v])=>({id,club:v.club,park:v.park,...Object.fromEntries(['hrL','hrR','hit','doubles','triples'].map(k=>[k,v.p[k]]))}));
+ const gear=[];
+ for(let i=1;i<=3;i++)for(let j=0;j<8;j++)for(let k=0;k<5;k++){const x=A.item('g'+i+j+':'+k);if(x)gear.push({id:x.key,name:x.title,grade:x.rank,boost:x.boost})}
+ await LegacyBattle.hydrate(deck,async key=>key.endsWith('-data')?d.details:d);
+ const art=deck.map(r=>front(r,series,true));
+ const extras=Object.fromEntries(gear.map(g=>[g.id,A.face(A.item(g.id))]));
+ for(const p of parks)extras[p.id]=A.face(A.item(p.id+':2'));
+ window.onmessage=e=>{
+  if(e.source!==parent||e.data?.type!=='flip')return;
+  const r=deck.find(x=>x.id===e.data.id);
+  const x=reverse(r,d.details[r.i],series,e.data.page);
+  parent.postMessage({type:'back',id:r.id,card:x.card,count:+x.navigation.match(/1?\d+ \/ (\d+)/)[1]},'*');
+ };
+ return {art,extras,version:document.documentElement.dataset.appVersion,teams,players,parks,gear,labels:[...BATLAB,...PITLAB],leagues:WORLD_LEAGUES.flatMap((l,i)=>i===14?[]:[{id:i,code:l.code,games:l.games,base:l.base,economy:l.economy,cities:i<2?parks.filter(p=>p.id.startsWith('p'+i+'-')).map(p=>p.club):l.cities}])};
+}
+const dev=new URL('../the-legacy-dev/',location.href);
+const frame=document.createElement('iframe');frame.hidden=true;frame.setAttribute('sandbox','allow-scripts');
+let ready=false;
+window.addEventListener('message',e=>{
+ if(e.source!==frame.contentWindow)return;
+ const x=e.data;
+ if(x.type==='back'){if($('detail').open&&selected?.ID===x.id&&tab===1){total=x.count;paint($('large'),x.card);controls()}return}
+ if(x.type==='error'){console.error(x.reason);$('msg').textContent='DEV版の読込に失敗しました。再読み込みしてください。';return}
+ if(x.type==='catalog'&&!ready){ready=true;show(x.data)}
+});
+async function boot(){
+ const read=async path=>{const r=await fetch(new URL(path,dev),{cache:'no-cache'});if(!r.ok)throw Error(path);return r.text()};
+ const html=await read('index.html');
+ const scripts=[...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)];
+ const files=await Promise.all(scripts.map(async ([,tag,code])=>{
+ const src=tag.match(/src="([^"]+)"/)?.[1];
+ if(!src)return code.replace('if(typeof document!=="undefined"){try{renderAppVersion(document);','if(false){try{renderAppVersion(document);');
+ if(!/^\.\/(original|accessories|battle|cards)\.js/.test(src))return '';
+ const js=await read(src);
+ return src.includes('cards.js')?js.replace('function starterRows(', 'window.__inspect=()=>({starterRows,originalSeries,materialize,front,reverse});function starterRows('):js;
+ }));
+ const script=code=>'<scr'+'ipt>'+code.replace(/<\/script/gi,'<\\/script')+'<\/script>';
+ frame.srcdoc='<!doctype html><html data-app-version="'+esc(html.match(/data-app-version="([^"]+)"/)[1])+'"><body>'+script('window.onerror=(m,u,l,c)=>parent.postMessage({type:"error",reason:m+" @"+l+":"+c},"*")')+files.map(script).join('')+script('('+extract.toString()+')().then(data=>parent.postMessage({type:"catalog",data},"*")).catch(err=>parent.postMessage({type:"error",reason:err.stack},"*"))');
+ document.body.append(frame)
+}
+boot().catch(e=>{$('msg').textContent='DEV版を取得できません。通信を確認して再読み込みしてください。';console.error(e)});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
 </script></html>
