@@ -1,0 +1,39 @@
+name: Test and stage DEV
+on:
+  push:
+    branches: [build/legacy-release]
+    paths: ['.github/workflows/stage-dev.yml']
+permissions:
+  contents: write
+concurrency:
+  group: legacy-release
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --ignore-scripts --no-save --no-audit terser@5.39.0 playwright-core@1.55.0
+      - run: node tools/legacy-release.mjs && node tools/paths.mjs && node tools/dev.mjs
+      - run: |
+          mkdir -p check/Tomato-Games
+          python3 -m http.server 8799 --bind 127.0.0.1 --directory check >/tmp/check.log 2>&1 &
+          node tools/path-test.mjs
+          node tools/dev-test.mjs
+      - run: |
+          set -eu
+          base=$(git rev-parse origin/main)
+          test "$(git rev-parse HEAD:diamond-legacy)" = "$(git rev-parse fa2234c85c09e1ccef66826a42cc56f14efa2944:diamond-legacy)"
+          git worktree add --detach ../staged "$base"
+          test ! -e ../staged/the-legacy-dev
+          rsync -a release/the-legacy-dev/ ../staged/the-legacy-dev/
+          cd ../staged
+          git add -f -A -- the-legacy-dev
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm 'Add isolated THE LEGACY DEV preview'
+          echo "STAGED $base $(git rev-parse HEAD)"
+          git push origin HEAD:refs/heads/release/the-legacy-dev
