@@ -27,14 +27,26 @@ async function extract(){
  if(h)Object.assign(out,{野手OVA:B.cardOVA(r,false)},Object.fromEntries(BATLAB.map((k,i)=>[k,r.duel.bat[i]])),{打率:s.ab?num(avg(s)):null,本塁打:s.hr,打点:s.rbi,盗塁:s.sb,OPS:s.pa?num(ops(s)):null,試合:s.g,打席:s.pa,打数:s.ab,安打:s.h,二塁打:s.d,三塁打:s.t,得点:s.r,四球:s.bb,死球:s.hbp,三振:s.k,盗塁死:s.cs,失策:s.err,サブポジション:POS.filter(x=>x!==r.pos&&x!=='DH'&&r.duel.field?.[x]>=40).join('・')||'なし'},Object.fromEntries(POS.map(k=>[k+'適性',r.duel.field?.[k]])));
  if(p)Object.assign(out,{投手OVA:B.cardOVA(r,true)},Object.fromEntries(PITLAB.map((k,i)=>[k,r.duel.pit[i]])),{防御率:s.outs?num(era(s),2):null,勝利:s.w,敗戦:s.l,奪三振:s.pk,セーブ:s.sv,ホールド:s.hld,登板:s.pg,先発登板:s.gs,投球回:Math.floor(s.outs/3)+(s.outs%3)/10,自責点:s.er,被安打:s.ph,被本塁打:s.phr,与四球:s.pbb,完投:s.cg,完封:s.sho,WHIP:s.outs?num(whip(s),2):null,球種:r.duel.pitches?.map(a=>a.name).join('・')});
  return out};
+ const skills=r=>B.skills(r).map(([n,e,a])=>n+(a?' ★'+a.stars:'')).join('・')||'なし';
  const bind=(r,q,c)=>({r,q,c});
  const players=(base,rows,d,c,kind)=>{
  for(const r of rows){
  const q=d.details[r.i],t=r.teams.at(-1),ori=r.series==='ORIGINAL',star=ori&&Originals.star(r.id),slot=r.id%26;
- const f={選手名:r.name,年度:r.year,[ori?'球団':'代表']:ori?t.team:t.team.replace(/代表$/,''),レア:gr[r.grade],OVA:B.cardOVA(r),...stats(r,q),素材OVA:r.ova,選手ID:r.id};
+ const f={選手名:r.name,年度:r.year,[ori?'球団':'代表']:ori?t.team:t.team.replace(/代表$/,''),レア:gr[r.grade],OVA:B.cardOVA(r),...stats(r,q),特殊能力:skills(r),受賞歴:r.duel.titles.join("・")||"なし",プロ年数:r.years,素材OVA:r.ova,選手ID:r.id};
  if(ori){f.打順=t.order.indexOf(slot)+1||null;if(r.role==='B'&&!r.dual)f.起用=f.打順?'先発野手':'控え';if(star)f.紹介=star.intro}
  const entry=add(kind,f,'',bind(r,q,c));entry.available=base?Array.from({length:4-rank(r.ova)},(_,i)=>rank(r.ova)+i).concat((ori?Originals.headliner(r.id):r.id===c.user)?[4]:[],ori?[]:[5]):[r.grade];
  }}
+ async function variantsFor(kind,sheet,start=0){
+ const batch=[],pairs=[];
+ for(const item of data[kind].slice(start)){
+ const x=views[item.key],{r,c}=x;item.traits={};x.byGrade={};
+ for(const grade of item.available){
+ if(grade===r.grade){item.traits[grade]=item.f.特殊能力;continue}
+ const v={...r,grade,key:grade===4?x.lr:variantKey(baseKey(c,r),rank(r.ova),grade),duel:null};batch.push(v);pairs.push([v,item,x])
+ }}
+ await B.hydrate(batch,async k=>k.endsWith('-data')?sheet.details:sheet);
+ for(const [v,item,x] of pairs){item.traits[v.grade]=skills(v);x.byGrade[v.grade]=v.duel}
+ }
  const d=Originals.create(),c=originalSeries(),roster=d.clubs.flatMap(t=>starterRows(c,d,t.id).map(r=>materialize(r,d.details[r.i])));
  await B.hydrate(roster,async k=>k.endsWith('-data')?d.details:d);
  players(false,roster,d,c,'スターター');
@@ -89,11 +101,17 @@ async function extract(){
  function view(x,g,page){
  if(x.html)return {html:x.html};if(x.key)return {html:A.face(A.item(x.key))};
  const {r,q,c}=x;let card=r;
- if(g!==r.grade){const src={...r,grade:g,key:variantKey(baseKey(c,r),rank(r.ova),g)};if(g===4)src.key=x.lr;card=src}
+ if(g!==r.grade){const src={...r,grade:g,key:variantKey(baseKey(c,r),rank(r.ova),g)};if(g===4)src.key=x.lr;src.duel=x.byGrade[g];card=src}
  if(page<0)return {html:front(card,c,true)};
  const out=reverse(card,q,c,page);return {html:out.card,count:+out.navigation.match(/\d+ \/ (\d+)/)[1]}
  }
  for(const v of views)if(v.r?.series==='ORIGINAL')v.lr=orig.find(r=>r.id===v.r.id&&r.grade===4)?.key;
+ await variantsFor('オリジナル',d);
+ for(const [i,group] of [...dlInjuryDiagnosis.toString().matchAll(/\["[^\]]+"\]/g)].entries()){
+ for(const n of JSON.parse(group[0]))add('負傷',{診断名:n,区分:i===4?'共通':i%2?'野手':'投手',当初の離脱期間:['15日以上','15日以上','8〜14日','8〜14日','7日以下'][i]})}
+ for(const k of ['international','undrafted','tryout','foreign','direct'])add('キャリア設定',{項目:dlEntryOptionLabel(k),分類:'入団経路'});
+ for(let i=0;i<4;i++){const [n,fx]=B.skills({grade:4,duel:{team:i,skills:[]}})[0];add('特殊能力',{名称:n,効果:fx,分類:'LR'})}
+ {const [n,fx]=B.skills({grade:5,duel:{skills:[]}})[0];add('特殊能力',{名称:n,効果:fx,分類:'WBC'})}
  window.onmessage=async e=>{
  if(e.source!==parent)return;
  const m=e.data;
@@ -107,7 +125,7 @@ async function extract(){
  const rows=Editions.pool(wc,[[h,page]],'SPECIAL',new Set()),lr=new Map(rows.filter(r=>r.grade===4).map(r=>[r.id,r.key]));
  const list=rows.filter(r=>r.grade===5).map(r=>materialize(r,details[r.i]));
  await B.hydrate(list,async k=>k.endsWith('-data')?details:page);
- const start=views.length;players(true,list,page,wc,'WBC');for(const x of views.slice(start))x.lr=lr.get(x.r.id);
+ const start=views.length;players(true,list,page,wc,'WBC');for(const x of views.slice(start))x.lr=lr.get(x.r.id);await variantsFor("WBC",page,data.WBC.length-list.length);
  }
  parent.postMessage({type:'wbc',rows:data.WBC},'*')
  }
@@ -123,7 +141,7 @@ function paint(el,html){
  for(const img of content.querySelectorAll('img')){img.loading=el.id==='large'?'eager':'lazy';img.onerror=()=>{el.dataset.failed='1';img.style.visibility='hidden'}}
 }
 
-const groups={'カード':['スターター','戦力比較','オリジナル','WBC','ギア','球場カード','ボックス','パック'],'野球世界':['リーグ','球団','キャリア球場','国際大会','代表','大会枠','開催候補地','記録基準','ドラフト'],'選手・育成':['選手タイプ','入団設定','キャリア設定','球種','打順方針','守備位置','特殊能力','戦術','コンボ'],'美術・音楽':['選手写真','イベント','音楽']};
+const groups={'カード':['スターター','戦力比較','オリジナル','WBC','ギア','球場カード','ボックス','パック'],'野球世界':['リーグ','球団','キャリア球場','国際大会','代表','大会枠','開催候補地','記録基準','ドラフト'],'選手・育成':['選手タイプ','入団設定','キャリア設定','負傷','球種','打順方針','守備位置','特殊能力','戦術','コンボ'],'美術・音楽':['選手写真','イベント','音楽']};
 const grades=['N','R','SR','UR','LR','WBC'],coll=new Intl.Collator('ja',{numeric:true}),D={},pending=new Map();
 let tab,rows,cols,all,table=false,desc=false,limit,index,seq=0,choices={},page=-1,grade;
 const norm=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
@@ -153,7 +171,7 @@ function openTab(t,filters={}){
  cols=uniq(all.flatMap(x=>Object.keys(x.f)));$('sort').innerHTML='<option value="">収録順</option>'+options(cols);
  $('q').value='';$('filters').replaceChildren();$('opt').open=Object.keys(filters).length>0;
  function field(k,el){let l=document.createElement('label');l.append(k,el);$('filters').append(l);el.onchange=apply;return el}
- for(const k of ['年度','レア','区分','種類','階級','地域','リーグ','球団','代表','守備位置','起用','守備タイプ','投打','国籍','メーカー','形式','芝','分類','種別','タイプ','素材群','対象','球種','サブポジション']){
+ for(const k of ['年度','レア','区分','種類','階級','地域','リーグ','球団','代表','守備位置','起用','守備タイプ','投打','国籍','メーカー','形式','芝','分類','種別','タイプ','素材群','対象','球種','サブポジション','当初の離脱期間']){
  if(!cols.includes(k))continue;
  let a=uniq(all.flatMap(x=>String(x.f[k]??'').split('・'))).sort(coll.compare);
  if(k==='レア')a=grades.filter((v,i)=>all.some(x=>x.available?.includes(i)||x.f.レア===v));
@@ -174,7 +192,7 @@ function apply(){
  if(pick.some(([n,e])=>!String(x.f[n]??'').split('・').includes(e.value)))return false;
  if($('num')){let v=x.f[$('num').value];if(($('以上').value&&!(Number.isFinite(v)&&v>=+$('以上').value))||($('以下').value&&!(Number.isFinite(v)&&v<=+$('以下').value)))return false}
  return true
- }).map(x=>variants()&&g>=0?{...x,f:{...x.f,レア:grades[g]}}:x);
+ }).map(x=>variants()&&g>=0?{...x,f:{...x.f,レア:grades[g],特殊能力:x.traits[g]}}:x);
  if(words.length)rows=rows.filter(x=>{let s=norm(Object.values(x.f).join(' '));return words.every(w=>s.includes(w))});
  if(k)rows.sort((x,y)=>{let a=x.f[k],b=y.f[k];if(a==null||b==null)return (a==null)-(b==null);if(k==='レア'){a=grades.indexOf(a);b=grades.indexOf(b)}return (desc?-1:1)*(typeof a==='number'&&typeof b==='number'?a-b:coll.compare(a,b))});
  $('dir').textContent=desc?'↓':'↑';$('count').textContent=rows.length+' / '+all.length;$('mode').textContent=table?'図鑑':'表';limit=0;$('gallery').replaceChildren();$('gallery').hidden=table;$('gallery').style.display=table?'none':'';$('sheet').hidden=!table;
@@ -194,7 +212,7 @@ function more(){
  for(;limit<end;limit++){
  const i=limit,x=rows[i],f=x.f,b=document.createElement(table?'tr':'button');
  b.onclick=()=>show(i);
- if(table){b.innerHTML=cols.map(k=>'<td>'+esc(f[k])+'</td>').join('');$('sheet').querySelector('tbody').append(b);continue}
+ if(table){b.tabIndex=0;b.onkeydown=e=>{if(e.key==='Enter')show(i)};b.innerHTML=cols.map(k=>'<td>'+esc(f[k])+'</td>').join('');$('sheet').querySelector('tbody').append(b);continue}
  b.className='tile'+(x.key!=null?' art':'');
  const title=Object.keys(f)[0],sub=uniq([f.レア,f.OVA!=null?'OVA '+f.OVA:null,f.年度,f.階級,f.区分,f.分類,f.種別,f.略称]);
  let detail=Object.entries(f).filter(([k,v])=>v!=null&&k!==title&&!['レア','OVA','年度','階級','区分','分類','種別','略称'].includes(k)).slice(0,2).map(([k,v])=>typeof v==='number'?k+' '+v:v);
@@ -218,7 +236,7 @@ function show(i){
 }
 function draw(){
  const x=rows[index];$('hero').innerHTML=visual(x,true);$('controls').replaceChildren();
- const f={...x.f};if(grade>=0)f.レア=grades[grade];
+ const f={...x.f};if(x.traits)f.特殊能力=x.traits[grade];if(grade>=0)f.レア=grades[grade];
  $('facts').innerHTML=Object.entries(f).filter(([k,v])=>v!=null&&v!=='').map(([k,v])=>'<div class="'+(String(v).length>14?'wide':'')+'"><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('');
  if(x.key==null)return;
  if(x.available?.length>1){let s=document.createElement('select');s.setAttribute('aria-label','券面');s.innerHTML=options(x.available.map(g=>grades[g]));s.value=grades[grade];s.onchange=()=>{grade=grades.indexOf(s.value);page=-1;draw()};$('controls').append(s)}

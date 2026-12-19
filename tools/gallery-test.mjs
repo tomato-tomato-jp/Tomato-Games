@@ -16,6 +16,18 @@ await p.evaluate(async()=>{
  if(!D.WBC.some(v=>v.f.選手名.includes('Wade'))||new Set(D.WBC.map(v=>v.f.年度)).size!==6)throw Error('WBC');
  if(D.球場カード.length!==D.球団.length*5||D.スターター.length!==130)throw Error('Missing cards');
 });
+async function check(sel){
+ await p.waitForFunction(q=>document.querySelector(q).shadowRoot.querySelector('link').sheet,sel);
+ const v=await p.locator(sel+' .ed-ova').first().evaluate(el=>{
+ const box=el.getBoundingClientRect(),w=el.closest('.ed-card').getBoundingClientRect().width;
+ return [box.width/w,Array.from(el.querySelectorAll('small')).map(s=>[s.textContent,getComputedStyle(s).display,s.offsetTop]),[...el.closest('.ed-card').querySelectorAll('.ed-stats small')].every(s=>getComputedStyle(s).display==='block')];
+ });
+ console.log(sel,JSON.stringify(v));assert(v[0]<0.27&&v[1].every(s=>s[1]==='block')&&v[2]);
+ if(sel!=='.tile:nth-child(2) .host')assert(v[1].length===2&&v[1][1][2]>v[1][0][2]);
+}
+await p.fill('#q','大神');await p.locator('.tile .ed-ova').first().waitFor();
+for(const width of [375,390,430]){await p.setViewportSize({width,height:844});await check('.tile:first-child .host');await p.fill('#q','ハチロー');await p.locator('.tile .ed-ova').first().waitFor();await p.fill('#q','大神');await p.locator('.tile .ed-ova').first().waitFor()}
+await p.evaluate(()=>{if(document.querySelector('iframe').sandbox.contains('allow-same-origin'))throw Error('Save isolation');if(D.負傷.length!==15)throw Error('Injury list')});
 for(const tab of await p.evaluate(()=>Object.keys(D))){
  await p.evaluate(t=>openTab(t),tab);
  await p.waitForTimeout(140);
