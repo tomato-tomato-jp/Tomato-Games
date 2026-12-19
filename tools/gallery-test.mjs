@@ -111,7 +111,8 @@ await pg.evaluate(async()=>{
  for(const r of Object.values(old))if(r.series==='ORIGINAL'&&r.role==='P')r.duel.pitches=[{name:'カーブ',offset:0,learned:true}];
  await dbWrite(d,'editions-owned',JSON.stringify(old));
  const id=Object.keys(LegacyAccessories.parks())[0]+':2';
- m.accessories={'g10:1':1,'g20:1':1,'g30:2':1,[id]:1};
+ m.accessories={'g10:1':3,'g20:1':1,'g30:2':1,[id]:5};
+ m.ledger.push({id:'test-credit',amount:1000},{id:'test-gear',accessory:'gear',amount:-300,unitPrice:300},{id:'test-park',accessory:'park',amount:-700,unitPrice:700});
  await dbWrite(d,'editions-1',JSON.stringify(m))
 });
 await pg.reload();await open();await report('initial');
