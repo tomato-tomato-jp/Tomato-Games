@@ -33,7 +33,7 @@ async function extract(){
  for(const r of rows){
  const q=d.details[r.i],t=r.teams.at(-1),ori=r.series==='ORIGINAL',star=ori&&Originals.star(r.id),slot=r.id%26;
  const f={選手名:r.name,年度:r.year,[ori?'球団':'代表']:ori?t.team:t.team.replace(/代表$/,''),レア:gr[r.grade],OVA:B.cardOVA(r),...stats(r,q),特殊能力:skills(r),受賞歴:r.duel.titles.join("・")||"なし",プロ年数:r.years,素材OVA:r.ova,選手ID:r.id};
- if(ori){f.打順=t.order.indexOf(slot)+1||null;if(r.role==='B'&&!r.dual)f.起用=f.打順?'先発野手':'控え';if(star)f.紹介=star.intro}
+ if(!ori){f.登録区分=q.amateur?'アマチュア':'プロ';f.成績区分=r.id===c.user?'本人の実績':'再シミュレーション';}if(ori){f.打順=t.order.indexOf(slot)+1||null;if(r.role==='B'&&!r.dual)f.起用=f.打順?'先発野手':'控え';if(star)f.紹介=star.intro}
  const entry=add(kind,f,'',bind(r,q,c));entry.available=base?Array.from({length:4-rank(r.ova)},(_,i)=>rank(r.ova)+i).concat((ori?Originals.headliner(r.id):r.id===c.user)?[4]:[],ori?[]:[5]):[r.grade];
  }}
  async function variantsFor(kind,sheet,start=0){
@@ -221,11 +221,11 @@ function openTab(t,filters={}){
  const group=Object.keys(groups).find(k=>groups[k].includes(t));
  menu('groups',Object.keys(groups),group,k=>openTab(groups[k][0]));menu('tabs',groups[group],t,openName=>openTab(openName));
  $('title').textContent=t==='WBC'?'WBC · Wade Justice Edition':t;
- $('note').textContent=({リーグ:'日本はクラウン・サンライズ、米国はプライム・グランドに分けて掲載。',地区:'MBLの各リーグは東・中・西の3地区、各地区5球団。',記録基準:'本編の歴代記録生成に使う機構共通の基準値です。',WBC:all.length?'全6大会 ｜ 初期表示はWBC仕様。レア度を選んで券面を切り替えられます。':'大会データを展開中…',スターター:'5球団の初期デッキ ｜ タップで裏面・能力・シーズン成績を表示',オリジナル:'レア度を指定すると、その仕様が存在する選手だけを表示します。',戦力比較:'スターターの能力は平均、成績は合計。二刀流は投打の両方に集計します。',キャリア球場:'一軍・ファーム・冬季リーグの本拠地',球場カード:'球場ごとに N から LR までのパークファクターを収録。'})[t]||'項目をタップして詳細を表示';
+ $('note').textContent=({リーグ:'日本はクラウン・サンライズ、米国はプライム・グランドに分けて掲載。',地区:'MBLの各リーグは東・中・西の3地区、各地区5球団。',記録基準:'本編の歴代記録生成に使う機構共通の基準値です。',WBC:all.length?'全6大会 ｜ Wade本人の成績は書庫の実績です。他の選手は再シミュレーションで、2027〜2043年の通常リーグ投手は推定を含みます。':'大会データを展開中…',スターター:'5球団の初期デッキ ｜ タップで裏面・能力・シーズン成績を表示',オリジナル:'レア度を指定すると、その仕様が存在する選手だけを表示します。',戦力比較:'スターターの能力は平均、成績は合計。二刀流は投打の両方に集計します。',キャリア球場:'一軍・ファーム・冬季リーグの本拠地',球場カード:'球場ごとに N から LR までのパークファクターを収録。'})[t]||'項目をタップして詳細を表示';
  cols=uniq(all.flatMap(x=>Object.keys(x.f)));$('sort').innerHTML='<option value="">収録順</option>'+options(cols);
  $('q').value='';$('filters').replaceChildren();$('opt').open=Object.keys(filters).length>0;
  function field(k,el){let l=document.createElement('label');l.append(k,el);$('filters').append(l);el.onchange=apply;return el}
- for(const k of ['年度','レア','区分','種類','階級','地域','機構','リーグ','地区','球団','代表','守備位置','起用','守備タイプ','投打','国籍','メーカー','形式','芝','分類','種別','タイプ','素材群','対象','球種','サブポジション','当初の離脱期間']){
+ for(const k of ['年度','レア','区分','種類','階級','地域','機構','リーグ','地区','球団','代表','登録区分','成績区分','守備位置','起用','守備タイプ','投打','国籍','メーカー','形式','芝','分類','種別','タイプ','素材群','対象','球種','サブポジション','当初の離脱期間']){
  if(!cols.includes(k))continue;
  let a=uniq(all.flatMap(x=>String(x.f[k]??'').split('・'))).sort(coll.compare);
  if(k==='レア')a=grades.filter((v,i)=>all.some(x=>x.available?.includes(i)||x.f.レア===v));
@@ -316,7 +316,7 @@ window.addEventListener('message',async e=>{
  const m=e.data;if(m.type==='error')return fail(m.reason);
  if(m.type==='catalog'){
  Object.assign(D,m.data.data);compare();$('book').hidden=false;$('msg').textContent='WBCの大会資料を読み込んでいます…';$('meta').textContent='DEV '+m.data.version+'　｜　配信中の共通資料のみを収録。各セーブの選手・成績・所持状況は読み込みません。';openTab('スターター');
- try{const r=await fetch(new URL('wade-wbc-v1.bin',dev));if(!r.ok)throw Error(r.status);const bytes=await r.arrayBuffer();frame.contentWindow.postMessage({type:'wade',bytes},'*',[bytes])}catch(err){fail(err)}
+ try{const r=await fetch(new URL('wade-wbc-v2.bin',dev));if(!r.ok)throw Error(r.status);const bytes=await r.arrayBuffer();frame.contentWindow.postMessage({type:'wade',bytes},'*',[bytes])}catch(err){fail(err)}
  }
  if(m.type==='wbc'){D.WBC=m.rows;$('msg').textContent='';if(tab==='WBC')openTab(tab)}
  if(m.type==='cards')for(const [id,v] of m.list){

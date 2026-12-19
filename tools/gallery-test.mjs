@@ -30,6 +30,22 @@ for(const root of ['the-legacy/','diamond-legacy/']){
  assert(html.includes('DiamondLegacyAlpha')&&html.includes('G-8XHJHNE9PN')&&!html.includes('tl-dev:')&&!html.includes('TheLegacyDev-v1'));
  assert(html.includes('iPhone・iPad：ブラウザの共有メニュー'));
 }
+import {gunzipSync} from 'node:zlib';
+const readCup=v=>JSON.parse(gunzipSync(fs.readFileSync('54c63397e2af9bb0ef3eef025f731ce8/wade-wbc-'+v+'.bin')));
+const cups=readCup('v2'), previous=readCup('v1');
+assert.equal(cups.length,6);
+for(const [i,s] of cups.entries()){
+ assert.equal(s.year,2027+4*i);
+ assert.equal(s.index.length,s.details.length);
+ assert.equal(new Set(s.index.map(([id])=>id)).size,s.index.length);
+ const wade=x=>x.details[x.index.findIndex(([id])=>id===2520)];
+ assert.deepEqual(wade(s),wade(previous[i]));
+ for(const code of ['US','JP','KR','TW','VE','DO']){
+  const pitchers=s.details.filter(x=>x.role==='P'&&x.nat===code);
+  assert(pitchers.length>0&&pitchers.every(p=>!p.amateur&&p.stats[0].pg>0),s.year+' '+code);
+ }
+}
+assert.deepEqual(cups.at(-1),previous.at(-1));
 const b=await chromium.launch({channel:'chrome'});
 try{
 const prod=await b.newPage({viewport:{width:390,height:844}});
@@ -50,7 +66,7 @@ async function checkCompetitions(){
  if(await dbRead(await db(),'release-test')!=='existing')throw Error('Save probe missing');
  const pool=Originals.create();
  if(pool.index.length!==130||pool.clubs.length!==5)throw Error('Starter pool');
- if(!document.querySelector('script[src*="original.js?v=100515b4"]'))throw Error('Starter cache');
+ if(!document.querySelector('script[src*="original.js?v=100515b5"]'))throw Error('Starter cache');
  const totals={};
  for(const [id,park] of Object.entries(LegacyAccessories.parks())){
   if(!/^p[012]-/.test(id))continue;
@@ -91,7 +107,11 @@ console.log(await p.evaluate(()=>Object.entries(D).map(([k,v])=>k+v.length).join
 await p.evaluate(async()=>{
  const doc=new DOMParser().parseFromString(await (await fetch(dev+'index.html')).text(),'text/html');
  if(!doc.querySelector('.titleWordmark').isEqualNode(document.querySelector('#brand svg')))throw Error('Official logo differs');
- if(!D.WBC.some(v=>v.f.選手名.includes('Wade'))||new Set(D.WBC.map(v=>v.f.年度)).size!==6)throw Error('WBC');
+ for(const year of [2027,2031,2035,2039,2043,2047]){
+ const pitchers=D.WBC.filter(x=>x.f.年度===year&&x.f.代表==='アメリカ合衆国'&&x.f.投手OVA!=null);
+ if(pitchers.length<10||pitchers.some(x=>x.f.登録区分!=='プロ'))throw Error('US WBC '+year);
+}
+if(!D.WBC.some(v=>v.f.選手名.includes('Wade'))||new Set(D.WBC.map(v=>v.f.年度)).size!==6)throw Error('WBC');
  if(D.球場カード.length!==D.球団.length*5||D.スターター.length!==130)throw Error('Missing cards');
 });
 async function check(sel){
