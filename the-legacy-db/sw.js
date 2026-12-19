@@ -1,5 +1,6 @@
-const key='legacy-catalog-shell-v1';
+const key='legacy-catalog-gallery-v2',root=new URL('../the-legacy-dev/',self.location.href);
 const assets=['./','./index.html','./manifest.webmanifest','./180.png','./192.png','./512.png'];
 self.oninstall=e=>e.waitUntil(caches.open(key).then(c=>c.addAll(assets)).then(()=>self.skipWaiting()));
-self.onactivate=e=>e.waitUntil(self.clients.claim());
-self.onfetch=e=>{const u=new URL(e.request.url);u.search='';if(e.request.method==='GET'&&assets.some(p=>new URL(p,self.location.href).href===u.href))e.respondWith(fetch(e.request).catch(()=>caches.open(key).then(c=>c.match(u.href))))};
+self.onactivate=e=>e.waitUntil(caches.delete('legacy-catalog-shell-v1').then(()=>self.clients.claim()));
+self.onfetch=e=>{let r=e.request,u=new URL(r.url);if(r.method!=='GET'||!(u.href.startsWith(root.href)||u.href.startsWith(self.registration.scope)))return;
+const task=caches.open(key).then(async c=>{try{const res=await fetch(r);if(res.ok)await c.put(r,res.clone()).catch(()=>{});return res}catch{return await c.match(r)||new Response('',{status:503})}});e.respondWith(task)};
