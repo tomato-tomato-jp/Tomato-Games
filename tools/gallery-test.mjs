@@ -15,6 +15,21 @@ for(const n of [180,192,512]){
  assert(fs.readFileSync(dir+(n===180?'index.html':'manifest.webmanifest'),'utf8').includes(link));
  assert(fs.readFileSync(dir+'sw.js','utf8').includes(link));
 }
+const preview='54c63397e2af9bb0ef3eef025f731ce8/';
+for(const root of ['the-legacy/','diamond-legacy/']){
+ const exclude=/^(index\.html|privacy\.html|manifest.webmanifest|sw\.js|apple-touch-icon(-mono-v1)?\.png|icon-(192|512)(-mono-v1)?\.png)$/;
+ const paths=new Set([preview,root].flatMap(r=>fs.readdirSync(r,{recursive:true}).filter(p=>fs.statSync(r+p).isFile()&&!exclude.test(p))));
+ const diffs=[];
+ for(const path of paths){
+  const read=(r)=>fs.existsSync(r+path)?fs.readFileSync(r+path):null;
+  let a=read(root),b=read(preview);
+  if(!a||!b||!a.equals(b)&&(!path.endsWith('.js')||a.toString()!==b.toString().replaceAll('"tl-dev:"+','')))diffs.push(path);
+ }
+ console.log('Game asset differences',root,paths.size,JSON.stringify(diffs));
+ const html=fs.readFileSync(root+'index.html','utf8');
+ assert(html.includes('DiamondLegacyAlpha')&&html.includes('G-8XHJHNE9PN')&&!html.includes('tl-dev:')&&!html.includes('TheLegacyDev-v1'));
+ assert(html.includes('iPhone・iPad：ブラウザの共有メニュー'));
+}
 const b=await chromium.launch({channel:'chrome'});
 try{
 const prod=await b.newPage({viewport:{width:390,height:844}});
@@ -33,6 +48,9 @@ await prod.reload();
 async function checkCompetitions(){
  await prod.evaluate(async()=>{
  if(await dbRead(await db(),'release-test')!=='existing')throw Error('Save probe missing');
+ const pool=Originals.create();
+ if(pool.index.length!==130||pool.clubs.length!==5)throw Error('Starter pool');
+ if(!document.querySelector('script[src*="original.js?v=100515b4"]'))throw Error('Starter cache');
  const totals={};
  for(const [id,park] of Object.entries(LegacyAccessories.parks())){
   if(!/^p[012]-/.test(id))continue;
