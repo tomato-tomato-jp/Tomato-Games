@@ -142,7 +142,7 @@ assert.deepEqual(problems,[]);
 await prod.close();
 console.log('Production, offline and installed legacy paths: logos and save probe passed');
 const p=await b.newPage({viewport:{width:390,height:844}});p.setDefaultTimeout(6500);
-p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,350))});
+p.on('pageerror',e=>{throw e});p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,350))});
 p.on('response',r=>{if(r.status()>=400)console.log('Bad',r.url())});
 const bad=[];p.on('response',r=>{if(r.status()>=400)bad.push(r.url())});
 await p.goto('http://127.0.0.1:8787/3f611c071e2df46542a16bcb9524f0dd/');

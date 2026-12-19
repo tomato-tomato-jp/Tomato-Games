@@ -374,7 +374,7 @@ img.clublogo,img.brandLeagueLogo{object-fit:contain}
 <p><label for="publicGameUrl">公開版URL</label></p><input readonly id="publicGameUrl" value="https://tomato-tomato-jp.github.io/Tomato-Games/the-legacy/"><button type="button" id="copyGameUrl">URLをコピー</button><output role="status" aria-live="polite"></output><button id="closeShare" type="button">閉じる</button></dialog>
 <script>
 (()=>{
- const get=id=>document.getElementById(id),panel=get('sharePanel'),status=panel.querySelector('output'),input=get('publicGameUrl'),url=input.value,text='THE LEGACY｜野球キャリアシミュレーション',native=get('nativeShare');
+ const get=id=>document.getElementById(id),panel=get('sharePanel');if(!panel)return;const status=panel.querySelector('output'),input=get('publicGameUrl'),url=input.value,text='THE LEGACY｜野球キャリアシミュレーション',native=get('nativeShare');
  get('shareX').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(url);
  get('shareLine').href='https://line.me/R/share?text='+encodeURIComponent(text+'\n'+url);
  get('shareGame').onclick=()=>{status.textContent='';panel.showModal()};
