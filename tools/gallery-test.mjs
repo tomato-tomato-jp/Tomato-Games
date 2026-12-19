@@ -1,10 +1,20 @@
-import {execFileSync} from 'node:child_process';
-import fs from 'node:fs';
-execFileSync(process.execPath,['tools/db-icons.cjs']);
-for(const n of [180,192,512])for(const part of fs.readFileSync('3f611c071e2df46542a16bcb9524f0dd/'+n+'.png').toString('base64').match(/.{1,2000}/g))console.log('ICON'+n+' '+part);
-console.log('HASHES '+JSON.stringify(JSON.parse(fs.readFileSync('3f611c071e2df46542a16bcb9524f0dd/icon-hashes.json'))));
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+const digest=data=>crypto.createHash('sha256').update(data).digest('hex');
+const dir='3f611c071e2df46542a16bcb9524f0dd/';
+const hashes=JSON.parse(fs.readFileSync(dir+'icon-hashes.json'));
+const source=fs.readFileSync('54c63397e2af9bb0ef3eef025f731ce8/index.html','utf8');
+assert.equal(digest(source.match(/<svg class="titleWordmark"[\s\S]*?<\/svg>/)[0]),hashes.wordmark);
+for(const n of [180,192,512]){
+ const file=n+'.png',png=fs.readFileSync(dir+file);
+ assert.equal(digest(png),hashes[file]);
+ assert.equal(png.readUInt32BE(16),n);assert.equal(png.readUInt32BE(20),n);
+ const link=file+'?v=logo2';
+ assert(fs.readFileSync(dir+(n===180?'index.html':'manifest.webmanifest'),'utf8').includes(link));
+ assert(fs.readFileSync(dir+'sw.js','utf8').includes(link));
+}
 const b=await chromium.launch({channel:'chrome'});
 try{
 const p=await b.newPage({viewport:{width:390,height:844}});p.setDefaultTimeout(6500);
