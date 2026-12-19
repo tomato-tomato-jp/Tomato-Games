@@ -1,0 +1,87 @@
+<!doctype html><html lang="ja"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name=theme-color content="#0b1721"><meta name=robots content=noindex><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"><link rel=manifest href="manifest.webmanifest"><link rel=apple-touch-icon href="180.png"><title>THE LEGACY • DB</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1721;color:#edf3f6;font:14px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:env(safe-area-inset-top) 0 calc(36px + env(safe-area-inset-bottom))}main{max-width:1320px;margin:auto;padding:0 clamp(14px,3vw,44px)}header,.row,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{padding:22px 0;border-bottom:1px solid #304350;justify-content:space-between}strong{letter-spacing:.16em}em,small{color:#7ae2cf;font:600 12px monospace;letter-spacing:.08em}em{border:1px solid;border-radius:4px;padding:3px 6px}p,summary,#meta{color:#a7bdca}h1{font-size:clamp(23px,4vw,34px);line-height:1.3;margin:14px 0}button,input,select,label{font:inherit;background:#172a38;color:inherit;border:1px solid #38505d;border-radius:8px;padding:9px 13px;cursor:pointer;max-width:100%}input,select{font-size:16px;min-width:0}input{width:250px}nav{gap:6px;margin:18px 0}nav button{border:0;background:transparent;color:#b8ceda;font-weight:600}button.on,.cta{background:#7ae2cf;color:#09232b;font-weight:bold}button:hover,label:hover{border-color:#7ae2cf}section,dialog{background:#10222f;border:1px solid #29404f;border-radius:14px;color:inherit;padding:20px}#intro{max-width:620px;margin:8vh auto;padding:clamp(20px,4vw,46px)}#intro p{margin:22px 0}#meta{font-size:12px;margin-top:10px}.wrap{overflow:auto;max-height:63vh;border:1px solid #29414d;border-radius:12px;margin-top:14px}table{border-spacing:0;white-space:nowrap;width:100%;text-align:right}th,td{padding:12px 14px;border-bottom:1px solid #253947}th{position:sticky;top:0;background:#203644;color:#b9ced6;z-index:2;cursor:pointer;font-size:12px}td{background:#10212d}td:first-child,th:first-child{position:sticky;left:0;text-align:left;z-index:1;font-weight:600;box-shadow:1px 0 #2d4653}th:first-child{z-index:3}tr:hover td{background:#203746}tbody tr{cursor:pointer}.cards{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));margin:16px 0}.cards section{padding:13px}.cards b{display:block;font-size:23px;color:#ffcf88}.cards span{color:#adc2cf;font-size:12px}.row{gap:7px}.sp{flex:1}dialog{width:min(94%,640px);max-height:87dvh}dialog::backdrop{background:#020a11c9}dialog button{float:right}#msg{color:#ffc778}details{margin-top:22px}summary{cursor:pointer}.muted{color:#9bb3c1;font-size:12px}#count{margin:14px 0 0}.hi{color:#7ae2cf}.lo{color:#ffbd83}#tools{margin-top:15px}#hero{width:56px;height:56px;border-radius:12px} [hidden]{display:none!important}@media(max-width:560px){td,th{padding:10px 9px}nav{flex-wrap:nowrap;overflow:auto}nav button{white-space:nowrap;padding:9px}header{padding:16px 0}#tools input{width:100%}strong{font-size:12px}#fileLabel{font-size:12px}.cards{grid-template-columns:1fr 1fr}}
+</style>
+<main><header><div><strong>THE LEGACY</strong>　<em>DB</em></div><label id=fileLabel for=file>データ読込</label><input hidden id=file type=file accept=".json,application/json"></header>
+<div id=msg role=status></div><section id=intro><img id=hero src="180.png"><h1>ゲームデータを調べる</h1><p>スターターの戦力比較、選手検索、装備・球場・リーグの設定を確認できます。</p><p>iPhoneでは共有メニューからホーム画面に追加し、追加したアイコンから開いてください。その後、ファイルに保存した専用の JSON を選びます。</p><label for=file class=cta>データファイルを選ぶ</label><p class=muted>読み込んだ内容はこの端末内に保存します。ゲームのセーブファイルは使用しません。ブラウザとホーム画面で保存先が異なる場合があります。</p></section>
+<div hidden id=app><div id=meta></div><nav id=tabs></nav><small id=kicker></small><h1 id=title></h1><div id=summary></div><div id=tools class=row></div><div class=row id=count></div><div class=wrap><table><thead id=head></thead><tbody id=body></tbody></table></div><p id=note></p>
+<details><summary>データ管理</summary><p>更新時は新しいJSONを読み込んでください。元ファイルは別途保管してください。ゲームのセーブには影響しません。</p><button id=clear>端末内のDBデータを削除</button></details></div>
+<dialog id=detail><button onclick="this.parentNode.close()">閉じる</button><div id=info></div></dialog></main>
+<script>
+const $=id=>document.getElementById(id),esc=v=>String(v??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+let D,tab=0,rows=[],filtered=[],sort='',dir=1,group='先発9人',db;
+const tabs=['戦力比較','選手','装備','球場','リーグ'],labels=['STARTER BOX','PLAYER INDEX','EQUIPMENT','PARK FACTORS','LEAGUES'],grades=['N','R','SR','UR','LR'],mean=a=>a.length?+(a.reduce((s,n)=>s+n,0)/a.length).toFixed(1):null;
+const groups={'先発9人':p=>p.order>0,'控え野手':p=>p.role==='控え','先発投手':p=>p.role==='先発投手'||p.dual,'救援投手':p=>['中継ぎ','抑え'].includes(p.role),'全26人':()=>true};
+const cards=arr=>'<div class=cards>'+arr.map(([k,v,t])=>'<section><span>'+esc(k)+'</span><b>'+esc(v)+'</b>'+esc(t??'')+'</section>').join('')+'</div>';
+function compare(){
+const pitch=group.endsWith('投手'),all=group==='全26人';
+return D.teams.map(t=>{
+ const a=D.players.filter(p=>p.team===t.team),b=a.filter(groups[group]),r={球団:t.team,人数:b.length,平均OVA:mean(b.map(p=>p.ova))};
+ if(!all){D.labels.slice(pitch?6:0,pitch?12:6).forEach((k,i)=>r[k]=mean(b.map(p=>p[pitch?'pit':'bat'][i])));
+ for(const [k,f] of pitch?[['勝','w'],['奪三振','pk'],['セーブ','sv']]:[['本塁打','hr'],['盗塁','sb'],['打点','rbi']])r[k]=b.reduce((s,p)=>s+p.stats[f],0);
+ }
+ for(const g of grades.slice(0,4))r[g]=b.filter(p=>p.grade===g).length;
+ return r;
+})}
+function player(p){
+const s=p.stats,b=p.pos!=='投手',a=!b||p.dual;
+return {選手:p.name,球団:p.team,レア:p.grade,OVA:p.ova,打順:p.order||null,役割:p.role,守備位置:p.pos,投打:p.hand,国籍:p.nat,年齢:p.age,...Object.fromEntries(D.labels.map((k,i)=>[k,i<6?b?p.bat[i]:null:a?p.pit[i-6]:null])),打率:s.ab?+(s.h/s.ab).toFixed(3):null,本塁打:b?s.hr:null,盗塁:b?s.sb:null,打点:b?s.rbi:null,防御率:s.outs?+(27*s.er/s.outs).toFixed(2):null,登板:a?s.pg:null,先発:a?s.gs:null,勝:a?s.w:null,敗:a?s.l:null,奪三振:a?s.pk:null,セーブ:a?s.sv:null,ホールド:a?s.hld:null,ID:p.id}}
+function select(id,a,first){return '<select aria-label="'+esc(first||id)+'" id="'+id+'">'+(first?'<option value="">'+first+'</option>':'')+a.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select>'}
+function draw(){
+ $('tabs').innerHTML=tabs.map((t,i)=>'<button class="'+(tab===i?'on':'')+'" onclick="go('+i+')">'+t+'</button>').join('');
+ $('kicker').textContent=labels[tab];$('title').textContent=['スターター戦力比較','スターター選手一覧','装備の能力補正','球場別の補正値','リーグの基本設定'][tab];
+ const a=D.players;
+ rows=[compare,()=>a.map(player),()=>D.gear.map(x=>({装備:x.name,レア:x.grade,...Object.fromEntries(D.labels.map((k,i)=>[k,x.boost[i]])),ID:x.id})),()=>D.parks.map(x=>({球場:x.park,球団:x.club,区分:x.id.startsWith('w')?'冬季':'通常',左本塁打:x.hrL,右本塁打:x.hrR,安打:x.hit,二塁打:x.doubles,三塁打:x.triples,ID:x.id})),()=>D.leagues.map(x=>({国コード:x.code,ID:x.id,試合数:x.games,基準値:x.base,経済係数:x.economy,球団数:x.cities.length,拠点:x.cities.join(' / ')}))][tab]();
+ let tools='',top='';
+ if(!tab){
+ tools=select('group',Object.keys(groups));
+ const ks=group==='全26人'?['平均OVA','SR','UR','N']:group.endsWith('投手')?['球威','制球','変化球','スタミナ']:['ミート','パワー','走力','守備'];
+ top=cards(ks.map(k=>{const r=rows.slice().sort((a,b)=>b[k]-a[k]);return [k+' の最大差',+(r[0][k]-r.at(-1)[k]).toFixed(1),r[0][k]+' 〜 '+r.at(-1)[k]]}));
+ }else{
+ tools='<input id=q type=search placeholder="名前・球団・IDで検索" aria-label="検索">';
+ for(const k of [[''],['球団','役割','守備位置','レア','投打','国籍'],['レア'],['区分'],[]][tab])tools+=select(k,[...new Set(rows.map(r=>r[k]))],k);
+ }
+ $('summary').innerHTML=top;$('tools').innerHTML=tools+'<button id=reset>リセット</button>';
+ if(!tab)$('group').value=group;
+ $('tools').oninput=()=>{if(!tab){group=$('group').value;go(0)}else render()};
+ $('reset').onclick=()=>{group='先発9人';go(tab)};
+ $('note').textContent=['固定26枚。能力とOVAは平均、成績とレア枚数は合計。二刀流は先発9人と先発投手の両方に含め、全体では1人として集計。球団をタップすると該当選手を表示します。','初期打順とカード収録時の能力・成績。選手をタップして守備適性も確認できます。','装備単体の加算値。装着後の上限処理は含みません。','100が基準。球場カードのレア補正を適用する前の値です。','通常リーグの設定行単位。IDはゲーム内の識別番号です。'][tab];render()
+}
+let subset='';
+function go(i,team='',scope=''){tab=i;sort='';dir=1;subset=scope;draw();if(team){$('球団').value=team;render()}document.querySelector('.wrap').scrollTo(0,0)}
+function render(){
+ const cols=Object.keys(rows[0]),q=($('q')?.value||'').trim().toLowerCase();
+ filtered=rows.filter(r=>(!subset||groups[subset](D.players.find(p=>p.id===r.ID)))&&Object.values(r).join(' ').toLowerCase().includes(q)&&[...$('tools').querySelectorAll('select')].every(e=>!tab||!e.value||r[e.id]===e.value));
+ const val=v=>sort==='レア'?grades.indexOf(v):v;
+ if(sort)filtered.sort((a,b)=>{let x=val(a[sort]),y=val(b[sort]);return x==null?y==null?0:1:y==null?-1:dir*(typeof x==='number'?x-y:String(x).localeCompare(String(y),'ja'))});
+ $('count').innerHTML='<b>'+filtered.length+' / '+rows.length+'</b> '+esc(subset)+'<span class=sp></span><span class=muted>列名で並べ替え</span><button id=csv>CSV ↓</button>';
+ $('head').innerHTML='<tr>'+cols.map((c,i)=>'<th data-i="'+i+'">'+esc(c)+(c===sort?dir>0?' ↑':' ↓':'')+'</th>').join('')+'</tr>';
+ $('head').onclick=e=>{if(!e.target.dataset.i)return;const k=cols[e.target.dataset.i];dir=k===sort?-dir:typeof rows.find(x=>x[k]!=null)?.[k]==='number'?-1:1;sort=k;render()};
+ $('body').innerHTML=filtered.map((r,i)=>'<tr data-i="'+i+'">'+cols.map(k=>{
+ let cls='',bg='';
+ if(!tab&&typeof r[k]==='number'){const a=rows.map(x=>x[k]),lo=Math.min(...a),hi=Math.max(...a);if(lo!==hi)cls=r[k]===hi?'hi':r[k]===lo?'lo':'';
+ if(D.labels.includes(k))bg='background:linear-gradient(90deg,#184844 '+r[k]+'%,#10212d '+r[k]+'%)'}
+ return '<td class="'+cls+'" style="'+bg+'">'+esc(r[k])+'</td>'}).join('')+'</tr>').join('')||'<tr><td>該当なし</td></tr>';
+ $('body').onclick=e=>{const r=filtered[e.target.closest('tr').dataset.i];if(!r)return;if(!tab)return go(1,r.球団,group);
+ const p=tab===1?D.players.find(x=>x.id===r.ID):null;
+ $('info').innerHTML='<small>'+labels[tab]+'</small><h2>'+esc(Object.values(r)[0])+'</h2>'+esc(p?.intro||'')+cards(Object.entries(r).slice(1).filter(([k,v])=>v!=null&&k!=='拠点'))+(p&&Object.keys(p.field).length?'<h3>守備適性</h3>'+cards(Object.entries(p.field)):'')+(r.拠点?esc(r.拠点):'');$('detail').showModal();$('detail').scrollTop=0};
+ $('csv').onclick=()=>{const a=document.createElement('a');a.download='legacy-'+tab+'.csv';a.href=URL.createObjectURL(new Blob(['\ufeff'+[cols,...filtered.map(r=>cols.map(k=>r[k]))].map(row=>row.map(v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+}
+function show(d){
+ D=d;$('intro').hidden=true;$('app').hidden=false;$('fileLabel').textContent='データ更新';
+ $('meta').textContent='v'+d.version+'　選手 '+d.players.length+'　装備 '+d.gear.length+'　球場 '+d.parks.length+'　リーグ '+d.leagues.length;
+ group='先発9人';go(0)
+}
+function save(d){return new Promise((ok,fail)=>{const tx=db.transaction('catalog','readwrite');tx.oncomplete=ok;tx.onabort=fail;const s=tx.objectStore('catalog');if(d)s.put(d,1);else s.clear()})}
+const openDB=indexedDB.open('TheLegacyDeveloperCatalog',1);
+openDB.onupgradeneeded=()=>openDB.result.createObjectStore('catalog');
+openDB.onsuccess=()=>{db=openDB.result;db.transaction('catalog').objectStore('catalog').get(1).onsuccess=e=>{if(e.target.result&&!D)show(e.target.result)}};
+openDB.onerror=()=>$('msg').textContent='端末への保存ができません。';
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';const old=D;
+ try{if(f.size>20000000)throw Error();const d=JSON.parse(await f.text());
+ if(!['players','teams','gear','parks','leagues','labels'].every(k=>Array.isArray(d[k])&&d[k].length)||!d.players.every(p=>p.stats&&p.bat?.length===6&&p.pit?.length===6&&p.field)||!d.gear.every(x=>x.boost?.length===12)||!d.leagues.every(x=>Array.isArray(x.cities)))throw Error();
+ show(d);$('msg').textContent='';try{await save(d)}catch{$('msg').textContent='今回の表示のみです。端末に保存できませんでした。'}
+ }catch{if(old)show(old);$('msg').textContent='専用のJSONファイルを選択してください。'}};
+$('clear').onclick=async()=>{if(confirm('この端末の閲覧用データを削除しますか？')){await save(null);location.reload()}};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
+</script></html>
