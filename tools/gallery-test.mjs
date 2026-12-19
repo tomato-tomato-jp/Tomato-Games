@@ -72,6 +72,30 @@ for(const [root,width] of [[preview,320],['the-legacy/',390],['diamond-legacy/',
  assert(await dialog.isVisible());
  assert.equal(await dialog.locator('a:not([download])').getAttribute('href'),await link.getAttribute('href'));
  console.log('Manual OK',root,width);
+ await dialog.locator('button').click();
+ await mobile.locator('#titleSettingsBack').click();
+ const live='https://tomato-tomato-jp.github.io/Tomato-Games/the-legacy/';
+ assert.equal(await mobile.locator('meta[property="og:url"]').getAttribute('content'),live);
+ assert.equal(await mobile.locator('meta[property="og:image"]').getAttribute('content'),live+'og-stadium-v1.png');
+ const png=fs.readFileSync(root+'og-stadium-v1.png');
+ assert.equal(png.readUInt32BE(16),1200); assert.equal(png.readUInt32BE(20),630);
+ await mobile.evaluate(()=>{
+  Object.defineProperty(navigator,'clipboard',{value:{writeText:async v=>{window.copied=v}}});
+ });
+ await mobile.locator('#shareGame').click();
+ assert(await mobile.locator('#sharePanel').evaluate(d=>d.open&&d.scrollWidth<=d.clientWidth));
+ const x=new URL(await mobile.locator('#shareX').getAttribute('href'));
+ const line=new URL(await mobile.locator('#shareLine').getAttribute('href'));
+ assert.equal(x.searchParams.get('url'),live);
+ assert.equal(line.searchParams.get('text'),x.searchParams.get('text')+'\n'+live);
+ await mobile.locator('#copyGameUrl').click();
+ assert.equal(await mobile.evaluate(()=>window.copied),live);
+ await mobile.locator('#closeShare').click();
+ await mobile.locator('#publicLinks a').click();
+ await mobile.waitForURL(origin+root+'terms.html');
+ assert.equal(await mobile.locator('h1').innerText(),'利用規約');
+ assert.equal(digest(fs.readFileSync(root+'terms.html','utf8').match(/<svg class="titleWordmark"[\s\S]*?<\/svg>/)[0]),hashes.wordmark);
+ console.log('Share & terms OK',width);
  await mobile.close();
 }
 await prod.goto(origin+'the-legacy/');
