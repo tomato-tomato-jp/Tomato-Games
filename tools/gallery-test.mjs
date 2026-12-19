@@ -1,3 +1,8 @@
+import {execFileSync} from 'node:child_process';
+import fs from 'node:fs';
+execFileSync(process.execPath,['tools/db-icons.cjs']);
+for(const n of [180,192,512])for(const part of fs.readFileSync('3f611c071e2df46542a16bcb9524f0dd/'+n+'.png').toString('base64').match(/.{1,2000}/g))console.log('ICON'+n+' '+part);
+console.log('HASHES '+JSON.stringify(JSON.parse(fs.readFileSync('3f611c071e2df46542a16bcb9524f0dd/icon-hashes.json'))));
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 const b=await chromium.launch({channel:'chrome'});
