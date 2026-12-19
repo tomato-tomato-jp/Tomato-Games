@@ -56,6 +56,20 @@ await p.evaluate(async()=>{
  openTab('球団',{リーグ:'プライムリーグ',地区:'東地区'});if(rows.length!==5)throw Error('district filters');
  if(!rows.some(x=>x.f.球団.includes('ニューヨーク')))throw Error('PL East roster');
 });
+const touch=await p.context().newCDPSession(p);
+await touch.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+async function touchTilt(){
+ const host=p.locator('#large.tilt');await host.scrollIntoViewIfNeeded();
+ const r=await host.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
+ const scroll=await p.locator('#detail').evaluate(d=>d.scrollTop);
+ await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+ await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-65,y:y+60}]});
+ await p.waitForFunction(()=>parseFloat(document.querySelector('#large').shadowRoot.querySelector('.ed-card').style.getPropertyValue('--beam'))<-42);
+ await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ await p.waitForFunction(()=>document.querySelector('#large').shadowRoot.querySelector('.ed-card').style.getPropertyValue('--turn')==='rotateX(0deg) rotateY(0deg)');
+ assert.equal(await p.locator('#detail').evaluate(d=>d.scrollTop),scroll);
+ console.log('Touch reflection and release passed');
+}
 async function tilt(){
  const host=p.locator('#large.tilt');await host.waitFor();await host.scrollIntoViewIfNeeded();
  const r=await host.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
@@ -71,7 +85,7 @@ for(const tab of await p.evaluate(()=>Object.keys(D))){
  await p.locator(tab==='戦力比較'?'tbody tr':'.tile').first().click();
  await p.waitForTimeout(120);
  if(await p.locator('#large').count())await p.waitForFunction(()=>document.querySelector('#large')?.shadowRoot?.lastChild.innerHTML);
- if(['スターター','球場カード','ギア','WBC'].includes(tab))await tilt();
+ if(['スターター','球場カード','ギア','WBC'].includes(tab)){await tilt();await touchTilt()}
  if(['WBC','スターター','オリジナル'].includes(tab)){
  await p.locator('#flip').click();
  await p.waitForFunction(()=>document.querySelector('#flip')?.textContent==='表面');if(tab==='スターター')await tilt();
