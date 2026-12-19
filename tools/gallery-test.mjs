@@ -5,9 +5,17 @@ try{
 const p=await b.newPage({viewport:{width:390,height:844}});p.setDefaultTimeout(6500);
 p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,350))});
 p.on('response',r=>{if(r.status()>=400)console.log('Bad',r.url())});
+const bad=[];p.on('response',r=>{if(r.status()>=400)bad.push(r.url())});
 await p.goto('http://127.0.0.1:8787/the-legacy-db/');
 await p.locator('.tile').first().waitFor();
 console.log(await p.locator('#meta').innerText());
+await p.evaluate(async()=>{
+ const all=[...D.art,...Object.values(D.extras)];
+ const urls=new Set(['original-stars.webp','faces-v1.webp','gear-1.webp','gear-2.webp','gear-3.webp']);
+ for(const html of all)for(const m of html.matchAll(/<img[^>]*src="([^"]+)"/g))urls.add(m[1]);
+ const paths=[...urls];console.log('assets',paths.length);
+ for(let i=0;i<paths.length;i+=8)await Promise.all(paths.slice(i,i+8).map(async path=>{const img=new Image();img.src=new URL(path,dev).href;try{await img.decode()}catch{throw Error(img.src)}}))
+});
 await p.locator('.tile').first().click();
 await p.getByText('裏面を見る').click();await p.locator('#large .ed-back').first().waitFor();await p.locator('#detail>button').click();
 for(const i of [1,2,3,0,4]){
@@ -18,5 +26,7 @@ for(const i of [1,2,3,0,4]){
  await p.locator('#detail>button').click();
  await p.locator('#mode').click();console.log('rows',await p.locator('tbody tr').count());await p.locator('#mode').click();
  }}
+console.log('Bad requests',bad);assert.deepEqual(bad,[]);
+await p.context().setOffline(true);await p.reload();await p.locator('.tile').first().waitFor();
 assert(await p.evaluate(()=>document.body.scrollWidth<=innerWidth));
 }finally{await b.close()}
