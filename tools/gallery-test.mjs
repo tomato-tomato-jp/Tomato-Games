@@ -78,18 +78,48 @@ console.log('probe: '+JSON.stringify(await pg.evaluate(async()=>{
  const r={id:2520,i:0,name:"Wade Justice",role:"P",h:{ref:"wbc"},duel:{pit:p.pit,pitches:[{name:"スクリューボール",offset:4,learned:true}]}};
  await LegacyBattle.hydrate([r],async()=>[{}]);
  if(r.duel.pitches.length!==6||!r.duel.pitches.some(x=>x.name==="高速シンカー")||r.duel.hand!=="右投右打")throw Error("Wade");
- const freq={};Originals.create().details.forEach((q,id)=>{if(q.role!=="P"&&!q.dual)return;const n=pitchMix({id,pit:q.pit},0,0).length;freq[n]=(freq[n]||0)+1});
- return {mix:mix.length,pages:sheets.length,wade:r.duel.pitches.length+1,freq};
+ const pool=Originals.create(),freq={},byRole={},grade={},arms=[];
+ for(const [id,q] of pool.details.entries()){
+  if(q.role!=="P"&&!q.dual)continue;
+  const n=q.pitches.length+1,k=Originals.star(id)?"star":pool.index[id][1]<60?"N":"R",type=q.stats[0].gs?"sp":"rp";
+  for(const group of [freq,grade[k]??={},byRole[type]??={}])group[n]=(group[n]||0)+1;
+  arms.push({id,i:id,role:q.role,dual:q.dual,series:"ORIGINAL",h:{ref:"o"},duel:{pit:q.pit,hand:q.hand}});
+ }
+ await LegacyBattle.hydrate(arms,async()=>pool.details);
+ for(const row of arms){
+  const q=pool.details[row.i],mix=pitchMix({pit:q.pit,repertoire:row.duel.pitches},0,0);
+  if(new Set(mix.map(x=>x.name)).size!==q.pitches.length+1||mix.some(x=>!(x.weight>0))||row.duel.pitches.some(x=>!(x.usage>0)))throw Error("pitch data "+row.id);
+ }
+ if(arms.length!==66||Object.keys(grade.N).length<5||Object.keys(grade.R).length<3)throw Error("spread");
+ let max=0,learned=0;
+ for(let id=0;id<1200;id++){
+  const npc={id,pit:p.pit,age:32,pitchRole:"先発",pitchSeed:43,fat:0};
+  const a=initRepertoire(npc),n=a.length;max=Math.max(max,n+1);
+  for(let i=0;i<12;i++)growRepertoire(w,npc);
+  if(a.length>n+1||a.length>14)throw Error("growth");
+  if(a.length>n)learned++;
+ }
+ if(max<=6||!learned)throw Error("starter range");
+ return {freq,grade,byRole,max,learned};
 })));
 await click('.editionOpen');await act('boxes');await act('claim');await act('receive');
 await pg.waitForFunction(async()=>JSON.parse(await dbRead(await db(),'editions-1')||'{}').battle?.keys?.length===26);
 await pg.evaluate(async()=>{
  const d=await db(),m=JSON.parse(await dbRead(d,'editions-1'));delete m.pending;
+ m.series[Originals.key].balanceVersion=4;
+ const old=JSON.parse(await dbRead(d,'editions-owned'));
+ for(const r of Object.values(old))if(r.series==='ORIGINAL'&&r.role==='P')r.duel.pitches=[{name:'カーブ',offset:0,learned:true}];
+ await dbWrite(d,'editions-owned',JSON.stringify(old));
  const id=Object.keys(LegacyAccessories.parks())[0]+':2';
  m.accessories={'g10:1':1,'g20:1':1,'g30:2':1,[id]:1};
  await dbWrite(d,'editions-1',JSON.stringify(m))
 });
 await pg.reload();await open();await report('initial');
+await pg.evaluate(async()=>{
+ const d=await db(),cards=Object.values(JSON.parse(await dbRead(d,'editions-owned'))),q=Originals.create().details;
+ const pitchers=cards.filter(r=>r.series==='ORIGINAL'&&r.role==='P');
+ if(pitchers.length!==13||pitchers.some(r=>JSON.stringify(r.duel.pitches.map(x=>x.name))!==JSON.stringify(q[r.i].pitches.map(x=>x.split(' ')[0]))))throw Error('Original migration');
+});
 const register=async name=>{await bt('register');await pg.fill('#bt-title',name);await bt('storeLineup');await pg.locator('#bt-title').waitFor({state:'detached'})};
 await register('オーダーA');
 const initial=await meta();
@@ -209,7 +239,7 @@ async function checkCompetitions(){
  if(await dbRead(await db(),'release-test')!=='existing')throw Error('Save probe missing');
  const pool=Originals.create();
  if(pool.index.length!==130||pool.clubs.length!==5)throw Error('Starter pool');
- if(!document.querySelector('script[src*="original.js?v=100515b9"]'))throw Error('Starter cache');
+ if(!document.querySelector('script[src*="original.js?v=100515c1"]'))throw Error('Starter cache');
  const totals={};
  for(const [id,park] of Object.entries(LegacyAccessories.parks())){
   if(!/^p[012]-/.test(id))continue;
