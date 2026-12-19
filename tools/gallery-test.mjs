@@ -1,5 +1,3 @@
-import {execSync} from 'node:child_process';
-console.log('Trees',execSync('git rev-parse HEAD:the-legacy-dev HEAD:the-legacy-db HEAD^{tree}').toString());
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 const b=await chromium.launch({channel:'chrome'});
@@ -8,7 +6,7 @@ const p=await b.newPage({viewport:{width:390,height:844}});p.setDefaultTimeout(6
 p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,350))});
 p.on('response',r=>{if(r.status()>=400)console.log('Bad',r.url())});
 const bad=[];p.on('response',r=>{if(r.status()>=400)bad.push(r.url())});
-await p.goto('http://127.0.0.1:8787/the-legacy-db/');
+await p.goto('http://127.0.0.1:8787/3f611c071e2df46542a16bcb9524f0dd/');
 await p.locator('.tile').first().waitFor({timeout:15000});
 await p.waitForFunction(()=>D.WBC?.length>0,null,{timeout:25000});
 console.log(await p.evaluate(()=>Object.entries(D).map(([k,v])=>k+v.length).join(' ')));
@@ -22,7 +20,7 @@ for(const tab of await p.evaluate(()=>Object.keys(D))){
  await p.evaluate(t=>openTab(t),tab);
  await p.waitForTimeout(140);
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),tab);
- await p.locator('.tile').first().click();
+ await p.locator(tab==='戦力比較'?'tbody tr':'.tile').first().click();
  await p.waitForTimeout(120);
  if(await p.locator('#large').count())await p.waitForFunction(()=>document.querySelector('#large')?.shadowRoot?.lastChild.innerHTML);
  if(['WBC','スターター','オリジナル'].includes(tab)){
@@ -31,6 +29,15 @@ for(const tab of await p.evaluate(()=>Object.keys(D))){
  }
  await p.locator('#close').click()
 }
-console.log(await p.evaluate(()=>['リーグ','球団','戦術','キャリア球場','WBC'].map(t=>D[t][0].f)));
+console.log('Sample',await p.evaluate(()=>JSON.stringify(['リーグ','球団','戦術','キャリア球場','WBC','代表','ギア','ボックス'].map(t=>D[t][0]))));
+await p.evaluate(async()=>{const urls=[...new Set(Object.values(D).flat().filter(x=>x.photo).map(x=>new URL(x.photo,dev).href))];for(let i=0;i<urls.length;i+=25)await Promise.all(urls.slice(i,i+25).map(u=>fetch(u,{method:'HEAD'})))});
+await p.evaluate(()=>openTab('WBC'));
+await p.fill('#q','Wade Justice');
+await p.locator('.tile').first().waitFor();
+await p.evaluate(()=>openTab('球場カード'));
+await p.locator('summary').click();
+await p.locator('label').filter({hasText:'レア'}).locator('select').selectOption('LR');
+assert.equal(await p.evaluate(()=>rows.length),228);
+await p.context().setOffline(true);await p.reload();await p.waitForFunction(()=>D.WBC?.length>0,null,{timeout:25000});
 assert.equal(bad.length,0);
 }finally{await b.close()}

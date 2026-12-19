@@ -1,0 +1,1 @@
+Use the exact titleWordmark SVG from the DEV game at runtime. No alternate logo or text recreation. Only the standalone DB app icon may differ. Keep the gallery read-only, without access to game saves. Run tools/gallery-test.mjs against the local site on port 8787 before deployment.

@@ -1,4 +1,4 @@
-const key='legacy-catalog-gallery-v2',root=new URL('../the-legacy-dev/',self.location.href);
+const key='legacy-catalog-gallery-v3',root=new URL('../54c63397e2af9bb0ef3eef025f731ce8/',self.location.href);
 const assets=['./','./index.html','./manifest.webmanifest','./180.png','./192.png','./512.png'];
 self.oninstall=e=>e.waitUntil(caches.open(key).then(c=>c.addAll(assets)).then(()=>self.skipWaiting()));
 self.onactivate=e=>e.waitUntil(caches.delete('legacy-catalog-shell-v1').then(()=>self.clients.claim()));
