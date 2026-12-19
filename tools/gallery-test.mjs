@@ -53,6 +53,27 @@ await prod.route('https://www.googletagmanager.com/**',r=>r.abort());
 const problems=[];
 prod.on('pageerror',e=>problems.push(e.message));
 const origin='http://127.0.0.1:8787/';
+for(const [root,width] of [[preview,320],['the-legacy/',390],['diamond-legacy/',375]]){
+ const mobile=await b.newPage({viewport:{width,height:812},acceptDownloads:true});
+ mobile.setDefaultTimeout(8000);
+ await mobile.route('https://www.googletagmanager.com/**',r=>r.abort());
+ await mobile.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
+ await mobile.goto(origin+root);
+ await mobile.locator('.guideRow .guideLaunch').click();
+ const dialog=mobile.locator('#playerGuide');
+ assert(await dialog.evaluate(d=>d.open&&d.scrollWidth<=d.clientWidth));
+ const link=dialog.locator('a[download]');
+ const [file]=await Promise.all([mobile.waitForEvent('download'),link.click()]);
+ assert.equal(file.suggestedFilename(),'THE_LEGACY_Game_Guide_v10.05.13.pdf');
+ assert.equal(digest(fs.readFileSync(await file.path())),'0c1f7f9a255ecc65925e9f9a03a30df602e1ff8f4942c7c8e38d63921f0d2a84');
+ await dialog.locator('button').click();
+ await mobile.locator('#titleSettings').click();
+ await mobile.locator('#settingsMain .guideLaunch').click();
+ assert(await dialog.isVisible());
+ assert.equal(await dialog.locator('a:not([download])').getAttribute('href'),await link.getAttribute('href'));
+ console.log('Manual OK',root,width);
+ await mobile.close();
+}
 await prod.goto(origin+'the-legacy/');
 await prod.evaluate(async()=>{
  const d=await db();
