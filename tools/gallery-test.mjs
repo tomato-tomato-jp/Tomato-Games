@@ -17,6 +17,51 @@ for(const n of [180,192,512]){
 }
 const b=await chromium.launch({channel:'chrome'});
 try{
+const prod=await b.newPage({viewport:{width:390,height:844}});
+await prod.route('https://www.googletagmanager.com/**',r=>r.abort());
+const problems=[];
+prod.on('pageerror',e=>problems.push(e.message));
+const origin='http://127.0.0.1:8787/';
+await prod.goto(origin+'the-legacy/');
+await prod.evaluate(async()=>{
+ const d=await db();
+ if(d.name!=='DiamondLegacyAlpha')throw Error('Unexpected production storage');
+ await dbWrite(d,'release-test','existing');
+ await navigator.serviceWorker.ready;
+});
+await prod.reload();
+async function checkCompetitions(){
+ await prod.evaluate(async()=>{
+ if(await dbRead(await db(),'release-test')!=='existing')throw Error('Save probe missing');
+ const totals={};
+ for(const [id,park] of Object.entries(LegacyAccessories.parks())){
+  if(!/^p[012]-/.test(id))continue;
+  const club={id:park.clubId,league:+id[1]},div=division(club);
+  const brand=dlCompetitionBrand(dlCompKey(club.league,club,div));
+  const holder=document.createElement('div');
+  holder.innerHTML=dlCompetitionHeading(club.league,div,true);
+  if(holder.querySelector('img').getAttribute('src')!==brand.logo)throw Error('Mismatched competition');
+  totals[brand.code]=(totals[brand.code]||0)+1;
+ }
+ for(const [code,n] of Object.entries({CL:6,SL:6,PL:15,GL:15})){
+  if(totals[code]!==n)throw Error(code+' count');
+  const img=new Image();img.src='./art-v2/brands/comp-'+code+'.webp';await img.decode();
+  if(img.naturalWidth!==360)throw Error('Cannot display '+code);
+ }
+ });
+}
+await checkCompetitions();
+await prod.context().setOffline(true);
+await prod.reload();
+await checkCompetitions();
+await prod.context().setOffline(false);
+await prod.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
+await prod.goto(origin+'diamond-legacy/');
+assert(prod.url().includes('/diamond-legacy/'));
+await checkCompetitions();
+assert.deepEqual(problems,[]);
+await prod.close();
+console.log('Production, offline and installed legacy paths: logos and save probe passed');
 const p=await b.newPage({viewport:{width:390,height:844}});p.setDefaultTimeout(6500);
 p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,350))});
 p.on('response',r=>{if(r.status()>=400)console.log('Bad',r.url())});
