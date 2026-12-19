@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+const old='release/diamond-legacy', next='release/the-legacy';
+fs.cpSync(old,next,{recursive:true});
+const sw=fs.readFileSync(next+'/sw.js','utf8');
+fs.writeFileSync(next+'/sw.js',sw.replaceAll('diamond-legacy-shell-','the-legacy-shell-').replaceAll('diamond-legacy-art-v2','the-legacy-art-v2'));
+const html=fs.readFileSync(old+'/index.html','utf8');
+const redirect='<script>if(navigator.onLine&&!navigator.standalone&&!matchMedia("(display-mode: standalone)").matches){location.replace("../the-legacy/"+location.search+location.hash)}</script>';
+if(!html.includes('<head>'))throw Error('head');
+fs.writeFileSync(old+'/index.html',html.replace('<head>','<head>'+redirect));
+fs.writeFileSync(old+'/sw.js',sw.replaceAll('-editions-', '-compat-'));
