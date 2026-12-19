@@ -42,10 +42,10 @@ for(const file of fs.readdirSync(src,{recursive:true}).sort()){
       assert(result.length<html.length);
     }
     write(file,result);
-  }else if(/\.(css|png|jpe?g|webp|svg|ico|gif|woff2?|mp3|wav|ogg|webmanifest|bin)$/i.test(file)||file==='manifest.json')write(file,data);
+  }else if(/\.(css|png|jpe?g|webp|svg|ico|gif|woff2?|mp3|m4a|wav|ogg|webmanifest|bin)$/i.test(file)||file==='manifest.json')write(file,data);
   else console.log('Excluded',file);
 }
-for(const file of ['index.html','manifest.webmanifest','original.js','cards.js','battle.js','accessories.js','welcome.js','bug-report.js','privacy.html','wade-wbc-v1.bin'])assert(fs.existsSync(out+file),file);
+for(const file of ['audio/main.m4a','audio/title.m4a','index.html','manifest.webmanifest','original.js','cards.js','battle.js','accessories.js','welcome.js','bug-report.js','privacy.html','wade-wbc-v1.bin'])assert(fs.existsSync(out+file),file);
 const sw=fs.readFileSync(src+'sw.js','utf8');
 const id=hash.copy().update(sw).digest('hex').slice(0,16);
 const worker=sw.replace('"-editions"','"-editions-'+id+'"');
