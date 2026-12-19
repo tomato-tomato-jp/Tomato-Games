@@ -1,0 +1,29 @@
+name: Stage DEV icon build
+on:
+  push:
+    branches: [build/legacy-release]
+    paths: ['.github/workflows/dev-icons.yml']
+permissions:
+  contents: write
+jobs:
+  icons:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --ignore-scripts --no-save --no-audit playwright-core@1.55.0
+      - run: |
+          set -eu
+          base=$(git rev-parse origin/main)
+          git worktree add --detach ../staged "$base"
+          node --input-type=module -e "import {devIcons} from './tools/dev-icons.mjs'; await devIcons('../staged/the-legacy-dev/')"
+          cd ../staged
+          git add -- the-legacy-dev/
+          git diff --cached --stat
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm 'Use monochrome icons only on THE LEGACY DEV'
+          echo "STAGED $base $(git rev-parse HEAD)"
+          git push origin HEAD:refs/heads/release/dev-icons
