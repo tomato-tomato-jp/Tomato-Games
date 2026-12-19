@@ -53,6 +53,39 @@ await prod.route('https://www.googletagmanager.com/**',r=>r.abort());
 const problems=[];
 prod.on('pageerror',e=>problems.push(e.message));
 const origin='http://127.0.0.1:8787/';
+{
+const pg=await b.newPage({viewport:{width:390,height:844},hasTouch:true});
+pg.setDefaultTimeout(9000);
+pg.on('dialog',async d=>{console.log('probe: dialog',d.message());await d.accept()});
+pg.on('pageerror',e=>console.log('probe: error',e.message));
+pg.on('console',m=>{if(m.type()==='error')console.log('probe: console',m.text().slice(0,155))});
+await pg.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
+await pg.route('https://www.googletagmanager.com/**',r=>r.abort());
+const click=s=>pg.locator(s).first().click(),act=k=>click('[data-act="'+k+'"]'),bt=k=>click('[data-bt="'+k+'"]');
+const open=async()=>{await click('.editionOpen');await act('battle');await pg.locator('[data-sel=lineup]').waitFor()};
+const meta=()=>pg.evaluate(async()=>JSON.parse(await dbRead(await db(),'editions-1')).battle);
+const report=async(label)=>{const m=await meta();console.log('probe:',label,JSON.stringify([m.order,m.stadium,m.gear,m.lineups?.map(x=>x.title),m.arm]))};
+await pg.goto(origin+'the-legacy/');
+await click('.editionOpen');await act('boxes');await act('claim');await act('receive');
+await pg.waitForFunction(async()=>JSON.parse(await dbRead(await db(),'editions-1')||'{}').battle?.keys?.length===26);
+await pg.evaluate(async()=>{
+ const d=await db(),m=JSON.parse(await dbRead(d,'editions-1'));delete m.pending;
+ const id=Object.keys(LegacyAccessories.parks())[0]+':2';
+ m.accessories={'g10:1':1,'g20:1':1,'g30:2':1,[id]:1};
+ await dbWrite(d,'editions-1',JSON.stringify(m))
+});
+await pg.reload();await open();await report('initial');
+await click('[data-bt=up][data-val="1"]');await pg.locator('.bt-msg').count();
+await bt('gearSlot');await click('.ac-grid [data-bt=acSet]');await pg.locator('.bt-msg').waitFor();await bt('acBack');await report('gear');
+await bt('acOpen');await click('.ac-grid [data-bt=acSet]');await pg.locator('.bt-msg').waitFor();await bt('acBack');await report('park');
+await bt('register');await pg.fill('#bt-title','テスト');await bt('storeLineup');await pg.locator('#bt-title').waitFor({state:'detached'});await report('saved');
+const expected=await meta();
+await pg.reload();await open();await report('reopen');
+await bt('clear');await pg.locator('.bt-msg').waitFor();await report('clear');
+await pg.selectOption('[data-sel=lineup]','u0');await bt('loadLineup');await pg.locator('.bt-msg').waitFor();await report('load');
+assert.deepEqual(await meta(),expected);await pg.close();
+}
+
 for(const [root,width] of [[preview,320],['the-legacy/',390],['diamond-legacy/',375]]){
  const mobile=await b.newPage({viewport:{width,height:812},acceptDownloads:true});
  mobile.setDefaultTimeout(8000);
