@@ -16,7 +16,18 @@ await p.evaluate(async()=>{
  const paths=[...urls];console.log('assets',paths.length);
  for(let i=0;i<paths.length;i+=8)await Promise.all(paths.slice(i,i+8).map(async path=>{const img=new Image();img.src=new URL(path,dev).href;try{await img.decode()}catch{throw Error(img.src)}}))
 });
+async function check(sel){
+ await p.waitForFunction(q=>document.querySelector(q).shadowRoot.querySelector('link').sheet,sel);
+ const v=await p.locator(sel+' .ed-ova').first().evaluate(el=>{
+ const box=el.getBoundingClientRect(),w=el.closest('.ed-card').getBoundingClientRect().width;
+ return [box.width/w,Array.from(el.querySelectorAll('small')).map(s=>[s.textContent,getComputedStyle(s).display,s.offsetTop]),[...el.closest('.ed-card').querySelectorAll('.ed-stats small')].every(s=>getComputedStyle(s).display==='block')];
+ });
+ console.log(sel,JSON.stringify(v));assert(v[0]<0.27&&v[1].every(s=>s[1]==='block')&&v[2]);
+ if(sel!=='.tile:nth-child(2) .art')assert(v[1].length===2&&v[1][1][2]>v[1][0][2]);
+}
+for(const width of [375,390,430]){await p.setViewportSize({width,height:844});await check('.tile:first-child .art');await check('.tile:nth-child(2) .art')}
 await p.locator('.tile').first().click();
+await check('#large');
 await p.getByText('裏面を見る').click();await p.locator('#large .ed-back').first().waitFor();await p.locator('#detail>button').click();
 for(const i of [1,2,3,0,4]){
  await p.locator('nav button').nth(i).click();
