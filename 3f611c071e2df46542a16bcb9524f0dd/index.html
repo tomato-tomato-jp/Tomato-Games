@@ -31,7 +31,7 @@ async function extract(){
  const players=(base,rows,d,c,kind)=>{
  for(const r of rows){
  const q=d.details[r.i],t=r.teams.at(-1),ori=r.series==='ORIGINAL',star=ori&&Originals.star(r.id),slot=r.id%26;
- const f={選手名:r.name,年度:r.year,[ori?'球団':'代表']:t.team,レア:gr[r.grade],OVA:B.cardOVA(r),...stats(r,q),素材OVA:r.ova,選手ID:r.id};
+ const f={選手名:r.name,年度:r.year,[ori?'球団':'代表']:ori?t.team:t.team.replace(/代表$/,''),レア:gr[r.grade],OVA:B.cardOVA(r),...stats(r,q),素材OVA:r.ova,選手ID:r.id};
  if(ori){f.打順=t.order.indexOf(slot)+1||null;if(r.role==='B'&&!r.dual)f.起用=f.打順?'先発野手':'控え';if(star)f.紹介=star.intro}
  const entry=add(kind,f,'',bind(r,q,c));entry.available=base?Array.from({length:4-rank(r.ova)},(_,i)=>rank(r.ova)+i).concat((ori?Originals.headliner(r.id):r.id===c.user)?[4]:[],ori?[]:[5]):[r.grade];
  }}
@@ -61,17 +61,26 @@ async function extract(){
  for(let i=1;i<=3;i++)for(let j=0;j<8;j++)for(let k=0;k<5;k++){const key='g'+i+j+':'+k,x=A.item(key);if(x)add('ギア',{装備:x.title,種類:['','バット','スパイク','グラブ'][i],メーカー:x.brand[0],レア:x.rank,...Object.fromEntries(labs.map((n,a)=>[n,x.boost[a]]))},'',{key})}
  for(const code of NATIONAL_CODES)add('代表',{代表:nationName(code),地域:({Asia:'アジア',Europe:'欧州',Americas:'南北アメリカ',Africa:'アフリカ',Oceania:'オセアニア'})[continent(code)]||continent(code),国コード:code,基準値:nationalBase(code)},'',null,flagCode(code));
  for(const [i,n] of DL_LIFE_SCENE_LABELS.entries())add('イベント',{場面:n,番号:i+1},img(dlLifePhotoTile(i)));
- for(const [g,n] of Object.entries(DL_ART_GROUPS))for(let j=0;j<n;j++){const i=DL_ART_OFFSETS[g]+j;add('選手写真',{写真:'Portrait '+String(i+1).padStart(3,'0'),素材群:g,画像ID:i},dlArtPath(i),null,'portrait')}
+ for(const [g,n] of Object.entries(DL_ART_GROUPS))for(let j=0;j<n;j++){const i=DL_ART_OFFSETS[g]+j;add('選手写真',{写真:'Portrait '+String(i+1).padStart(3,'0'),素材群:'シリーズ '+String.fromCharCode(65+Object.keys(DL_ART_GROUPS).indexOf(g)),画像ID:i},dlArtPath(i),null,'portrait')}
  for(const a of [FASTBALL,...BREAKING_PITCHES])add('球種',{球種:a[0],タイプ:a[1],軌道:a[2],奪三振:a[5],ゴロ:a[6],本塁打特性:a[7],制球:a[8]});
  for(const [i,a] of TYPES.entries())add('選手タイプ',{タイプ:a[0],区分:i<7?'野手':i<14?'投手':i===14?'二刀流':'ランダム',...Object.fromEntries((i<7?BATLAB:i<14?PITLAB:[]).map((n,j)=>[n,a[1][j]]))});
  for(const a of PRESETS)add('入団設定',{代名詞:a[0],初期基準:a[1]??'ランダム',潜在力:a[2]??'ランダム',注目度:a[3],努力:a[4],耐久力:a[5]});
  for(const [k,n] of Object.entries(DL_LIFE_EFFECT_NAMES))add('キャリア設定',{項目:n,分類:'評価',説明:DL_LIFE_EFFECT_DESCRIPTIONS[k]});
- for(const [n,arr] of Object.entries({'成長型':GROWTH,'守備タイプ':FIELD_TYPES,'投球方針':DL_PITCH_STYLES,'打撃練習':TRAIN_B,'投手練習':TRAIN_P}))for(const v of arr)add('キャリア設定',{項目:v,分類:n});
+ for(const [n,arr] of Object.entries({'投手起用':PITCH_ROLES,'出場希望':REST,'イベント分類':DL_LIFE_CATS.map(a=>a[1]),'成長型':GROWTH,'守備タイプ':FIELD_TYPES,'投球方針':DL_PITCH_STYLES,'打撃練習':TRAIN_B,'投手練習':TRAIN_P}))for(const v of arr)add('キャリア設定',{項目:v,分類:n});
  for(const [l] of WORLD_LEAGUES.entries())if(l!==14&&l!==1){
  const h=historicalTargets(l);for(const [j,mode] of ['career','season'].entries())add('記録基準',{リーグ:teamName(l),種別:j?'シーズン':'通算',...Object.fromEntries(RECORD_KEYS.map(([n,k])=>[n,h[mode][k]??h[k]?.[j]]))},img(leagueLogo(l)),null,'logo')}
  for(const [i,n] of ['WBC','オリンピック','クラブワールドカップ'].entries())add('国際大会',{大会:n},'./tournaments/'+['wbc','oly','cwc'][i]+'.png',null,'logo');
  for(const t of d.clubs)add('ボックス',{球団:t.team,テーマ:t.title,特徴:t.tag,収録枚数:26},'',{html:starterBox(t)},'box');
  for(const [k,n,price] of [['LIVE','LIVE',packPrice('LIVE')],['LEGACY','LEGACY',packPrice('LEGACY')],['SPECIAL','WBC · Wade Justice',packPrice('SPECIAL')],['ORIGINAL','ORIGINAL',packPrice('ORIGINAL')],['GEAR','GEAR',300],['STADIUM','STADIUM',700]])add('パック',{パック:n,コイン:price},'',{html:wrapper(k,'WORLD',null,0,k==='SPECIAL'?153:null)},'pack');
+ for(const k of ['LIVE','LEGACY'])for(const [i,n] of ['全世界','国','リーグ','地区','球団'].entries())if(i)add('パック',{パック:k+' · '+n,コイン:packPrice(k,i),対象:n},'',{html:wrapper(k,n,null,i,null)},'pack');
+ for(const v of data.パック){v.f.封入枚数=5;v.f.対象??=v.f.パック.includes('WBC')?'WBC':v.f.パック==='ORIGINAL'?'全球団':'全世界'}
+ for(const [region,n] of Object.entries(WBC_SLOTS))add('大会枠',{地域:WBC_REGIONS[region],大会:'WBC',本戦枠:n,予選開催候補:DL_VENUE_REGIONS[region].map(nationName).join('・')});
+ for(const [code,cities] of Object.entries(DL_HOST_CITIES))for(const short of cities){
+ const t={short,league:WORLD_LEAGUES.findIndex(l=>l.code===code)},p=dlPark(t);
+ add('開催候補地',{都市:short,地域:nationName(code),球場:p.name,形式:p.label,芝:p.turf,収容人数:p.capacity,...pf(p)},dlParkPhotoPath(p,t,code))}
+ for(const a of ORDER_STYLES)add('打順方針',{方針:a.name,優先順:a.priority.map(n=>n+'番').join(' → ')});
+ for(const [pos,arr] of Object.entries(FIELD_NEIGHBORS))add('守備位置',{守備位置:pos,関連ポジション:arr.join('・'),編成人数目安:FIELD_TARGET[POS.indexOf(pos)]});
+ for(const [l,n] of Object.entries(DL_DRAFT_LIMIT))add('ドラフト',{リーグ:leagueBrand(+l)[2],指名上限:n,地域:nationName(leagueInfo(+l).code)},img(leagueLogo(+l)),null,'logo');
  const z=window.__battle;
  z.personal.forEach((n,i)=>add('特殊能力',{名称:n,効果:z.pass[i],上位名称:z.unique[i],上位効果:z.active[i],分類:i<10?'投手':i<20?'打撃':i<25?'守備':'走塁'}));
  z.tactics.forEach((v,i)=>add('戦術',{戦術:v[0],ポイント:v[1],効果:v[2]},'',{html:z.tactic(i,'preview',i)},'tactic'));
@@ -110,11 +119,11 @@ function paint(el,html){
  const root=el.shadowRoot||el.attachShadow({mode:'open'});
  if(!root.firstChild)root.innerHTML='<link rel="stylesheet" href="../54c63397e2af9bb0ef3eef025f731ce8/cards.css"><link rel="stylesheet" href="../54c63397e2af9bb0ef3eef025f731ce8/accessories.css"><link rel="stylesheet" href="../54c63397e2af9bb0ef3eef025f731ce8/battle.css"><style>.or-deck,.ed-wrap{width:83%;margin:auto}.bt-tac{width:96%;margin:auto}*{box-sizing:border-box}.ed-card{aspect-ratio:59/86;display:block}img{max-width:100%}#editions{all:unset;display:contents}#editions .ed-card small{display:block;color:#fff;font:700 3.35cqw/1.3 system-ui;letter-spacing:.075em;white-space:nowrap}.ed-ova{display:grid;grid-template-columns:max-content;white-space:nowrap;text-align:left;-webkit-text-size-adjust:100%}.ed-stats{grid-template-columns:repeat(4,minmax(0,1fr))}</style><div id="editions"></div>';
  const content=root.lastChild;
- content.innerHTML=html.replaceAll('src="./','src="../54c63397e2af9bb0ef3eef025f731ce8/').replaceAll('src="art-v2/','src="../54c63397e2af9bb0ef3eef025f731ce8/art-v2/').replaceAll('src="tournaments/','src="../54c63397e2af9bb0ef3eef025f731ce8/tournaments/');
+ content.innerHTML=html.replaceAll('url(./','url(../54c63397e2af9bb0ef3eef025f731ce8/').replaceAll('src="./','src="../54c63397e2af9bb0ef3eef025f731ce8/').replaceAll('src="art-v2/','src="../54c63397e2af9bb0ef3eef025f731ce8/art-v2/').replaceAll('src="tournaments/','src="../54c63397e2af9bb0ef3eef025f731ce8/tournaments/');
  for(const img of content.querySelectorAll('img')){img.loading=el.id==='large'?'eager':'lazy';img.onerror=()=>{el.dataset.failed='1';img.style.visibility='hidden'}}
 }
 
-const groups={'カード':['スターター','戦力比較','オリジナル','WBC','ギア','球場カード','ボックス','パック'],'野球世界':['リーグ','球団','キャリア球場','国際大会','代表','記録基準'],'選手・育成':['選手タイプ','入団設定','キャリア設定','球種','特殊能力','戦術','コンボ'],'美術・音楽':['選手写真','イベント','音楽']};
+const groups={'カード':['スターター','戦力比較','オリジナル','WBC','ギア','球場カード','ボックス','パック'],'野球世界':['リーグ','球団','キャリア球場','国際大会','代表','大会枠','開催候補地','記録基準','ドラフト'],'選手・育成':['選手タイプ','入団設定','キャリア設定','球種','打順方針','守備位置','特殊能力','戦術','コンボ'],'美術・音楽':['選手写真','イベント','音楽']};
 const grades=['N','R','SR','UR','LR','WBC'],coll=new Intl.Collator('ja',{numeric:true}),D={},pending=new Map();
 let tab,rows,cols,all,table=false,desc=false,limit,index,seq=0,choices={},page=-1,grade;
 const norm=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
@@ -144,11 +153,11 @@ function openTab(t,filters={}){
  cols=uniq(all.flatMap(x=>Object.keys(x.f)));$('sort').innerHTML='<option value="">収録順</option>'+options(cols);
  $('q').value='';$('filters').replaceChildren();$('opt').open=Object.keys(filters).length>0;
  function field(k,el){let l=document.createElement('label');l.append(k,el);$('filters').append(l);el.onchange=apply;return el}
- for(const k of ['年度','レア','区分','種類','階級','地域','リーグ','球団','代表','守備位置','起用','守備タイプ','投打','国籍','メーカー','形式','芝','分類','種別','タイプ','素材群','球種','サブポジション']){
+ for(const k of ['年度','レア','区分','種類','階級','地域','リーグ','球団','代表','守備位置','起用','守備タイプ','投打','国籍','メーカー','形式','芝','分類','種別','タイプ','素材群','対象','球種','サブポジション']){
  if(!cols.includes(k))continue;
  let a=uniq(all.flatMap(x=>String(x.f[k]??'').split('・'))).sort(coll.compare);
  if(k==='レア')a=grades.filter((v,i)=>all.some(x=>x.available?.includes(i)||x.f.レア===v));
- if(a.length<2)continue;
+ if(a.length<2&&!filters[k])continue;
  const el=field(k,document.createElement('select'));el.innerHTML='<option value="">すべて</option>'+options(a);el.value=filters[k]??'';choices[k]=el
  }
  const nums=cols.filter(k=>all.some(x=>Number.isFinite(x.f[k])));
@@ -157,6 +166,7 @@ function openTab(t,filters={}){
  apply()
 }
 function apply(){
+ $('opt').querySelector('summary').textContent='絞り込み・数値範囲'+(Object.values(choices).some(e=>e.value)||$('以上')?.value||$('以下')?.value?'　● 適用中':'');
  const words=norm($('q').value).split(/\s+/).filter(Boolean),g=grades.indexOf(choices.レア?.value),k=$('sort').value;
  const pick=Object.entries(choices).filter(([n,e])=>e.value&&!(variants()&&n==='レア'));
  rows=all.filter(x=>{
@@ -204,7 +214,7 @@ function show(i){
  function link(t,k){if(tab!==t&&f[k]!=null&&D[t]?.some(a=>a.f[k]===f[k]))btn('related',t,()=>{openTab(t,{[k]:f[k]});scrollTo(0,0)})}
  if(tab==='リーグ'){link('球団','リーグ');link('キャリア球場','リーグ')}
  if(f.球団){for(const t of ['スターター','オリジナル','球団','キャリア球場','球場カード'])link(t,'球団')}
- link('WBC','代表');draw();$('detail').showModal();$('detail').scrollTop=0
+ link('WBC','代表');link('代表','代表');draw();$('detail').showModal();$('detail').scrollTop=0
 }
 function draw(){
  const x=rows[index];$('hero').innerHTML=visual(x,true);$('controls').replaceChildren();
