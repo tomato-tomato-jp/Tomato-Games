@@ -86,7 +86,7 @@ for(const [root,width] of [[preview,320],['the-legacy/',390],['diamond-legacy/',
  node.innerHTML=Originals.face(Originals.star(4).photo)+Originals.face(Originals.star(7).photo);
  const result=Array.from(node.children,n=>getComputedStyle(n).backgroundImage);node.remove();return result;
  });
- assert(faces[0].includes('nakasaka-v1.webp')&&faces[1].includes('original-stars.webp'));
+ assert(faces[0].includes('nakasaka-v2.webp')&&faces[1].includes('original-stars.webp'));
  console.log('Reader and faces OK',width);
 
  await mobile.locator('#titleSettingsBack').click();
@@ -142,7 +142,7 @@ async function checkCompetitions(){
  if(await dbRead(await db(),'release-test')!=='existing')throw Error('Save probe missing');
  const pool=Originals.create();
  if(pool.index.length!==130||pool.clubs.length!==5)throw Error('Starter pool');
- if(!document.querySelector('script[src*="original.js?v=100515b6"]'))throw Error('Starter cache');
+ if(!document.querySelector('script[src*="original.js?v=100515b7"]'))throw Error('Starter cache');
  const totals={};
  for(const [id,park] of Object.entries(LegacyAccessories.parks())){
   if(!/^p[012]-/.test(id))continue;
@@ -241,6 +241,18 @@ for(const tab of await p.evaluate(()=>Object.keys(D))){
  await p.evaluate(t=>openTab(t),tab);
  await p.waitForTimeout(140);
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),tab);
+ if(tab==='スターター'){
+   for(const [name,file] of [['中坂','nakasaka-v2.webp'],['ハチロー','original-stars.webp']]){
+    await p.locator('#q').fill(name);
+    const face=p.locator('.tile .or-face').first();
+    await face.waitFor();
+    await p.waitForFunction(file=>Array.from(document.querySelectorAll('.tile .host')).some(t=>{const e=t.shadowRoot?.querySelector('.or-face');return e&&getComputedStyle(e).backgroundImage.includes(file)}),file);
+    await face.evaluate(async e=>{const im=new Image();im.src=getComputedStyle(e).backgroundImage.slice(5,-2);await im.decode()});
+    console.log('DB portrait OK',name,file);
+   }
+   await p.locator('#q').fill('');
+   await p.waitForTimeout(140);
+ }
  await p.locator(tab==='戦力比較'?'tbody tr':'.tile').first().click();
  await p.waitForTimeout(120);
  if(await p.locator('#large').count())await p.waitForFunction(()=>document.querySelector('#large')?.shadowRoot?.lastChild.innerHTML);
