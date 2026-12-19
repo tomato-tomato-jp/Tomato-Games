@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "CHILI TOMATO STUDIO",
+  "short_name": "CHILI TOMATO",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#05051f",
+  "theme_color": "#05051f",
+  "icons": [
+    {
+      "src": "./studio-icon-192-v1.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./studio-icon-512-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
