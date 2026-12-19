@@ -57,8 +57,7 @@ const origin='http://127.0.0.1:8787/';
 const pg=await b.newPage({viewport:{width:390,height:844},hasTouch:true});
 pg.setDefaultTimeout(9000);
 pg.on('dialog',async d=>{console.log('probe: dialog',d.message());await d.accept()});
-pg.on('pageerror',e=>console.log('probe: error',e.message));
-pg.on('console',m=>{if(m.type()==='error')console.log('probe: console',m.text().slice(0,155))});
+pg.on('pageerror',e=>{throw e});
 await pg.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
 await pg.route('https://www.googletagmanager.com/**',r=>r.abort());
 const click=s=>pg.locator(s).first().click(),act=k=>click('[data-act="'+k+'"]'),bt=k=>click('[data-bt="'+k+'"]');
@@ -75,15 +74,34 @@ await pg.evaluate(async()=>{
  await dbWrite(d,'editions-1',JSON.stringify(m))
 });
 await pg.reload();await open();await report('initial');
+const register=async name=>{await bt('register');await pg.fill('#bt-title',name);await bt('storeLineup');await pg.locator('#bt-title').waitFor({state:'detached'})};
+await register('オーダーA');
+const initial=await meta();
 await click('[data-bt=up][data-val="1"]');await pg.locator('.bt-msg').count();
 await bt('gearSlot');await click('.ac-grid [data-bt=acSet]');await pg.locator('.bt-msg').waitFor();await bt('acBack');await report('gear');
 await bt('acOpen');await click('.ac-grid [data-bt=acSet]');await pg.locator('.bt-msg').waitFor();await bt('acBack');await report('park');
-await bt('register');await pg.fill('#bt-title','テスト');await bt('storeLineup');await pg.locator('#bt-title').waitFor({state:'detached'});await report('saved');
+await click('[data-bt=page][data-val=match]');
+await pg.selectOption('[data-sel=starter]','15');
+await pg.waitForFunction(async()=>JSON.parse(await dbRead(await db(),'editions-1')).battle.arm===15);
+await click('[data-bt=page][data-val=deck]');
+await report('saved');
 const expected=await meta();
+assert.notDeepEqual(expected.order,initial.order);
+assert(expected.stadium && Object.keys(expected.gear).length);
+for(const k of ['order','keys','gear','stadium','arm'])assert.deepEqual(expected.lineups[0][k],expected[k]);
+await bt('exit');await act('battle');await pg.locator('[data-sel=lineup]').waitFor();
 await pg.reload();await open();await report('reopen');
+await click('[data-bt=page][data-val=match]');
+assert.equal(await pg.inputValue('[data-sel=starter]'),'15');
+await click('[data-bt=page][data-val=deck]');
+await register('オーダーB');
+await bt('acOpen');await bt('acSet');await pg.locator('.bt-msg').waitFor();await bt('acBack');
+await bt('gearSlot');await bt('acSet');await pg.locator('.bt-msg').waitFor();await bt('acBack');
+const second=await meta();assert.deepEqual(second.lineups[0],expected.lineups[0]);assert.equal(second.lineups[1].stadium,null);assert.deepEqual(second.lineups[1].gear,{});
+expected.lineups=second.lineups;
 await bt('clear');await pg.locator('.bt-msg').waitFor();await report('clear');
 await pg.selectOption('[data-sel=lineup]','u0');await bt('loadLineup');await pg.locator('.bt-msg').waitFor();await report('load');
-assert.deepEqual(await meta(),expected);await pg.close();
+assert.deepEqual(await meta(),expected);await pg.reload();await open();assert.deepEqual(await meta(),expected);console.log('probe: saved lineups isolated and restored');await pg.close();
 }
 
 for(const [root,width] of [[preview,320],['the-legacy/',390],['diamond-legacy/',375]]){
@@ -175,7 +193,7 @@ async function checkCompetitions(){
  if(await dbRead(await db(),'release-test')!=='existing')throw Error('Save probe missing');
  const pool=Originals.create();
  if(pool.index.length!==130||pool.clubs.length!==5)throw Error('Starter pool');
- if(!document.querySelector('script[src*="original.js?v=100515b7"]'))throw Error('Starter cache');
+ if(!document.querySelector('script[src*="original.js?v=100515b8"]'))throw Error('Starter cache');
  const totals={};
  for(const [id,park] of Object.entries(LegacyAccessories.parks())){
   if(!/^p[012]-/.test(id))continue;
