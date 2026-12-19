@@ -151,7 +151,24 @@ await pg.selectOption('[data-sel=lineup]','u0');await bt('loadLineup');await pg.
 assert.deepEqual(await meta(),expected);await pg.reload();await open();assert.deepEqual(await meta(),expected);console.log('probe: saved lineups isolated and restored');await pg.evaluate(async()=>{
  const d=await db(),pack=await buildFullBackup(d,{audio:soundPrefs,faces:portraitOverrides,artVersion:2});
  const dest=await new Promise((ok,fail)=>{const req=indexedDB.open("test-chili-transfer",1);req.onupgradeneeded=()=>req.result.createObjectStore('save');req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error)});
- await restoreFullBackup(dest,pack,await readBackupHeader(pack));
+ const h=await readBackupHeader(pack);
+ const tiny=new Blob(['[]']),crc=await backupCRC(tiny),padding=[];
+ while(h.records.length<4979){
+   const k='edition-'+crypto.randomUUID();
+   h.records.push({kind:'sheet',sheetKey:k,bytes:2,rawBytes:2,packing:'raw',codec:'raw',crc});
+   padding.push(tiny);
+ }
+ const header=new Blob([JSON.stringify(h)]);
+ const full=new Blob([BACKUP_MAGIC,String(header.size).padStart(10,'0'),'\n',header,pack.slice(h.records[0].offset),...padding]);
+ let batches=0;
+ const onProgress=(i,n,label)=>{if(label==='カード年度データを保存中'&&i>0)batches++};
+ await restoreFullBackup(dest,full,await readBackupHeader(full),onProgress);
+ if(batches<150)throw Error("missing batch progress");
+ const round=await buildFullBackup(dest,{audio:soundPrefs,faces:portraitOverrides,artVersion:2});
+ const again=await readBackupHeader(round);
+ if(again.records.length!==(await readBackupHeader(pack)).records.length)throw Error("missing season archives");
+ for(const row of again.records.filter(x=>x.kind==='sheet'))if(row.crc!==h.records.find(x=>x.sheetKey===row.sheetKey)?.crc)throw Error('season mismatch');
+ console.log('migration: verified 4979 records and re-export');
  const src=JSON.parse(await dbRead(d,'editions-1')),out=JSON.parse(await dbRead(dest,'editions-1'));
  for(const key of ['battle','balance','accessories','albums'])if(JSON.stringify(src[key])!==JSON.stringify(out[key]))throw Error("Restore "+key);
  if(await dbRead(d,'editions-owned')!==await dbRead(dest,'editions-owned'))throw Error("Restore cards");
@@ -250,7 +267,7 @@ async function checkCompetitions(){
  if(await dbRead(await db(),'release-test')!=='existing')throw Error('Save probe missing');
  const pool=Originals.create();
  if(pool.index.length!==130||pool.clubs.length!==5)throw Error('Starter pool');
- if(!document.querySelector('script[src*="original.js?v=100515c3"]'))throw Error('Starter cache');
+ if(!document.querySelector('script[src*="original.js?v=100515c4"]'))throw Error('Starter cache');
  const totals={};
  for(const [id,park] of Object.entries(LegacyAccessories.parks())){
   if(!/^p[012]-/.test(id))continue;
