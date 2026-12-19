@@ -66,13 +66,29 @@ for(const [root,width] of [[preview,320],['the-legacy/',390],['diamond-legacy/',
  const [file]=await Promise.all([mobile.waitForEvent('download'),link.click()]);
  assert.equal(file.suggestedFilename(),'THE_LEGACY_Game_Guide_v10.05.13.pdf');
  assert.equal(digest(fs.readFileSync(await file.path())),'0c1f7f9a255ecc65925e9f9a03a30df602e1ff8f4942c7c8e38d63921f0d2a84');
- await dialog.locator('button').click();
+ await dialog.getByText('閉じる',{exact:true}).click();
  await mobile.locator('#titleSettings').click();
  await mobile.locator('#settingsMain .guideLaunch').click();
  assert(await dialog.isVisible());
- assert.equal(await dialog.locator('a:not([download])').getAttribute('href'),await link.getAttribute('href'));
- console.log('Manual OK',root,width);
- await dialog.locator('button').click();
+ const before=mobile.url();
+ await mobile.locator('#readGuide').click();
+ await mobile.waitForFunction(()=>document.getElementById('bookImage').naturalWidth===880);
+ await mobile.locator('#guideIndex').click();
+ await mobile.locator('#guideNumber').selectOption('34');
+ await mobile.waitForFunction(()=>!document.getElementById('bookPage').hidden && document.getElementById('bookImage').src.endsWith('m-34.jpg'));
+ await mobile.locator('#guideZoom').click();
+ await mobile.locator('#exitReader').click();
+ assert.equal(mobile.url(),before);
+ assert(!await dialog.isVisible());
+ assert(await mobile.locator('#titleSettingsBack').isVisible());
+ const faces=await mobile.evaluate(()=>{
+ const node=document.createElement('div');document.body.append(node);
+ node.innerHTML=Originals.face(Originals.star(4).photo)+Originals.face(Originals.star(7).photo);
+ const result=Array.from(node.children,n=>getComputedStyle(n).backgroundImage);node.remove();return result;
+ });
+ assert(faces[0].includes('nakasaka-v1.webp')&&faces[1].includes('original-stars.webp'));
+ console.log('Reader and faces OK',width);
+
  await mobile.locator('#titleSettingsBack').click();
  const live='https://tomato-tomato-jp.github.io/Tomato-Games/the-legacy/';
  assert.equal(await mobile.locator('meta[property="og:url"]').getAttribute('content'),live);
@@ -98,6 +114,21 @@ for(const [root,width] of [[preview,320],['the-legacy/',390],['diamond-legacy/',
  console.log('Share & terms OK',width);
  await mobile.close();
 }
+const iosGuide=await b.newPage({viewport:{width:390,height:844},userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'});
+iosGuide.setDefaultTimeout(8000);
+await iosGuide.route('https://www.googletagmanager.com/**',r=>r.abort());
+await iosGuide.addInitScript(()=>{Object.defineProperty(navigator,'standalone',{value:true});Object.defineProperty(navigator,'canShare',{value:()=>true});Object.defineProperty(navigator,'share',{value:async data=>window.sharedSize=data.files[0].size})});
+await iosGuide.goto(origin+'the-legacy/');
+await iosGuide.locator('.guideRow .guideLaunch').click();
+assert.equal(await iosGuide.locator('#playerGuide a[href]').count(),0);
+await iosGuide.locator('#playerGuide a[download]').click();
+await iosGuide.getByText('PDFを保存・共有',{exact:true}).click();
+assert.equal(await iosGuide.evaluate(()=>window.sharedSize),4508138);
+await iosGuide.locator('#readGuide').click();
+await iosGuide.locator('#exitReader').click();
+assert(await iosGuide.locator('#titleSettings').isVisible());
+await iosGuide.close();
+console.log('iOS standalone simulation OK');
 await prod.goto(origin+'the-legacy/');
 await prod.evaluate(async()=>{
  const d=await db();
@@ -111,7 +142,7 @@ async function checkCompetitions(){
  if(await dbRead(await db(),'release-test')!=='existing')throw Error('Save probe missing');
  const pool=Originals.create();
  if(pool.index.length!==130||pool.clubs.length!==5)throw Error('Starter pool');
- if(!document.querySelector('script[src*="original.js?v=100515b5"]'))throw Error('Starter cache');
+ if(!document.querySelector('script[src*="original.js?v=100515b6"]'))throw Error('Starter cache');
  const totals={};
  for(const [id,park] of Object.entries(LegacyAccessories.parks())){
   if(!/^p[012]-/.test(id))continue;
