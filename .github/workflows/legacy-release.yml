@@ -1,0 +1,56 @@
+name: THE LEGACY release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, build/legacy-release]
+    paths: ['diamond-legacy/**', 'tools/legacy-release.mjs', '.github/workflows/legacy-release.yml']
+permissions:
+  contents: read
+concurrency:
+  group: legacy-release
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --ignore-scripts --no-save --no-audit terser@5.39.0
+      - run: node tools/legacy-release.mjs
+      - uses: actions/upload-artifact@v4
+        if: github.event.repository.private
+        with:
+          name: legacy
+          path: release/diamond-legacy/
+          retention-days: 1
+  publish:
+    needs: build
+    if: github.repository == 'tomato-tomato-jp/THE-LEGACY-Source' && github.event.repository.private && github.ref == 'refs/heads/main' && vars.LEGACY_PUBLISH == 'enabled'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tomato-tomato-jp/Tomato-Games
+          ref: main
+          token: ${{ secrets.LEGACY_PUBLIC_TOKEN }}
+          path: site
+      - uses: actions/download-artifact@v4
+        with:
+          name: legacy
+          path: dist
+      - run: |
+          set -eu
+          test -s dist/index.html
+          test -s dist/sw.js
+          test -d site/diamond-legacy
+          test ! -L site/diamond-legacy
+          rsync -a --delete dist/ site/diamond-legacy/
+          cd site
+          git add -A -- diamond-legacy
+          git diff --cached --quiet && exit 0
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Publish THE LEGACY release'
+          git push origin HEAD:main
