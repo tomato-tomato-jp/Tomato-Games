@@ -43,6 +43,27 @@ async function check(sel){
 await p.fill('#q','大神');await p.locator('.tile .ed-ova').first().waitFor();
 for(const width of [375,390,430]){await p.setViewportSize({width,height:844});await check('.tile:first-child .host');await p.fill('#q','ハチロー');await p.locator('.tile .ed-ova').first().waitFor();await p.fill('#q','大神');await p.locator('.tile .ed-ova').first().waitFor()}
 await p.evaluate(()=>{if(document.querySelector('iframe').sandbox.contains('allow-same-origin'))throw Error('Save isolation');if(D.負傷.length!==15)throw Error('Injury list')});
+await p.evaluate(async()=>{
+ for(const [code,count] of [['CL',6],['SL',6],['PL',15],['GL',15]]){
+  const league=D.リーグ.find(x=>x.f.略称===code);
+  if(league?.f.球団数!==count||!league.photo.endsWith('comp-'+code+'.webp'))throw Error(code+' badge');
+  const image=new Image();image.src=new URL(league.photo,dev);await image.decode();
+  for(const [k,n] of [['球団',1],['球場カード',5],['キャリア球場',2]]){
+   if(D[k].filter(x=>x.f.略称===code).length!==count*n)throw Error(k+code)
+  }
+ }
+ if(D.地区.length!==6||D.地区.some(x=>x.f.球団数!==5))throw Error('MBL divisions');
+ openTab('球団',{リーグ:'プライムリーグ',地区:'東地区'});if(rows.length!==5)throw Error('district filters');
+ if(!rows.some(x=>x.f.球団.includes('ニューヨーク')))throw Error('PL East roster');
+});
+async function tilt(){
+ const host=p.locator('#large.tilt');await host.waitFor();await host.scrollIntoViewIfNeeded();
+ const r=await host.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
+ await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+65,y-54,{steps:4});
+ await p.waitForFunction(()=>{const c=document.querySelector('#large').shadowRoot.querySelector('.ed-card');return getComputedStyle(c).transform.startsWith('matrix3d')&&parseFloat(c.style.getPropertyValue('--beam'))>-20});
+ await p.mouse.up();
+ await p.waitForFunction(()=>document.querySelector('#large').shadowRoot.querySelector('.ed-card').style.getPropertyValue('--turn')==='rotateX(0deg) rotateY(0deg)');
+}
 for(const tab of await p.evaluate(()=>Object.keys(D))){
  await p.evaluate(t=>openTab(t),tab);
  await p.waitForTimeout(140);
@@ -50,9 +71,10 @@ for(const tab of await p.evaluate(()=>Object.keys(D))){
  await p.locator(tab==='戦力比較'?'tbody tr':'.tile').first().click();
  await p.waitForTimeout(120);
  if(await p.locator('#large').count())await p.waitForFunction(()=>document.querySelector('#large')?.shadowRoot?.lastChild.innerHTML);
+ if(['スターター','球場カード','ギア','WBC'].includes(tab))await tilt();
  if(['WBC','スターター','オリジナル'].includes(tab)){
  await p.locator('#flip').click();
- await p.waitForFunction(()=>document.querySelector('#flip')?.textContent==='表面');
+ await p.waitForFunction(()=>document.querySelector('#flip')?.textContent==='表面');if(tab==='スターター')await tilt();
  }
  await p.locator('#close').click()
 }
