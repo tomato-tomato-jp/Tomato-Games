@@ -147,7 +147,17 @@ const second=await meta();assert.deepEqual(second.lineups[0],expected.lineups[0]
 expected.lineups=second.lineups;
 await bt('clear');await pg.locator('.bt-msg').waitFor();await report('clear');
 await pg.selectOption('[data-sel=lineup]','u0');await bt('loadLineup');await pg.locator('.bt-msg').waitFor();await report('load');
-assert.deepEqual(await meta(),expected);await pg.reload();await open();assert.deepEqual(await meta(),expected);console.log('probe: saved lineups isolated and restored');await pg.close();
+assert.deepEqual(await meta(),expected);await pg.reload();await open();assert.deepEqual(await meta(),expected);console.log('probe: saved lineups isolated and restored');await pg.evaluate(async()=>{
+ const d=await db(),pack=await buildFullBackup(d,{audio:soundPrefs,faces:portraitOverrides,artVersion:2});
+ const dest=await new Promise((ok,fail)=>{const req=indexedDB.open("test-chili-transfer",1);req.onupgradeneeded=()=>req.result.createObjectStore('save');req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error)});
+ await restoreFullBackup(dest,pack,await readBackupHeader(pack));
+ const src=JSON.parse(await dbRead(d,'editions-1')),out=JSON.parse(await dbRead(dest,'editions-1'));
+ for(const key of ['battle','balance','accessories','albums'])if(JSON.stringify(src[key])!==JSON.stringify(out[key]))throw Error("Restore "+key);
+ if(await dbRead(d,'editions-owned')!==await dbRead(dest,'editions-owned'))throw Error("Restore cards");
+ dest.close();
+});
+console.log('migration: restored cards, balance, albums, battle, gear, parks and lineups to empty DB');
+await pg.close();
 }
 
 for(const [root,width] of [[preview,320],['the-legacy/',390],['diamond-legacy/',375]]){
@@ -187,7 +197,7 @@ for(const [root,width] of [[preview,320],['the-legacy/',390],['diamond-legacy/',
  console.log('Reader and faces OK',width);
 
  await mobile.locator('#titleSettingsBack').click();
- const live='https://tomato-tomato-jp.github.io/Tomato-Games/the-legacy/';
+ const live='https://tomato-tomato-jp.github.io/chili-tomato-studio/the-legacy/';
  assert.equal(await mobile.locator('meta[property="og:url"]').getAttribute('content'),live);
  assert.equal(await mobile.locator('meta[property="og:image"]').getAttribute('content'),live+'og-stadium-v1.png');
  const png=fs.readFileSync(root+'og-stadium-v1.png');
@@ -239,7 +249,7 @@ async function checkCompetitions(){
  if(await dbRead(await db(),'release-test')!=='existing')throw Error('Save probe missing');
  const pool=Originals.create();
  if(pool.index.length!==130||pool.clubs.length!==5)throw Error('Starter pool');
- if(!document.querySelector('script[src*="original.js?v=100515c2"]'))throw Error('Starter cache');
+ if(!document.querySelector('script[src*="original.js?v=100515c3"]'))throw Error('Starter cache');
  const totals={};
  for(const [id,park] of Object.entries(LegacyAccessories.parks())){
   if(!/^p[012]-/.test(id))continue;
